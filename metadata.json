@@ -1,0 +1,11 @@
+{
+  "name": "Remix: SkillSynth.co",
+  "description": "Advanced AI-powered HR interviewer and soft skills evaluator simulating real placement interviews.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

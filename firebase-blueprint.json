@@ -1,0 +1,111 @@
+{
+  "entities": {
+    "student": {
+      "title": "Student",
+      "description": "Student profile holding identity information and roll number",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "description": "Auto-generated database ID" },
+        "name": { "type": "string", "description": "The full name of the student" },
+        "collegeName": { "type": "string", "description": "The college/university name" },
+        "rollNumber": { "type": "string", "description": "The student unique identifier/roll number" },
+        "userId": { "type": "string", "description": "Optional linked firebase authentication uid" },
+        "latestDNAScore": { "type": "number", "description": "The overall DNA score out of 5 or 100" },
+        "latestAssessmentDate": { "type": "string", "format": "date-time", "description": "When they completed the last assessment" },
+        "latestAssessmentId": { "type": "string", "description": "ID of their latest assessment record" },
+        "status": { "type": "string", "enum": ["completed", "pending"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "collegeName", "rollNumber"]
+    },
+    "assessment": {
+      "title": "Assessment",
+      "description": "A single assessment session containing responses and detailed professional DNA metrics",
+      "type": "object",
+      "properties": {
+        "assessmentId": { "type": "string", "description": "Auto-generated assessment ID" },
+        "assessmentDate": { "type": "string", "format": "date-time" },
+        "primaryGoal": { "type": "string" },
+        "context": { "type": "object", "description": "Subject's context details" },
+        "interviewResponses": { "type": "array", "description": "The questions and transcript matching responses" },
+        "dnaMetrics": { "type": "object", "description": "Calculated score breakdowns" },
+        "reportData": { "type": "object", "description": "The full AI feedback report details" },
+        "generatedReportURL": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["primaryGoal", "interviewResponses", "status", "dnaMetrics"]
+    },
+    "dailyTask": {
+      "title": "Daily Task",
+      "description": "Tasks configured per calendar day containing embedded YouTube video links and target skill dimensions",
+      "type": "object",
+      "properties": {
+        "videoId": { "type": "string", "description": "YouTube unique identifier" },
+        "title": { "type": "string" },
+        "skillDimension": { "type": "string", "enum": ["communication", "confidence", "clarity", "fluency", "problemSolving", "leadership", "adaptability"] },
+        "date": { "type": "string", "description": "Calendar day string e.g., 2026-06-11" }
+      },
+      "required": ["videoId", "title", "skillDimension", "date"]
+    },
+    "dailyProgress": {
+      "title": "Daily Progress",
+      "description": "Record of student tracking watched percentage and completion of any given days video drill",
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string", "description": "Linked task/video ID" },
+        "completed": { "type": "boolean" },
+        "coverage": { "type": "number", "description": "Watch coverage percentage" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["taskId", "completed", "coverage"]
+    },
+    "gamification": {
+      "title": "Gamification Profile",
+      "description": "User statistics tracking current and longest daily streak, drills completed, and badges earned",
+      "type": "object",
+      "properties": {
+        "currentStreak": { "type": "number" },
+        "longestStreak": { "type": "number" },
+        "totalCompleted": { "type": "number" },
+        "badges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "earnedAt": { "type": "string", "format": "date-time" }
+            },
+            "required": ["id", "name"]
+          }
+        }
+      },
+      "required": ["currentStreak", "longestStreak", "totalCompleted", "badges"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": "student",
+      "description": "Student root directory to enable fast, highly optimized admin queries, filtering, and exports without subcollection reads"
+    },
+    "/students/{studentId}/assessments/{assessmentId}": {
+      "schema": "assessment",
+      "description": "Historical assessment runs per student to retain progressive learning logs"
+    },
+    "/dailyTasks/{date}": {
+      "schema": "dailyTask",
+      "description": "Daily drill configuration records"
+    },
+    "/users/{userId}/dailyProgress/{date}": {
+      "schema": "dailyProgress",
+      "description": "A user-specific calendar progress checkbook"
+    },
+    "/users/{userId}/gamification/stats": {
+      "schema": "gamification",
+      "description": "Active streak and badge records matching gamified assessment flows"
+    }
+  }
+}
