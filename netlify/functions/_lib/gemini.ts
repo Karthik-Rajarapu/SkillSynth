@@ -1,0 +1,192 @@
+import { GoogleGenAI } from '@google/genai';
+
+const MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+
+function delay(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function cleanJsonResponse(text: string): string {
+  if (!text) return '{}';
+  let cleanText = text.replace(/^\`\`\`json/im, '').replace(/\`\`\`$/im, '').trim();
+  cleanText = cleanText.replace(/^\`\`\`/im, '').replace(/\`\`\`$/im, '').trim();
+  
+  const firstBrace = cleanText.indexOf('{');
+  const lastBrace = cleanText.lastIndexOf('}');
+  const firstBracket = cleanText.indexOf('[');
+  const lastBracket = cleanText.lastIndexOf(']');
+  
+  if (firstBrace !== -1 && lastBrace !== -1 && (firstBracket === -1 || firstBrace < firstBracket)) {
+      cleanText = cleanText.substring(firstBrace, lastBrace + 1);
+  } else if (firstBracket !== -1 && lastBracket !== -1) {
+      cleanText = cleanText.substring(firstBracket, lastBracket + 1);
+  }
+
+  return cleanText;
+}
+
+// Concurrency control
+class Semaphore {
+  private count = 0;
+  private queue: (() => void)[] = [];
+
+  constructor(private max: number) {}
+
+  async acquire(): Promise<void> {
+    if (this.count < this.max) {
+      this.count++;
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      this.queue.push(resolve);
+    });
+  }
+
+  release(): void {
+    if (this.queue.length > 0) {
+      const resolve = this.queue.shift();
+      if (resolve) resolve();
+    } else {
+      this.count--;
+    }
+  }
+}
+
+const geminiSemaphore = new Semaphore(20);
+
+let apiKeys: string[] | null = null;
+let currentKeyIndex = 0;
+
+function getApiKeys(): string[] {
+  if (apiKeys) return apiKeys;
+  const keys: string[] = [];
+  if (process.env.GEMINI_API_KEY) keys.push(process.env.GEMINI_API_KEY);
+  
+  let i = 1;
+  while (process.env[`GEMINI_API_KEY_${i}`]) {
+    keys.push(process.env[`GEMINI_API_KEY_${i}`] as string);
+    i++;
+  }
+  
+  apiKeys = keys.length > 0 ? keys : [''];
+  return apiKeys;
+}
+
+function getNextKey(): string {
+  const keys = getApiKeys();
+  if (keys.length === 0) return '';
+  const key = keys[currentKeyIndex];
+  currentKeyIndex = (currentKeyIndex + 1) % keys.length;
+  return key;
+}
+
+export async function generateContentSafe(
+  aiArg: any, 
+  contents: any, 
+  config: any = {},
+  expectJson: boolean = false
+): Promise<any> {
+  const maxAttempts = 5;
+  let attempt = 0;
+  let currentModelIndex = 0;
+  let jsonRetryUsed = false;
+
+  await geminiSemaphore.acquire();
+
+  try {
+    while (attempt < maxAttempts) {
+      attempt++;
+      const model = MODELS[currentModelIndex];
+      const key = getNextKey();
+      
+      // Instantiate a new GoogleGenAI with the round-robin key, but keep original httpOptions if any
+      const ai = new GoogleGenAI({ 
+        apiKey: key || 'missing_key', 
+        httpOptions: aiArg?.httpOptions || { headers: { 'User-Agent': 'aistudio-build' } } 
+      });
+      
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 60000);
+
+      try {
+        const responsePromise = ai.models.generateContent({
+          model: model,
+          contents: contents,
+          config: config
+        });
+
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          setTimeout(() => reject(new Error('TIMEOUT')), 60000);
+        });
+
+        const response: any = await Promise.race([responsePromise, timeoutPromise]);
+        clearTimeout(timeout);
+        
+        const text = response.text || '';
+
+        if (expectJson || config?.responseMimeType === 'application/json') {
+          try {
+            return { text, parsedJson: JSON.parse(cleanJsonResponse(text)) };
+          } catch (parseError) {
+            if (!jsonRetryUsed) {
+              jsonRetryUsed = true;
+              console.warn("JSON parse failed, retrying and asking for valid JSON", parseError);
+              let newContents = Array.isArray(contents) ? [...contents] : typeof contents === 'string' ? [{ role: 'user', parts: [{text: contents}]}] : [contents];
+              newContents.push({ role: 'user', parts: [{ text: "Your previous response was not valid JSON. Please return ONLY valid JSON and no other text." }] });
+              contents = newContents;
+              attempt--; // Don't count JSON retry against network maxAttempts
+              continue;
+            } else {
+               console.error("JSON parse failed twice. Returning empty object.", parseError);
+               return { text: "{}", parsedJson: {} }; // Never crash
+            }
+          }
+        }
+
+        return { text };
+      } catch (error: any) {
+        clearTimeout(timeout);
+        const status = error?.status || error?.response?.status;
+        const message = error?.message || '';
+
+        if (error.name === 'AbortError' || message.includes('TIMEOUT')) {
+          console.warn(`Request timed out on attempt ${attempt}`);
+        } else if (status === 404 || message.includes('not found')) {
+          console.warn(`Model ${model} not found, falling back to next model.`);
+          if (currentModelIndex < MODELS.length - 1) {
+            currentModelIndex++;
+            attempt--; // Model fallback doesn't count against maxAttempts
+            continue;
+          }
+        } else if (status === 400 || status === 403) {
+          console.error(`Fatal error ${status}: ${message}`);
+          throw error; // Never retry 400 or 403
+        } else if (status === 429 || status === 500 || status === 503) {
+          console.warn(`Retryable error ${status}: ${message} on attempt ${attempt}`);
+          if (status === 429 && message.includes('Quota') && currentModelIndex < MODELS.length - 1) {
+             console.warn(`Quota exceeded for ${model}, switching to next model.`);
+             currentModelIndex++;
+             attempt--; // Don't count against maxAttempts
+             continue;
+          }
+        } else {
+           console.warn(`Unknown error ${status || error.name}: ${message} on attempt ${attempt}`);
+        }
+
+        if (attempt >= maxAttempts) {
+          console.error(`Max attempts reached. Failing gracefully.`);
+          if (expectJson || config?.responseMimeType === 'application/json') {
+             return {};
+          }
+          return { text: "I'm sorry, I encountered an error processing your request." };
+        }
+
+        // Exponential backoff with jitter
+        const delayMs = Math.min(1000 * Math.pow(2, attempt - 1) + Math.random() * 500, 10000);
+        await delay(delayMs);
+      }
+    }
+  } finally {
+    geminiSemaphore.release();
+  }
+}

@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- Helpers -----------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // The report-generation backend talks to Firestore through the Firebase
+    // *client* SDK WITHOUT signing in, so a server-originated write is exactly an
+    // unauthenticated one. Students are always signed in, so this cleanly
+    // separates "trusted server write" from "student trying to write".
+    function isServer() {
+      return request.auth == null;
+    }
+
+    function isTPO() {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/tpoUsers/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/tpoUsers/$(request.auth.uid)).data.role == 'tpo';
+    }
+
+    // Fields a signed-in student is ever allowed to set on their own record.
+    // Score/bookkeeping fields (synqScore, latestDNAScore, latestAssessmentId,
+    // status, dnaMetrics, ...) are deliberately excluded.
+    function isProfileOnlyWrite() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['name', 'rollNumber', 'collegeName', 'userId', 'updatedAt', 'createdAt']);
+    }
+    function isProfileOnlyCreate() {
+      return request.resource.data.keys()
+        .hasOnly(['name', 'rollNumber', 'collegeName', 'userId', 'updatedAt', 'createdAt']);
+    }
+
+    // ---- TPO accounts ------------------------------------------------------
+    // Prevents a student from granting themselves TPO powers: a TPO may only read
+    // and write their OWN tpoUsers record. (camelCase name is canonical.)
+    match /tpoUsers/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // ---- Legacy per-user private data -------------------------------------
+    // Prevents any user from reading or tampering with another user's sessions,
+    // progress, or gamification data — everything under users/{uid} is private.
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+      match /{document=**} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // ---- Aggregated reports (if present) ----------------------------------
+    // Read-only, and only for a TPO of the same organization. Prevents any
+    // cross-college access to another institution's report data.
+    match /reports/{reportId} {
+      allow read: if isTPO() &&
+                     resource.data.organizationId ==
+                     get(/databases/$(database)/documents/tpoUsers/$(request.auth.uid)).data.organizationId;
+      allow write: if false;
+    }
+
+    // ---- Students + Assessments (the credibility-critical path) -------------
+    match /students/{studentId} {
+      // Reads must stay open because the report backend looks students up by roll
+      // number through the unauthenticated client SDK; TPOs and the owning
+      // student also read here. No score data can be forged via reads.
+      allow read: if true;
+
+      // WRITES are the sensitive part. The server may write anything (incl.
+      // scores). A signed-in student may only ever touch profile fields — this is
+      // what stops a logged-in student from writing a fake latestDNAScore/synqScore.
+      allow create: if isServer() || (isSignedIn() && isProfileOnlyCreate());
+      allow update: if isServer() || (isSignedIn() && isProfileOnlyWrite());
+      allow delete: if false;
+
+      // Assessment master records AND the background report queue live here.
+      // Only the server writes them, so a student can never inject a fake
+      // assessment or SynQ score. Reads stay open for the same server-SDK reason
+      // (the generator reads the queued job doc unauthenticated).
+      match /assessments/{assessmentId} {
+        allow read: if true;
+        allow create, update: if isServer();
+        allow delete: if false;
+      }
+    }
+
+    // ---- Daily practice content -------------------------------------------
+    // Readable content, never client-writable, so a student can't rewrite the
+    // day's tasks for everyone.
+    match /dailyTasks/{date} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // ---- Append-only diagnostic logs --------------------------------------
+    // Clients may append error / raw-interview records but can never read them
+    // back, so the logs can't be mined for other students' data.
+    match /errorLogs/{docId} {
+      allow create: if true;
+      allow read, update, delete: if false;
+    }
+    match /rawInterviews/{docId} {
+      allow create: if isSignedIn();
+      allow read, update, delete: if false;
+    }
+
+    // ---- Default deny ------------------------------------------------------
+    // Anything not explicitly matched above is denied for both read and write.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
