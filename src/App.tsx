@@ -57,6 +57,7 @@ import { SAMPLE_DNA_REPORT } from './services/sampleReport';
 import { useAudioRecorder } from './hooks/useAudioRecorder';
 import { useBodyLanguageAnalyzer } from './hooks/useBodyLanguageAnalyzer';
 import { Logo } from './components/Logo';
+import { useThemeStore } from './store/useThemeStore';
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Boxes } from '@/components/ui/background-boxes';
 import { auth, googleProvider, signInWithPopup, signOut, onAuthStateChanged, db, collection, addDoc, serverTimestamp, query, orderBy, getDocs, where, updateDoc, doc, setDoc, getDoc } from './firebase';
@@ -80,21 +81,8 @@ const TpoDashboard = React.lazy(() => import('./components/TpoDashboard').then(m
 const ReportPage = React.lazy(() => import('./components/ReportPage'));
 
 function MainApp() {
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('theme');
-        if (saved === 'dark' || saved === 'light') return saved;
-      } catch (e) {
-        // Ignored
-      }
-      const systemPreference = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      return systemPreference;
-    }
-    return 'light';
-  });
-
-  
+  const theme = useThemeStore((state) => state.theme);
+  const toggleTheme = useThemeStore((state) => state.toggleTheme);
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -102,11 +90,6 @@ function MainApp() {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
-    }
-    try {
-      localStorage.setItem('theme', theme);
-    } catch (e) {
-      // Ignored
     }
   }, [theme]);
 
@@ -1487,7 +1470,7 @@ function MainApp() {
       {/* Floating Theme Toggle in a corner (Bottom-Right) */}
       <div className="fixed bottom-6 right-6 z-[100]">
         <button
-          onClick={() => setTheme(prev => prev === 'light' ? 'dark' : 'light')}
+          onClick={() => toggleTheme()}
           className="p-3.5 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 rounded-full border border-slate-200 dark:border-slate-700 shadow-lg hover:shadow-xl hover:scale-110 active:scale-95 transition-all flex items-center justify-center cursor-pointer group"
           title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
           aria-label="Toggle theme"
