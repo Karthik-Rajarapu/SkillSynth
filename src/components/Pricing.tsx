@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, ArrowLeft, Loader2 } from 'lucide-react';
 import { collection, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useAuthStore } from '../store/useAuthStore';
 
 const loadScript = (src: string): Promise<boolean> => {
   return new Promise((resolve) => {
@@ -20,13 +21,13 @@ const loadScript = (src: string): Promise<boolean> => {
 };
 
 interface PricingProps {
-  user: any;
   setPhase: (phase: any) => void;
   Phase: any;
   db: any;
 }
 
-export function Pricing({ user, setPhase, Phase, db }: PricingProps) {
+export function Pricing({ setPhase, Phase, db }: PricingProps) {
+  const user = useAuthStore((state) => state.user);
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
 
   useEffect(() => {
