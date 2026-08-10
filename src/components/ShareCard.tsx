@@ -490,38 +490,38 @@ It was an immersive experience powered by behavioral biometrics and real-time AI
   };
 
   return (
-    <div id="skillsynth-share-card-section" className="w-full glass3d p-8 md:p-12 rounded-[2.5rem] border border-indigo-500/10 dark:border-indigo-500/5 relative overflow-hidden group">
+    <div id="skillsynth-share-card-section" className="w-full glass3d p-8 md:p-12 rounded-[2.5rem] border border-indigo-500/10 relative overflow-hidden group">
       {/* Visual glowing blobs background */}
-      <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 dark:bg-indigo-500/10 rounded-full blur-3xl pointer-events-none -mr-40 -mt-40 transition-all duration-700 group-hover:scale-125" />
-      <div className="absolute bottom-0 left-0 w-80 h-80 bg-cyan-500/5 dark:bg-cyan-500/10 rounded-full blur-3xl pointer-events-none -ml-40 -mb-40 transition-all duration-700 group-hover:scale-125" />
+      <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none -mr-40 -mt-40 transition-all duration-700 group-hover:scale-125" />
+      <div className="absolute bottom-0 left-0 w-80 h-80 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none -ml-40 -mb-40 transition-all duration-700 group-hover:scale-125" />
 
       {/* Title block */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-10 pb-8 border-b border-slate-200/60 dark:border-slate-800/60">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-10 pb-8 border-b border-slate-200/60">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 text-indigo-600 dark:text-indigo-400 text-[10px] font-mono uppercase tracking-wider">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-600 text-[10px] font-mono uppercase tracking-wider">
             <Sparkles className="w-3 h-3 text-indigo-500 animate-pulse" />
             Social Booster
           </div>
-          <h3 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h3 className="text-3xl font-extrabold text-slate-900 tracking-tight">
             Share Your <span className="text-gradient">SkillSynth DNA</span>
           </h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
+          <p className="text-sm text-slate-500 font-medium">
             Generate and customize a beautiful digital share card representing your validated performance.
           </p>
         </div>
 
         {/* Theme select controls */}
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-mono font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Style Theme:</span>
-          <div className="flex gap-2 bg-slate-100 dark:bg-slate-900 p-1 rounded-2xl border border-slate-200/50 dark:border-slate-800">
+          <span className="text-xs font-mono font-bold text-slate-400 uppercase tracking-wider">Style Theme:</span>
+          <div className="flex gap-2 bg-slate-100 p-1 rounded-2xl border border-slate-200/50">
             {(['cyber', 'gold', 'emerald'] as CardTheme[]).map((theme) => (
               <button
                 key={theme}
                 onClick={() => setSelectedTheme(theme)}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all capitalize cursor-pointer ${
                   selectedTheme === theme 
-                    ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white shadow-md border border-slate-200/60 dark:border-slate-700/60' 
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white text-slate-950 shadow-md border border-slate-200/60' 
+                    : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
                 {themeStyles[theme].name.split(' ')[1]}
@@ -535,8 +535,8 @@ It was an immersive experience powered by behavioral biometrics and real-time AI
         {/* Name Customizer & Quick Actions Column */}
         <div className="lg:col-span-5 space-y-8 text-left">
           {/* Form input */}
-          <div className="space-y-3 bg-slate-50/50 dark:bg-slate-900/30 p-6 rounded-3xl border border-slate-200/40 dark:border-slate-800/50">
-            <label className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">
+          <div className="space-y-3 bg-slate-50/50 p-6 rounded-3xl border border-slate-200/40">
+            <label className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">
               Customize Display Name
             </label>
             <div className="relative">
@@ -547,24 +547,24 @@ It was an immersive experience powered by behavioral biometrics and real-time AI
                 onChange={(e) => setName(e.target.value)}
                 maxLength={25}
                 placeholder="Enter your name"
-                className="w-full pl-12 pr-4 py-3 bg-white dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white text-sm font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500"
+                className="w-full pl-12 pr-4 py-3 bg-white rounded-2xl border border-slate-200 text-slate-900 text-sm font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500"
               />
             </div>
-            <p className="text-[10px] text-slate-400 dark:text-slate-500 leading-normal">
+            <p className="text-[10px] text-slate-400 leading-normal">
               Type the name you want to display on your high-resolution share certificate.
             </p>
           </div>
 
           {/* Quick share links */}
           <div className="space-y-4">
-            <h4 className="text-xs font-mono font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+            <h4 className="text-xs font-mono font-bold text-slate-400 uppercase tracking-widest">
               Instant Social Sharing
             </h4>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 onClick={handleShareLinkedIn}
-                className="flex items-center gap-3 px-5 py-3.5 bg-slate-50 dark:bg-slate-900 hover:bg-[#0077b5]/10 dark:hover:bg-[#0077b5]/10 border border-slate-200 dark:border-slate-800 hover:border-[#0077b5]/40 text-slate-700 dark:text-slate-300 hover:text-[#0077b5] dark:hover:text-[#0077b5] rounded-2xl font-bold text-xs transition-all shadow-sm hover:shadow cursor-pointer"
+                className="flex items-center gap-3 px-5 py-3.5 bg-slate-50 hover:bg-[#0077b5]/10 border border-slate-200 hover:border-[#0077b5]/40 text-slate-700 hover:text-[#0077b5] rounded-2xl font-bold text-xs transition-all shadow-sm hover:shadow cursor-pointer"
               >
                 <Linkedin className="w-4 h-4 shrink-0" />
                 Share on LinkedIn
@@ -572,7 +572,7 @@ It was an immersive experience powered by behavioral biometrics and real-time AI
 
               <button
                 onClick={handleShareWhatsApp}
-                className="flex items-center gap-3 px-5 py-3.5 bg-slate-50 dark:bg-slate-900 hover:bg-[#25D366]/10 dark:hover:bg-[#25D366]/10 border border-slate-200 dark:border-slate-800 hover:border-[#25D366]/40 text-slate-700 dark:text-slate-300 hover:text-[#25D366] dark:hover:text-[#25D366] rounded-2xl font-bold text-xs transition-all shadow-sm hover:shadow cursor-pointer"
+                className="flex items-center gap-3 px-5 py-3.5 bg-slate-50 hover:bg-[#25D366]/10 border border-slate-200 hover:border-[#25D366]/40 text-slate-700 hover:text-[#25D366] rounded-2xl font-bold text-xs transition-all shadow-sm hover:shadow cursor-pointer"
               >
                 <MessageSquare className="w-4 h-4 shrink-0" />
                 Send via WhatsApp
@@ -580,7 +580,7 @@ It was an immersive experience powered by behavioral biometrics and real-time AI
 
               <button
                 onClick={handleShareTwitter}
-                className="flex items-center gap-3 px-5 py-3.5 bg-slate-50 dark:bg-slate-900 hover:bg-slate-950/10 dark:hover:bg-slate-100/10 border border-slate-200 dark:border-slate-800 hover:border-slate-400/40 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-2xl font-bold text-xs transition-all shadow-sm hover:shadow cursor-pointer"
+                className="flex items-center gap-3 px-5 py-3.5 bg-slate-50 hover:bg-slate-950/10 border border-slate-200 hover:border-slate-400/40 text-slate-700 hover:text-slate-900 rounded-2xl font-bold text-xs transition-all shadow-sm hover:shadow cursor-pointer"
               >
                 <Twitter className="w-4 h-4 shrink-0" />
                 Tweet Achievement
@@ -588,7 +588,7 @@ It was an immersive experience powered by behavioral biometrics and real-time AI
 
               <button
                 onClick={handleShareInstagram}
-                className="flex items-center gap-3 px-5 py-3.5 bg-slate-50 dark:bg-slate-900 hover:bg-[#E1306C]/10 dark:hover:bg-[#E1306C]/10 border border-slate-200 dark:border-slate-800 hover:border-[#E1306C]/40 text-slate-700 dark:text-slate-300 hover:text-[#E1306C] dark:hover:text-[#E1306C] rounded-2xl font-bold text-xs transition-all shadow-sm hover:shadow cursor-pointer"
+                className="flex items-center gap-3 px-5 py-3.5 bg-slate-50 hover:bg-[#E1306C]/10 border border-slate-200 hover:border-[#E1306C]/40 text-slate-700 hover:text-[#E1306C] rounded-2xl font-bold text-xs transition-all shadow-sm hover:shadow cursor-pointer"
               >
                 <Instagram className="w-4 h-4 shrink-0" />
                 Share to Instagram
@@ -596,7 +596,7 @@ It was an immersive experience powered by behavioral biometrics and real-time AI
 
               <button
                 onClick={handleCopyText}
-                className="flex items-center gap-3 px-5 py-3.5 bg-slate-50 dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 border border-slate-200 dark:border-slate-800 hover:border-indigo-400/40 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-2xl font-bold text-xs transition-all shadow-sm hover:shadow cursor-pointer"
+                className="flex items-center gap-3 px-5 py-3.5 bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-400/40 text-slate-700 hover:text-indigo-600 rounded-2xl font-bold text-xs transition-all shadow-sm hover:shadow cursor-pointer"
               >
                 {copiedText ? <Check className="w-4 h-4 text-emerald-500 shrink-0" /> : <Copy className="w-4 h-4 shrink-0" />}
                 {copiedText ? 'Copied Template!' : 'Copy Social Text'}
@@ -605,7 +605,7 @@ It was an immersive experience powered by behavioral biometrics and real-time AI
           </div>
 
           {/* Guide Note */}
-          <div className="p-5 rounded-2xl bg-amber-500/5 border border-amber-500/10 text-amber-800 dark:text-amber-400 text-[11px] leading-relaxed flex gap-3">
+          <div className="p-5 rounded-2xl bg-amber-500/5 border border-amber-500/10 text-amber-800 text-[11px] leading-relaxed flex gap-3">
             <Award className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
             <div>
               <span className="font-bold">Tips for LinkedIn sharing:</span> Click "Share on LinkedIn" to copy your optimized performance stats automatically. Then drag & drop your downloaded premium PNG image to make your post stand out and catch the eye of top recruiters!
@@ -616,7 +616,7 @@ It was an immersive experience powered by behavioral biometrics and real-time AI
         {/* Live Card Preview Column */}
         <div className="lg:col-span-7 flex flex-col items-center space-y-6">
           <div className="w-full flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+            <span className="text-xs font-mono font-bold text-slate-400 uppercase tracking-widest">
               Live Card Preview (Scale 1:1)
             </span>
             <div className="flex gap-2">
@@ -629,8 +629,8 @@ It was an immersive experience powered by behavioral biometrics and real-time AI
           {/* CSS-based Card Preview mimicking the Canvas rendering beautifully */}
           <div className={`w-full max-w-[420px] aspect-square rounded-[2rem] border ${currentStyle.border} ${currentStyle.bg} ${currentStyle.primaryGlow} p-6 flex flex-col justify-between text-left relative overflow-hidden transition-all duration-500 hover:scale-[1.02]`}>
             {/* Fine Tech overlay elements */}
-            <div className="absolute top-4 left-4 text-[7px] font-mono text-slate-500 dark:text-slate-600 uppercase tracking-widest">SkillSynth DNA Assessment Module</div>
-            <div className="absolute top-4 right-4 text-[7px] font-mono text-slate-500 dark:text-slate-600 uppercase tracking-widest">SYS v3.1</div>
+            <div className="absolute top-4 left-4 text-[7px] font-mono text-slate-500 uppercase tracking-widest">SkillSynth DNA Assessment Module</div>
+            <div className="absolute top-4 right-4 text-[7px] font-mono text-slate-500 uppercase tracking-widest">SYS v3.1</div>
 
             {/* Corner visual marks */}
             <div className={`absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 ${currentStyle.accent === 'text-cyan-400' ? 'border-cyan-400' : currentStyle.accent === 'text-amber-400' ? 'border-amber-400' : 'border-emerald-400'}`} />
@@ -668,7 +668,7 @@ It was an immersive experience powered by behavioral biometrics and real-time AI
             <div className="grid grid-cols-12 gap-4 items-center relative z-10 my-1">
               {/* Score Arc Mimic */}
               <div className="col-span-5 flex flex-col items-center justify-center">
-                <div className="relative w-24 h-24 flex items-center justify-center bg-slate-950/60 dark:bg-black/40 rounded-full border border-white/5">
+                <div className="relative w-24 h-24 flex items-center justify-center bg-slate-950/60 rounded-full border border-white/5">
                   <svg className="w-full h-full transform -rotate-90 absolute">
                     <circle cx="48" cy="48" r="40" fill="none" stroke="#1e293b" strokeWidth="6" />
                     <circle cx="48" cy="48" r="40" fill="none" stroke="currentColor" strokeWidth="6" strokeDasharray={251.2} strokeDashoffset={251.2 - (251.2 * hireability) / 5} className={currentStyle.accent} strokeLinecap="round" />

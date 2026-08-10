@@ -40,8 +40,8 @@ export function JamReportView({ report: rawReport, onRestart, onHome }: JamRepor
   const isExcellent = report.score >= 80;
   const isGood = report.score >= 60 && report.score < 80;
   
-  const scoreColor = isExcellent ? 'text-green-600 dark:text-green-400' : isGood ? 'text-blue-600 dark:text-blue-400' : 'text-amber-600 dark:text-amber-400';
-  const scoreBg = isExcellent ? 'bg-green-50 border-green-200 dark:bg-green-900/20 dark:border-green-800' : isGood ? 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800' : 'bg-amber-50 border-amber-200 dark:bg-amber-900/20 dark:border-amber-800';
+  const scoreColor = isExcellent ? 'text-green-600 ' : isGood ? 'text-blue-600 ' : 'text-amber-600 ';
+  const scoreBg = isExcellent ? 'bg-green-50 border-green-200  ' : isGood ? 'bg-blue-50 border-blue-200  ' : 'bg-amber-50 border-amber-200  ';
 
   const generateCanvasCard = (): HTMLCanvasElement => {
     const canvas = document.createElement('canvas');
@@ -188,7 +188,7 @@ export function JamReportView({ report: rawReport, onRestart, onHome }: JamRepor
       <div className="flex justify-end gap-3">
         <button
           onClick={handleDownload}
-          className="flex items-center px-4 py-2 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm text-sm font-medium"
+          className="flex items-center px-4 py-2 bg-white  text-slate-700  rounded-lg border border-slate-200  hover:bg-slate-50  transition-colors shadow-sm text-sm font-medium"
         >
           <Download className="w-4 h-4 mr-2" />
           Download Report
@@ -202,7 +202,7 @@ export function JamReportView({ report: rawReport, onRestart, onHome }: JamRepor
         </button>
       </div>
 
-      <div ref={fullReportRef} className="space-y-8 bg-slate-50 dark:bg-slate-950 p-4 sm:p-8 rounded-3xl">
+      <div ref={fullReportRef} className="space-y-8 bg-slate-50  p-4 sm:p-8 rounded-3xl">
       {/* Share Card (Visible but styled nicely for capture) */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
@@ -217,7 +217,7 @@ export function JamReportView({ report: rawReport, onRestart, onHome }: JamRepor
             <Trophy className="w-48 h-48" />
           </div>
           <div className="relative z-10 flex flex-col items-center space-y-4">
-            <h2 className="text-xl font-bold text-slate-800 dark:text-slate-200 tracking-wide uppercase">
+            <h2 className="text-xl font-bold text-slate-800  tracking-wide uppercase">
               Just A Minute (JAM) Simulation
             </h2>
             <div className="flex items-baseline justify-center space-x-2">
@@ -226,29 +226,29 @@ export function JamReportView({ report: rawReport, onRestart, onHome }: JamRepor
               </span>
               <span className={`text-3xl font-bold ${scoreColor} opacity-50`}>/100</span>
             </div>
-            <div className="bg-white/60 dark:bg-black/20 backdrop-blur-sm px-6 py-3 rounded-2xl border border-white/50 dark:border-white/10 mt-4">
-              <p className="text-lg text-slate-900 dark:text-slate-100 font-semibold">
+            <div className="bg-white/60  backdrop-blur-sm px-6 py-3 rounded-2xl border border-white/50  mt-4">
+              <p className="text-lg text-slate-900  font-semibold">
                 "{report.verdict}"
               </p>
             </div>
             <div className="grid grid-cols-3 gap-4 w-full mt-6">
-              <div className="flex flex-col items-center p-3 bg-white/40 dark:bg-black/20 rounded-xl">
+              <div className="flex flex-col items-center p-3 bg-white/40  rounded-xl">
                 <Activity className="w-5 h-5 text-indigo-500 mb-1" />
-                <span className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">Fluency</span>
-                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-1">{report.delivery.fluency}</span>
+                <span className="text-xs text-slate-500  font-bold uppercase tracking-wider">Fluency</span>
+                <span className="text-sm font-semibold text-slate-900  mt-1">{report.delivery.fluency}</span>
               </div>
-              <div className="flex flex-col items-center p-3 bg-white/40 dark:bg-black/20 rounded-xl">
+              <div className="flex flex-col items-center p-3 bg-white/40  rounded-xl">
                 <Clock className="w-5 h-5 text-amber-500 mb-1" />
-                <span className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">Pace</span>
-                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-1">{report.delivery.wpm} wpm</span>
+                <span className="text-xs text-slate-500  font-bold uppercase tracking-wider">Pace</span>
+                <span className="text-sm font-semibold text-slate-900  mt-1">{report.delivery.wpm} wpm</span>
               </div>
-              <div className="flex flex-col items-center p-3 bg-white/40 dark:bg-black/20 rounded-xl">
+              <div className="flex flex-col items-center p-3 bg-white/40  rounded-xl">
                 <CheckCircle className="w-5 h-5 text-green-500 mb-1" />
-                <span className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">Fillers</span>
-                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-1">{report.delivery.fillerCount}</span>
+                <span className="text-xs text-slate-500  font-bold uppercase tracking-wider">Fillers</span>
+                <span className="text-sm font-semibold text-slate-900  mt-1">{report.delivery.fillerCount}</span>
               </div>
             </div>
-            <div className="mt-6 text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-widest pt-4 border-t border-slate-300/30 dark:border-slate-600/30 w-full">
+            <div className="mt-6 text-xs font-medium text-slate-500  uppercase tracking-widest pt-4 border-t border-slate-300/30  w-full">
               AI-Powered Evaluation
             </div>
           </div>
@@ -261,32 +261,32 @@ export function JamReportView({ report: rawReport, onRestart, onHome }: JamRepor
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.1 }}
-          className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm"
+          className="bg-white  rounded-2xl border border-slate-200  p-6 shadow-sm"
         >
           <div className="flex items-center space-x-3 mb-6">
             <Activity className="w-6 h-6 text-indigo-500" />
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Delivery DNA</h2>
+            <h2 className="text-xl font-bold text-slate-900 ">Delivery DNA</h2>
           </div>
           
           <div className="space-y-4">
-            <div className="flex justify-between items-center py-3 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-slate-500 dark:text-slate-400">Pacing (WPM)</span>
-              <span className="font-semibold text-slate-900 dark:text-white">{report.delivery.wpm} <span className="text-xs text-slate-500 uppercase">({report.delivery.paceLabel})</span></span>
+            <div className="flex justify-between items-center py-3 border-b border-slate-100 ">
+              <span className="text-slate-500 ">Pacing (WPM)</span>
+              <span className="font-semibold text-slate-900 ">{report.delivery.wpm} <span className="text-xs text-slate-500 uppercase">({report.delivery.paceLabel})</span></span>
             </div>
-            <div className="flex flex-col py-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex flex-col py-3 border-b border-slate-100 ">
               <div className="flex justify-between items-center mb-1">
-                <span className="text-slate-500 dark:text-slate-400">Fluency</span>
-                <span className="font-semibold text-slate-900 dark:text-white">{report.delivery.fluency}</span>
+                <span className="text-slate-500 ">Fluency</span>
+                <span className="font-semibold text-slate-900 ">{report.delivery.fluency}</span>
               </div>
             </div>
-            <div className="flex flex-col py-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex flex-col py-3 border-b border-slate-100 ">
               <div className="flex justify-between items-center mb-2">
-                <span className="text-slate-500 dark:text-slate-400">Filler Words</span>
+                <span className="text-slate-500 ">Filler Words</span>
                 <span className="font-semibold text-red-500">{report.delivery.fillerCount} detected</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {report.delivery.fillerWords.map((word, i) => (
-                  <span key={i} className="px-2 py-1 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-xs rounded-md font-mono">
+                  <span key={i} className="px-2 py-1 bg-red-50  text-red-600  text-xs rounded-md font-mono">
                     "{word}"
                   </span>
                 ))}
@@ -294,8 +294,8 @@ export function JamReportView({ report: rawReport, onRestart, onHome }: JamRepor
               </div>
             </div>
             <div className="flex justify-between items-center py-3">
-              <span className="text-slate-500 dark:text-slate-400">Longest Pause</span>
-              <span className="font-semibold text-slate-900 dark:text-white">{report.delivery.longestPause}</span>
+              <span className="text-slate-500 ">Longest Pause</span>
+              <span className="font-semibold text-slate-900 ">{report.delivery.longestPause}</span>
             </div>
           </div>
         </motion.div>
@@ -305,29 +305,29 @@ export function JamReportView({ report: rawReport, onRestart, onHome }: JamRepor
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm"
+          className="bg-white  rounded-2xl border border-slate-200  p-6 shadow-sm"
         >
           <div className="flex items-center space-x-3 mb-6">
             <Brain className="w-6 h-6 text-purple-500" />
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Substance DNA</h2>
+            <h2 className="text-xl font-bold text-slate-900 ">Substance DNA</h2>
           </div>
 
           <div className="space-y-4">
-            <div className="flex flex-col space-y-1 pb-3 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">Structure</span>
-              <p className="text-slate-900 dark:text-slate-100 text-sm leading-relaxed">{report.substance.structure}</p>
+            <div className="flex flex-col space-y-1 pb-3 border-b border-slate-100 ">
+              <span className="text-sm font-semibold text-slate-500 ">Structure</span>
+              <p className="text-slate-900  text-sm leading-relaxed">{report.substance.structure}</p>
             </div>
-            <div className="flex flex-col space-y-1 pb-3 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">Relevance</span>
-              <p className="text-slate-900 dark:text-slate-100 text-sm leading-relaxed">{report.substance.relevance}</p>
+            <div className="flex flex-col space-y-1 pb-3 border-b border-slate-100 ">
+              <span className="text-sm font-semibold text-slate-500 ">Relevance</span>
+              <p className="text-slate-900  text-sm leading-relaxed">{report.substance.relevance}</p>
             </div>
-            <div className="flex flex-col space-y-1 pb-3 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">Content Depth</span>
-              <p className="text-slate-900 dark:text-slate-100 text-sm leading-relaxed">{report.substance.contentDepth}</p>
+            <div className="flex flex-col space-y-1 pb-3 border-b border-slate-100 ">
+              <span className="text-sm font-semibold text-slate-500 ">Content Depth</span>
+              <p className="text-slate-900  text-sm leading-relaxed">{report.substance.contentDepth}</p>
             </div>
             <div className="flex flex-col space-y-1">
-              <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">Clarity</span>
-              <p className="text-slate-900 dark:text-slate-100 text-sm leading-relaxed">{report.substance.clarity}</p>
+              <span className="text-sm font-semibold text-slate-500 ">Clarity</span>
+              <p className="text-slate-900  text-sm leading-relaxed">{report.substance.clarity}</p>
             </div>
           </div>
         </motion.div>
@@ -338,17 +338,17 @@ export function JamReportView({ report: rawReport, onRestart, onHome }: JamRepor
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm flex flex-col h-full"
+          className="bg-white  rounded-2xl border border-slate-200  p-6 shadow-sm flex flex-col h-full"
         >
           <div className="flex items-center space-x-3 mb-4">
             <CheckCircle className="w-6 h-6 text-green-500" />
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Strengths</h2>
+            <h2 className="text-xl font-bold text-slate-900 ">Strengths</h2>
           </div>
           <ul className="space-y-3 flex-1">
             {report.feedback.strengths.map((str, idx) => (
               <li key={idx} className="flex items-start">
                 <ChevronRight className="w-5 h-5 text-green-500 mr-2 flex-shrink-0 mt-0.5" />
-                <span className="text-slate-700 dark:text-slate-300 text-sm">{str}</span>
+                <span className="text-slate-700  text-sm">{str}</span>
               </li>
             ))}
           </ul>
@@ -358,23 +358,23 @@ export function JamReportView({ report: rawReport, onRestart, onHome }: JamRepor
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
-          className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm flex flex-col h-full"
+          className="bg-white  rounded-2xl border border-slate-200  p-6 shadow-sm flex flex-col h-full"
         >
           <div className="flex items-center space-x-3 mb-4">
             <Clock className="w-6 h-6 text-amber-500" />
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Improvements</h2>
+            <h2 className="text-xl font-bold text-slate-900 ">Improvements</h2>
           </div>
           <ul className="space-y-3 mb-4 flex-1">
             {report.feedback.improvements.map((imp, idx) => (
               <li key={idx} className="flex items-start">
                 <ChevronRight className="w-5 h-5 text-amber-500 mr-2 flex-shrink-0 mt-0.5" />
-                <span className="text-slate-700 dark:text-slate-300 text-sm">{imp}</span>
+                <span className="text-slate-700  text-sm">{imp}</span>
               </li>
             ))}
           </ul>
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-2">#1 Leverage Fix:</h4>
-            <p className="text-sm text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+          <div className="pt-4 border-t border-slate-100 ">
+            <h4 className="text-sm font-bold text-slate-900  mb-2">#1 Leverage Fix:</h4>
+            <p className="text-sm text-slate-600  bg-slate-50  p-3 rounded-lg border border-slate-200 ">
               {report.feedback.topLeverageFix}
             </p>
           </div>
@@ -385,13 +385,13 @@ export function JamReportView({ report: rawReport, onRestart, onHome }: JamRepor
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.5 }}
-        className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-800 p-6"
+        className="bg-slate-50  rounded-2xl border border-slate-200  p-6"
       >
         <div className="flex items-center space-x-3 mb-4">
           <UserCheck className="w-6 h-6 text-cyan-500" />
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Presence & Body Language</h2>
+          <h2 className="text-lg font-bold text-slate-900 ">Presence & Body Language</h2>
         </div>
-        <p className="text-slate-700 dark:text-slate-300 text-sm leading-relaxed bg-white dark:bg-slate-900 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
+        <p className="text-slate-700  text-sm leading-relaxed bg-white  p-4 rounded-lg border border-slate-200 ">
           {report.presence}
         </p>
       </motion.div>
@@ -400,10 +400,10 @@ export function JamReportView({ report: rawReport, onRestart, onHome }: JamRepor
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.6 }}
-        className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm"
+        className="bg-white  rounded-2xl border border-slate-200  p-6 shadow-sm"
       >
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Full Transcript</h2>
-        <div className="bg-slate-50 dark:bg-slate-950 p-6 rounded-xl border border-slate-100 dark:border-slate-800 font-mono text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed ">
+        <h2 className="text-lg font-bold text-slate-900  mb-4">Full Transcript</h2>
+        <div className="bg-slate-50  p-6 rounded-xl border border-slate-100  font-mono text-sm text-slate-700  whitespace-pre-wrap leading-relaxed ">
           {report.transcript || "[No transcript available]"}
         </div>
       </motion.div>
@@ -412,7 +412,7 @@ export function JamReportView({ report: rawReport, onRestart, onHome }: JamRepor
       <div className="flex justify-center gap-4 pt-8">
         <button
           onClick={onRestart}
-          className="flex items-center px-8 py-3 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-full font-semibold hover:bg-slate-800 dark:hover:bg-white transition-colors"
+          className="flex items-center px-8 py-3 bg-slate-900  text-white  rounded-full font-semibold hover:bg-slate-800  transition-colors"
         >
           <RefreshCcw className="w-5 h-5 mr-2" />
           Start New Simulation
@@ -420,7 +420,7 @@ export function JamReportView({ report: rawReport, onRestart, onHome }: JamRepor
         {onHome && (
           <button
             onClick={onHome}
-            className="flex items-center px-8 py-3 bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-full font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            className="flex items-center px-8 py-3 bg-white  text-slate-900  border border-slate-200  rounded-full font-semibold hover:bg-slate-50  transition-colors"
           >
             Return Home
           </button>

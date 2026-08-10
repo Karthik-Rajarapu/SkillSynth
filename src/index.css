@@ -18,18 +18,10 @@
   align-items: center;
 }
 
-.dark .nav-link-earthy {
-  color: #FFFFFF;
-}
-
 .nav-link-earthy:hover {
   color: #8B6B4A;
   opacity: 1;
   transform: translateY(-1.5px);
-}
-
-.dark .nav-link-earthy:hover {
-  color: #FFFFFF;
 }
 
 .nav-link-earthy::after {
@@ -45,10 +37,6 @@
   border-radius: 2px;
   opacity: 0;
   transform-origin: center;
-}
-
-.dark .nav-link-earthy::after {
-  background-color: #38BDF8;
 }
 
 .nav-link-earthy:hover::after,
@@ -107,11 +95,6 @@
 .connected-kinetic-platform.is-paused {
   animation-play-state: paused;
 }
-
-
-
-
-@custom-variant dark (&:is(.dark *));
 
 :root {
   --bg: #F2EBDC;
@@ -212,11 +195,6 @@ body,
 
 /* =====================================================================
    SkillSynth instrument-grade design tokens
-   The product outputs a SynQ Score — a behavioural credential — so the
-   visual language leans "precise diagnostic report", not generic SaaS.
-   A single teal-cyan "signal" accent does the talking; a muted amber is
-   reserved for scores/alerts; data is set in mono so numbers read as
-   measured. These are additive helpers layered over the existing theme.
    ===================================================================== */
 :root {
   --ss-ink: #0B1220;         /* deep ink base            */
@@ -231,14 +209,11 @@ body,
   --font-data: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 }
 
-/* Display face with engineering character — headings & the SynQ number. */
 .font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
 
-/* Mono-for-data: the signature treatment for scores, construct codes
-   (C1–C6) and metric labels. Upgrades every existing `font-mono` too. */
 .font-mono, .font-data, .data-label {
   font-family: var(--font-data);
-  font-feature-settings: 'tnum' 1, 'zero' 1; /* tabular, slashed zero */
+  font-feature-settings: 'tnum' 1, 'zero' 1;
 }
 .data-label {
   font-size: 0.66rem;
@@ -247,13 +222,10 @@ body,
   color: var(--ss-muted);
 }
 
-/* Signal accent helpers. */
 .text-signal { color: var(--ss-signal-deep); }
 .bg-signal { background-color: var(--ss-signal); }
 .ring-signal { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ss-signal) 45%, transparent); }
 
-/* The SynQ credential card — the one memorable moment. Quiet ink panel so
-   the score and helix carry the eye. */
 .synq-credential {
   background:
     radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--ss-signal) 10%, transparent) 0%, transparent 45%),
@@ -263,11 +235,7 @@ body,
   box-shadow: 0 24px 60px -30px rgba(8, 16, 32, 0.9);
 }
 
-/* --------------------------------------------------------------------
-   Quality floor (non-negotiable)
-   -------------------------------------------------------------------- */
-
-/* Visible keyboard focus on every interactive element. */
+/* Quality floor */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
@@ -280,7 +248,6 @@ textarea:focus-visible,
   border-radius: 4px;
 }
 
-/* Respect the user's motion preference — kill non-essential animation. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
@@ -290,7 +257,6 @@ textarea:focus-visible,
   }
 }
 
-/* Skeleton shimmer for loading states (report + dashboard) — no bare spinners. */
 .ss-skeleton {
   position: relative;
   overflow: hidden;
@@ -323,17 +289,11 @@ textarea:focus-visible,
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.5); /* slate-400 with opacity */
+  background: rgba(156, 163, 175, 0.5);
   border-radius: 10px;
-}
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(71, 85, 105, 0.5); /* slate-600 with opacity */
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(156, 163, 175, 0.8);
-}
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(71, 85, 105, 0.8);
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -401,180 +361,6 @@ textarea:focus-visible,
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-}
-
-.dark {
-  --bg: #070D1E;
-  --text: #F8FAFC;
-  --background: #070D1E;
-  --foreground: #F8FAFC;
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-}
-
-/* Polished Theme Styling & Global Overrides under dark class */
-.dark .glass {
-  background: rgba(11, 15, 25, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
-}
-
-.dark .glass3d {
-  background: rgba(17, 24, 39, 0.7);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255,255,255,0.05);
-}
-
-.dark .glass3d:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.7), inset 0 1px 1px rgba(255,255,255,0.08);
-}
-
-.dark .bg-slate-50 {
-  background-color: #0b0f19;
-}
-
-.dark .bg-white {
-  background-color: #111827;
-}
-
-.dark .bg-white\/70 {
-  background-color: rgba(17, 24, 39, 0.7);
-}
-
-.dark .bg-white\/80 {
-  background-color: rgba(17, 24, 39, 0.82);
-}
-
-.dark .bg-white\/50 {
-  background-color: rgba(17, 24, 39, 0.5);
-}
-
-.dark .text-slate-900 {
-  color: #f8fafc;
-}
-
-.dark .text-slate-800 {
-  color: #f1f5f9;
-}
-
-.dark .text-slate-700 {
-  color: #cbd5e1;
-}
-
-.dark .text-slate-600 {
-  color: #94a3b8;
-}
-
-.dark .text-slate-500 {
-  color: #64748b;
-}
-
-.dark .border-slate-100,
-.dark .border-slate-200 {
-  border-color: rgba(255, 255, 255, 0.08);
-}
-
-.dark .hover\:bg-slate-50:hover {
-  background-color: #1e293b;
-}
-
-.dark .hover\:bg-slate-100:hover {
-  background-color: #1e293b;
-}
-
-.dark .bg-slate-100 {
-  background-color: #1e293b;
-}
-
-.dark .bg-slate-50\/50 {
-  background-color: rgba(30, 41, 59, 0.3);
-}
-
-.dark .bg-indigo-50 {
-  background-color: rgba(79, 70, 229, 0.15);
-  color: #c7d2fe;
-}
-
-.dark .bg-indigo-50\/50 {
-  background-color: rgba(79, 70, 229, 0.08);
-}
-
-.dark .text-indigo-600 {
-  color: #818cf8;
-}
-
-.dark .bg-emerald-50\/50 {
-  background-color: rgba(16, 185, 129, 0.1);
-}
-
-.dark .bg-red-50\/50 {
-  background-color: rgba(239, 68, 68, 0.1);
-}
-
-.dark .text-indigo-900 {
-  color: #312e81;
-}
-
-.dark .text-indigo-600 {
-  color: #93c5fd;
-}
-
-.dark .shadow-xl {
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
-}
-
-.dark .shadow-sm {
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.2);
-}
-
-.dark .border-indigo-100 {
-  border-color: rgba(99, 102, 241, 0.2);
-}
-
-.dark .bg-amber-50\/30 {
-  background-color: rgba(245, 158, 11, 0.08);
-}
-
-.dark .border-amber-100\/50 {
-  border-color: rgba(245, 158, 11, 0.2);
-}
-
-.dark .text-slate-700 {
-  color: #e2e8f0;
-}
-
-.dark img[src*="skillsynth_hero_"] {
-  filter: brightness(0.95) contrast(1.05);
 }
 
 @layer base {

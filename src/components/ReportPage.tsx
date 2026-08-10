@@ -692,22 +692,22 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
       </div>
 
       {studentReg && (
-        <div className="max-w-4xl mx-auto bg-white/60 dark:bg-slate-900/40 backdrop-blur-md rounded-2xl border border-slate-200/50 dark:border-slate-800/80 p-6 shadow-sm grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 text-left relative z-10">
+        <div className="max-w-4xl mx-auto bg-white/60  backdrop-blur-md rounded-2xl border border-slate-200/50  p-6 shadow-sm grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 text-left relative z-10">
           <div className="space-y-1">
-            <span className="text-[10px] font-bold text-indigo-400 dark:text-indigo-400 tracking-wider uppercase">Candidate Name</span>
-            <p className="text-base font-semibold text-slate-800 dark:text-slate-200">{studentReg.name}</p>
+            <span className="text-[10px] font-bold text-indigo-400  tracking-wider uppercase">Candidate Name</span>
+            <p className="text-base font-semibold text-slate-800 ">{studentReg.name}</p>
           </div>
           <div className="space-y-1">
-            <span className="text-[10px] font-bold text-purple-400 dark:text-purple-400 tracking-wider uppercase">College / Institution</span>
-            <p className="text-base font-semibold text-slate-800 dark:text-slate-200">{studentReg.collegeName}</p>
+            <span className="text-[10px] font-bold text-purple-400  tracking-wider uppercase">College / Institution</span>
+            <p className="text-base font-semibold text-slate-800 ">{studentReg.collegeName}</p>
           </div>
           <div className="space-y-1 font-mono">
-            <span className="text-[10px] font-bold text-pink-400 dark:text-pink-400 tracking-wider uppercase">Student Roll No</span>
-            <p className="text-base font-semibold text-slate-800 dark:text-slate-200">{studentReg.rollNumber}</p>
+            <span className="text-[10px] font-bold text-pink-400  tracking-wider uppercase">Student Roll No</span>
+            <p className="text-base font-semibold text-slate-800 ">{studentReg.rollNumber}</p>
           </div>
           <div className="space-y-1">
-            <span className="text-[10px] font-bold text-cyan-400 dark:text-cyan-400 tracking-wider uppercase">Assessment Date</span>
-            <p className="text-base font-semibold text-slate-800 dark:text-slate-200">
+            <span className="text-[10px] font-bold text-cyan-400  tracking-wider uppercase">Assessment Date</span>
+            <p className="text-base font-semibold text-slate-800 ">
               {new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
             </p>
           </div>
@@ -715,15 +715,15 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
       )}
 
       {dbPermissionError && (
-        <div className="max-w-4xl mx-auto bg-amber-500/10 dark:bg-amber-550/5 border border-amber-500/20 rounded-2xl p-5 text-left text-xs text-amber-800 dark:text-amber-200 flex flex-col gap-2 shadow-sm relative z-10 transition-colors">
-          <div className="flex items-center gap-2 font-semibold text-amber-700 dark:text-amber-405 text-sm">
+        <div className="max-w-4xl mx-auto bg-amber-500/10  border border-amber-500/20 rounded-2xl p-5 text-left text-xs text-amber-800  flex flex-col gap-2 shadow-sm relative z-10 transition-colors">
+          <div className="flex items-center gap-2 font-semibold text-amber-700  text-sm">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
             Database Synchronization Notice (Pilot Information)
           </div>
-          <p className="leading-relaxed text-slate-600 dark:text-slate-300">
+          <p className="leading-relaxed text-slate-600 ">
             SkillSynth computed and preserved your assessment DNA scores successfully in regional device cache. However, cloud synchronization was deferred because the custom Firebase project <strong>skilsynth</strong> has set more restrictive rules or is pending updates.
           </p>
-          <div className="pt-1.5 space-y-1 dark:text-slate-400 text-slate-500">
+          <div className="pt-1.5 space-y-1  text-slate-500">
             <p className="font-semibold">🔧 To publish candidates to your Firebase list / Google Sheets dashboard:</p>
             <ul className="list-disc pl-5 space-y-0.5 font-mono text-[10px]">
               <li>Open Firestore console &rarr; Rules tag of project <strong>skilsynth</strong></li>
@@ -735,7 +735,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Score Card */}
-        <div className="lg:col-span-4 glass3d p-10 rounded-[2.5rem] border border-cyan-500/20 dark:border-cyan-500/10 flex flex-col items-center justify-center space-y-8 relative group min-h-[450px]">
+        <div className="lg:col-span-4 glass3d p-10 rounded-[2.5rem] border border-cyan-500/20  flex flex-col items-center justify-center space-y-8 relative group min-h-[450px]">
           <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none rounded-[2.5rem]" />
           
           <div className="relative w-56 h-56 flex items-center justify-center">
@@ -771,7 +771,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
         </div>
 
         {/* Skill Bar Chart */}
-        <div className="lg:col-span-8 glass3d p-10 rounded-[2.5rem] border border-indigo-500/20 dark:border-indigo-500/10 space-y-8 relative flex flex-col">
+        <div className="lg:col-span-8 glass3d p-10 rounded-[2.5rem] border border-indigo-500/20  space-y-8 relative flex flex-col">
           <div className="flex items-center justify-between">
             <h3 className="text-2xl font-bold flex items-center gap-3 text-slate-900">
               <div className="p-2 bg-indigo-50 rounded-xl">
@@ -820,7 +820,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Competency Pie Chart */}
-        <div className="lg:col-span-5 glass3d p-10 rounded-[2.5rem] border border-purple-500/20 dark:border-purple-500/10 space-y-8 relative flex flex-col">
+        <div className="lg:col-span-5 glass3d p-10 rounded-[2.5rem] border border-purple-500/20  space-y-8 relative flex flex-col">
           <h3 className="text-2xl font-bold flex items-center gap-3 text-slate-900">
             <div className="p-2 bg-purple-50 rounded-xl">
               <Target className="w-6 h-6 text-purple-600" />
@@ -864,7 +864,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
             </h3>
             
             <div className="grid grid-cols-1 md:grid-cols-1 gap-6">
-              <div className="p-8 rounded-3xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700/50 space-y-3 shadow-sm">
+              <div className="p-8 rounded-3xl bg-slate-50/80  border border-slate-100  space-y-3 shadow-sm">
                 <span className="text-[10px] font-bold font-sans text-slate-500 uppercase tracking-widest">Behavioral Traits Analysis</span>
                 <p className="text-slate-700 leading-relaxed text-sm font-medium">{report.behavioralTraits || ''}</p>
               </div>
@@ -934,7 +934,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
       
       {/* Authenticity Score */}
       {report.authenticityScore !== undefined && (
-        <div className="glass3d p-10 rounded-[2.5rem] border border-orange-500/20 dark:border-orange-500/10 space-y-8 relative">
+        <div className="glass3d p-10 rounded-[2.5rem] border border-orange-500/20  space-y-8 relative">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
               <h3 className="text-2xl font-bold flex items-center gap-3 text-slate-900">
@@ -1027,42 +1027,42 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
           </div>
 
           {/* Integrity & Tab Focus Compliance Log */}
-          <div className="pt-6 border-t border-slate-200/60 dark:border-slate-700/60 space-y-4">
+          <div className="pt-6 border-t border-slate-200/60  space-y-4">
             <h4 className="font-bold text-slate-900 flex items-center gap-2">
               <Shield className="w-5 h-5 text-indigo-500" /> Platform Integrity & Tab Focus Auditing
             </h4>
             
             {(!report.tabFocusEvents || report.tabFocusEvents.length === 0) ? (
-              <div className="bg-emerald-50/50 dark:bg-emerald-950/10 text-emerald-800 dark:text-emerald-300 p-5 rounded-2xl border border-emerald-100/55 dark:border-emerald-900/30 flex items-start gap-4">
-                <div className="p-2 bg-emerald-50 dark:bg-emerald-950/20 rounded-xl text-emerald-600 dark:text-emerald-400 shrink-0">
+              <div className="bg-emerald-50/50  text-emerald-800  p-5 rounded-2xl border border-emerald-100/55  flex items-start gap-4">
+                <div className="p-2 bg-emerald-50  rounded-xl text-emerald-600  shrink-0">
                   <Shield className="w-5 h-5" />
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm font-semibold tracking-tight">100% Locked Focus Environment Verified</p>
-                  <p className="text-xs text-emerald-600/90 dark:text-emerald-400/85 leading-relaxed">
+                  <p className="text-xs text-emerald-600/90  leading-relaxed">
                     The candidate successfully completed all sections without a single tab switch, clipboard evasion, or secondary screen focus redirection. Integrity is fully compliant.
                   </p>
                 </div>
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="bg-red-50/60 dark:bg-red-950/10 text-red-900 dark:text-red-300 p-5 rounded-2xl border border-red-105/55 dark:border-red-900/30 flex items-start gap-4">
-                  <div className="p-2 bg-red-100 dark:bg-red-950/20 rounded-xl text-red-600 dark:text-red-400 shrink-0">
+                <div className="bg-red-50/60  text-red-900  p-5 rounded-2xl border border-red-105/55  flex items-start gap-4">
+                  <div className="p-2 bg-red-100  rounded-xl text-red-600  shrink-0">
                     <AlertCircle className="w-5 h-5" />
                   </div>
                   <div className="space-y-1">
                     <p className="text-sm font-semibold tracking-tight">Focus Security Triggered ({report.tabFocusEvents.length} alert{report.tabFocusEvents.length > 1 ? 's' : ''})</p>
-                    <p className="text-xs text-red-600/90 dark:text-red-400/85 leading-relaxed">
+                    <p className="text-xs text-red-600/90  leading-relaxed">
                       Redirection detected. The candidate temporarily blurred the active testing environment. This list of browser activity interruptions has been automatically synced to secure records.
                     </p>
                   </div>
                 </div>
 
-                <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-100 dark:border-slate-700/50 overflow-hidden divide-y divide-slate-150 dark:divide-slate-700/50">
+                <div className="bg-slate-50  rounded-2xl border border-slate-100  overflow-hidden divide-y divide-slate-150 ">
                   {report.tabFocusEvents.map((evt: any, idx: number) => (
                     <div key={idx} className="p-4 flex items-center justify-between gap-4 text-xs">
                       <div className="flex items-center gap-3">
-                        <span className="w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center font-bold font-mono">
+                        <span className="w-5 h-5 rounded-full bg-slate-200  text-slate-700  flex items-center justify-center font-bold font-mono">
                           {idx + 1}
                         </span>
                         <div>
@@ -1073,7 +1073,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
                           <span className="text-slate-500 font-medium">Question #{evt.questionNumber}</span>
                         </div>
                       </div>
-                      <span className="font-mono text-slate-500 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">
+                      <span className="font-mono text-slate-500 bg-slate-100  px-2 py-1 rounded">
                         {evt.timestamp ? new Date(evt.timestamp).toLocaleTimeString() : 'N/A'}
                       </span>
                     </div>
@@ -1089,12 +1089,12 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
       {/* 🌟 Leadership Simulation Metrics */}
       {report.leadershipMetrics && (
         <div className="space-y-8 mt-16 text-left">
-          <div className="flex items-center gap-4 border-b border-slate-200/50 dark:border-slate-800 pb-6">
+          <div className="flex items-center gap-4 border-b border-slate-200/50  pb-6">
             <div className="p-3 bg-gradient-to-tr from-amber-500 to-red-600 rounded-2xl shadow-lg text-white">
               <Award className="w-8 h-8" />
             </div>
             <div>
-              <h3 className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight font-sans">
+              <h3 className="text-3xl font-bold text-slate-900  tracking-tight font-sans">
                 Leadership Simulation Breakdown
               </h3>
               <p className="text-slate-500 text-sm">
@@ -1108,12 +1108,12 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
               if (typeof value !== "number") return null;
               const formattedName = key.replace(/([A-Z])/g, ' $1').toUpperCase();
               return (
-                <div key={key} className="glass3d p-6 rounded-2xl border border-amber-100 dark:border-emerald-950/40 bg-gradient-to-br from-amber-50/20 to-transparent">
+                <div key={key} className="glass3d p-6 rounded-2xl border border-amber-100  bg-gradient-to-br from-amber-50/20 to-transparent">
                   <div className="flex justify-between items-center mb-2">
                     <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">{formattedName}</span>
-                    <span className="text-lg font-black text-slate-900 dark:text-slate-100">{value}/100</span>
+                    <span className="text-lg font-black text-slate-900 ">{value}/100</span>
                   </div>
-                  <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div className="h-2 w-full bg-slate-100  rounded-full overflow-hidden">
                     <div 
                       className="h-full bg-gradient-to-r from-amber-500 to-red-500 rounded-full" 
                       style={{ width: `${value}%` }} 
@@ -1146,12 +1146,12 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
       {/* 🌟 Soft Skills Development Profile & Growth summary */}
       {report.softSkillsSummary && (
         <div className="space-y-8 mt-16 text-left">
-          <div className="flex items-center gap-4 border-b border-slate-200/50 dark:border-slate-800 pb-6">
+          <div className="flex items-center gap-4 border-b border-slate-200/50  pb-6">
             <div className="p-3 bg-gradient-to-tr from-teal-500 to-indigo-600 rounded-2xl shadow-lg text-white">
               <Brain className="w-8 h-8" />
             </div>
             <div>
-              <h3 className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight font-sans">
+              <h3 className="text-3xl font-bold text-slate-900  tracking-tight font-sans">
                 Soft Skills Development Summary
               </h3>
               <p className="text-slate-500 text-sm">
@@ -1162,117 +1162,117 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in">
             {/* 1. Strongest Soft Skill */}
-            <div className="glass3d p-6 rounded-2xl border border-emerald-100 dark:border-emerald-950/40 space-y-3 bg-gradient-to-br from-emerald-50/20 to-transparent">
+            <div className="glass3d p-6 rounded-2xl border border-emerald-100  space-y-3 bg-gradient-to-br from-emerald-50/20 to-transparent">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 bg-emerald-150/10 text-emerald-600 rounded-lg shrink-0">
                   <CheckCircle className="w-5 h-5" />
                 </div>
                 <h4 className="text-xs font-bold text-emerald-700 uppercase tracking-wider">Strongest Psychological Trait</h4>
               </div>
-              <p className="text-base font-bold text-slate-800 dark:text-slate-100">{report.softSkillsSummary.strongestSoftSkill}</p>
+              <p className="text-base font-bold text-slate-800 ">{report.softSkillsSummary.strongestSoftSkill}</p>
             </div>
 
             {/* 2. Most Improved Skill */}
-            <div className="glass3d p-6 rounded-2xl border border-indigo-100 dark:border-indigo-950/40 space-y-3 bg-gradient-to-br from-indigo-50/20 to-transparent">
+            <div className="glass3d p-6 rounded-2xl border border-indigo-100  space-y-3 bg-gradient-to-br from-indigo-50/20 to-transparent">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 bg-indigo-150/10 text-indigo-600 rounded-lg shrink-0">
                   <TrendingUp className="w-5 h-5" />
                 </div>
                 <h4 className="text-xs font-bold text-indigo-700 uppercase tracking-wider">Highest Progress Curve</h4>
               </div>
-              <p className="text-base font-bold text-slate-800 dark:text-slate-100">{report.softSkillsSummary.mostImprovedSkill}</p>
+              <p className="text-base font-bold text-slate-800 ">{report.softSkillsSummary.mostImprovedSkill}</p>
             </div>
 
             {/* 3. Core Behavioral Bottleneck */}
-            <div className="glass3d p-6 rounded-2xl border border-rose-100 dark:border-rose-950/40 space-y-3 bg-gradient-to-br from-rose-50/20 to-transparent">
+            <div className="glass3d p-6 rounded-2xl border border-rose-100  space-y-3 bg-gradient-to-br from-rose-50/20 to-transparent">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 bg-rose-150/10 text-rose-600 rounded-lg shrink-0">
                   <AlertCircle className="w-5 h-5" />
                 </div>
                 <h4 className="text-xs font-bold text-rose-700 uppercase tracking-wider">Primary Behavioral Bottleneck</h4>
               </div>
-              <p className="text-base font-bold text-slate-800 dark:text-slate-100">{report.softSkillsSummary.biggestWeakness}</p>
+              <p className="text-base font-bold text-slate-800 ">{report.softSkillsSummary.biggestWeakness}</p>
             </div>
 
             {/* 4. Confidence Growth */}
-            <div className="glass3d p-6 rounded-2xl border border-amber-100 dark:border-amber-950/40 space-y-3 bg-gradient-to-br from-amber-50/20 to-transparent">
+            <div className="glass3d p-6 rounded-2xl border border-amber-100  space-y-3 bg-gradient-to-br from-amber-50/20 to-transparent">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 bg-amber-150/10 text-amber-600 rounded-lg shrink-0">
                   <Activity className="w-5 h-5 animate-pulse" />
                 </div>
                 <h4 className="text-xs font-bold text-amber-700 uppercase tracking-wider">Self-Efficacy & Confidence</h4>
               </div>
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-350">{report.softSkillsSummary.confidenceGrowth}</p>
+              <p className="text-sm font-medium text-slate-700 ">{report.softSkillsSummary.confidenceGrowth}</p>
             </div>
 
             {/* 5. Leadership Potential */}
-            <div className="glass3d p-6 rounded-2xl border border-purple-100 dark:border-purple-950/40 space-y-3 bg-gradient-to-br from-purple-50/20 to-transparent">
+            <div className="glass3d p-6 rounded-2xl border border-purple-100  space-y-3 bg-gradient-to-br from-purple-50/20 to-transparent">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 bg-purple-150/10 text-purple-600 rounded-lg shrink-0">
                   <Award className="w-5 h-5" />
                 </div>
                 <h4 className="text-xs font-bold text-purple-700 uppercase tracking-wider">Influence & Initiative</h4>
               </div>
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-350">{report.softSkillsSummary.leadershipPotential}</p>
+              <p className="text-sm font-medium text-slate-700 ">{report.softSkillsSummary.leadershipPotential}</p>
             </div>
 
             {/* 6. Adaptability Level */}
-            <div className="glass3d p-6 rounded-2xl border border-cyan-100 dark:border-cyan-950/40 space-y-3 bg-gradient-to-br from-cyan-50/20 to-transparent">
+            <div className="glass3d p-6 rounded-2xl border border-cyan-100  space-y-3 bg-gradient-to-br from-cyan-50/20 to-transparent">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 bg-cyan-150/10 text-cyan-600 rounded-lg shrink-0">
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <h4 className="text-xs font-bold text-cyan-700 uppercase tracking-wider">Resilience Under Tension</h4>
               </div>
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-350">{report.softSkillsSummary.adaptabilityLevel}</p>
+              <p className="text-sm font-medium text-slate-700 ">{report.softSkillsSummary.adaptabilityLevel}</p>
             </div>
 
             {/* 7. Communication Quality */}
-            <div className="glass3d p-6 rounded-2xl border border-blue-100 dark:border-blue-950/40 space-y-3 bg-gradient-to-br from-blue-50/20 to-transparent">
+            <div className="glass3d p-6 rounded-2xl border border-blue-100  space-y-3 bg-gradient-to-br from-blue-50/20 to-transparent">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 bg-blue-150/10 text-blue-600 rounded-lg shrink-0">
                   <Mic className="w-5 h-5" />
                 </div>
                 <h4 className="text-xs font-bold text-blue-700 uppercase tracking-wider">Structural Communication</h4>
               </div>
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-350">{report.softSkillsSummary.communicationQuality}</p>
+              <p className="text-sm font-medium text-slate-700 ">{report.softSkillsSummary.communicationQuality}</p>
             </div>
 
             {/* 8. Problem Solving Style */}
-            <div className="glass3d p-6 rounded-2xl border border-violet-100 dark:border-violet-950/40 space-y-3 bg-gradient-to-br from-violet-50/20 to-transparent">
+            <div className="glass3d p-6 rounded-2xl border border-violet-100  space-y-3 bg-gradient-to-br from-violet-50/20 to-transparent">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 bg-violet-150/10 text-violet-600 rounded-lg shrink-0">
                   <Lightbulb className="w-5 h-5" />
                 </div>
                 <h4 className="text-xs font-bold text-violet-700 uppercase tracking-wider">Cognitive Styling</h4>
               </div>
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-350">{report.softSkillsSummary.problemSolvingStyle}</p>
+              <p className="text-sm font-medium text-slate-700 ">{report.softSkillsSummary.problemSolvingStyle}</p>
             </div>
 
             {/* 9. Recommended Practice */}
-            <div className="glass3d p-6 rounded-2xl border border-teal-100 dark:border-teal-950/40 space-y-3 bg-gradient-to-br from-teal-50/20 to-transparent">
+            <div className="glass3d p-6 rounded-2xl border border-teal-100  space-y-3 bg-gradient-to-br from-teal-50/20 to-transparent">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 bg-teal-150/10 text-teal-600 rounded-lg shrink-0">
                   <Briefcase className="w-5 h-5" />
                 </div>
                 <h4 className="text-xs font-bold text-teal-700 uppercase tracking-wider">Recommended high-empathy Coaching</h4>
               </div>
-              <p className="text-xs text-slate-700 dark:text-slate-300 font-medium leading-relaxed">{report.softSkillsSummary.recommendedPractice}</p>
+              <p className="text-xs text-slate-700  font-medium leading-relaxed">{report.softSkillsSummary.recommendedPractice}</p>
             </div>
           </div>
 
           {/* 10. One Daily Challenge */}
-          <div className="p-8 rounded-[2rem] bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-indigo-500/10 border border-amber-200 dark:border-slate-800/80 space-y-4 shadow-sm text-left">
+          <div className="p-8 rounded-[2rem] bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-indigo-500/10 border border-amber-200  space-y-4 shadow-sm text-left">
             <div className="flex items-center gap-3">
               <div className="p-2.5 bg-gradient-to-tr from-amber-500 to-orange-500 text-white rounded-xl shadow-lg">
                 <Zap className="w-6 h-6 animate-pulse" />
               </div>
               <div>
-                <h4 className="text-lg font-bold font-sans text-slate-800 dark:text-slate-100">Your Actionable Daily Soft Skills Challenge</h4>
+                <h4 className="text-lg font-bold font-sans text-slate-800 ">Your Actionable Daily Soft Skills Challenge</h4>
                 <p className="text-xs text-slate-500">Fast tracking communication confidence starts with a single, mindful, daily drill.</p>
               </div>
             </div>
-            <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 leading-relaxed max-w-4xl">
+            <p className="text-sm font-semibold text-slate-700  leading-relaxed max-w-4xl">
               {report.softSkillsSummary.oneDailyChallenge}
             </p>
           </div>
@@ -1282,13 +1282,13 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
 
       {/* AI Suggestions / Growth Workspace */}
       <div className="space-y-8 mt-16 text-left">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-slate-200/50 dark:border-slate-800 pb-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-slate-200/50  pb-6">
           <div className="flex items-center gap-4">
-            <div className="p-3 bg-indigo-600 rounded-2xl shadow-lg shadow-indigo-200 dark:shadow-none">
+            <div className="p-3 bg-indigo-600 rounded-2xl shadow-lg shadow-indigo-200 ">
               <Sparkles className="w-8 h-8 text-white" />
             </div>
             <div>
-              <h3 className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight font-sans">Growth Workspace</h3>
+              <h3 className="text-3xl font-bold text-slate-900  tracking-tight font-sans">Growth Workspace</h3>
               <p className="text-slate-500 text-sm">Actionable AI insights tailored to elevate your professional DNA.</p>
             </div>
           </div>
@@ -1298,30 +1298,30 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
           {(report.detailedAISuggestions || []).map((suggestion, i) => (
             <div 
               key={i}
-              className="glass3d dark:bg-slate-900/60 p-8 rounded-[2rem] border border-slate-200/50 dark:border-slate-800/50 space-y-6 flex flex-col shadow-sm text-left animate-fade-in"
+              className="glass3d  p-8 rounded-[2rem] border border-slate-200/50  space-y-6 flex flex-col shadow-sm text-left animate-fade-in"
             >
               <div className="space-y-2">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-slate-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50  flex items-center justify-center text-indigo-600 ">
                   <Lightbulb className="w-5 h-5" />
                 </div>
-                <h4 className="text-xl font-bold text-slate-900 dark:text-white">{suggestion.title}</h4>
+                <h4 className="text-xl font-bold text-slate-900 ">{suggestion.title}</h4>
               </div>
-              <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed flex-1 font-medium font-sans">
+              <p className="text-slate-600  text-sm leading-relaxed flex-1 font-medium font-sans">
                 {suggestion.description}
               </p>
-              <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800/50">
+              <div className="space-y-3 pt-4 border-t border-slate-100 ">
                 {(suggestion.actionItems || []).map((item, j) => (
-                  <div key={j} className="flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300">
-                    <div className="p-0.5 bg-emerald-100 dark:bg-emerald-950/40 rounded-full mt-0.5 shrink-0">
-                      <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                  <div key={j} className="flex items-start gap-3 text-xs text-slate-700 ">
+                    <div className="p-0.5 bg-emerald-100  rounded-full mt-0.5 shrink-0">
+                      <Check className="w-3 h-3 text-emerald-600 " />
                     </div>
                     <span>{item}</span>
                   </div>
                 ))}
               </div>
               {suggestion.resources && suggestion.resources.length > 0 && (
-                <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800/50">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Recommended Resources</p>
+                <div className="space-y-3 pt-4 border-t border-slate-100 ">
+                  <p className="text-xs font-bold text-slate-900  uppercase tracking-wider">Recommended Resources</p>
                   <div className="space-y-2">
                     {(suggestion.resources || []).map((resource, j) => (
                       <a 
@@ -1329,7 +1329,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
                         href={resource.url} 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:underline bg-indigo-50/50 dark:bg-indigo-950/20 p-2 rounded-lg transition-colors"
+                        className="flex items-center gap-2 text-xs text-indigo-600  hover:text-indigo-700  hover:underline bg-indigo-50/50  p-2 rounded-lg transition-colors"
                       >
                         <ExternalLink className="w-3 h-3 shrink-0" />
                         <span className="truncate">{resource.title}</span>
@@ -1435,28 +1435,28 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
 
       {/* Strengths & Weaknesses */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="glass3d dark:bg-slate-900/60 p-8 md:p-10 rounded-[2.5rem] border border-emerald-500/20 dark:border-emerald-500/10 space-y-6 shadow-sm">
+        <div className="glass3d  p-8 md:p-10 rounded-[2.5rem] border border-emerald-500/20  space-y-6 shadow-sm">
           <h3 className="text-xl font-bold text-emerald-600 flex items-center gap-2">
             <CheckCircle2 className="w-6 h-6" />
             Core Strengths
           </h3>
           <ul className="space-y-4">
             {(report.strengths || []).map((s, i) => (
-              <li key={i} className="flex items-start gap-4 p-5 rounded-2xl bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-800/30 text-slate-700 dark:text-slate-300 font-medium">
+              <li key={i} className="flex items-start gap-4 p-5 rounded-2xl bg-emerald-50/50  border border-emerald-100/50  text-slate-700  font-medium">
                 <div className="w-2 h-2 mt-2 shrink-0 bg-emerald-500 rounded-full" />
                 <span>{s}</span>
               </li>
             ))}
           </ul>
         </div>
-        <div className="glass3d dark:bg-slate-900/60 p-8 md:p-10 rounded-[2.5rem] border border-red-500/20 dark:border-red-500/10 space-y-6 shadow-sm">
+        <div className="glass3d  p-8 md:p-10 rounded-[2.5rem] border border-red-500/20  space-y-6 shadow-sm">
           <h3 className="text-xl font-bold text-red-600 flex items-center gap-2">
             <AlertCircle className="w-6 h-6" />
             Growth Areas
           </h3>
           <ul className="space-y-4">
             {(report.weaknesses || []).map((w, i) => (
-              <li key={i} className="flex items-start gap-4 p-5 rounded-2xl bg-red-50/50 dark:bg-red-900/10 border border-red-100/50 dark:border-red-800/30 text-slate-700 dark:text-slate-300 font-medium">
+              <li key={i} className="flex items-start gap-4 p-5 rounded-2xl bg-red-50/50  border border-red-100/50  text-slate-700  font-medium">
                 <div className="w-2 h-2 mt-2 shrink-0 bg-red-500 rounded-full" />
                 <span>{w}</span>
               </li>
@@ -1478,7 +1478,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
            ];
         } else if (!user) {
           return (
-            <div className="mt-12 text-center p-8 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-3xl" data-pdf-ignore>
+            <div className="mt-12 text-center p-8 bg-slate-50  border border-slate-200  rounded-3xl" data-pdf-ignore>
                <p className="text-slate-600 mb-4 font-medium">Log in to track your progress over time</p>
                <button onClick={onLogin} className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 transition-colors text-white rounded-full font-bold">Sign in with Google</button>
              </div>
@@ -1528,8 +1528,8 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
 
           return (
              <div className="mt-16 glass3d p-8 md:p-12 rounded-[3rem] border border-indigo-500/10 space-y-10 relative overflow-hidden">
-               <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/5 dark:bg-indigo-500/10 rounded-full blur-3xl -z-10 transform translate-x-1/2 -translate-y-1/2"></div>
-               <div className="absolute bottom-0 left-0 w-96 h-96 bg-cyan-500/5 dark:bg-cyan-500/10 rounded-full blur-3xl -z-10 transform -translate-x-1/2 translate-y-1/2"></div>
+               <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/5  rounded-full blur-3xl -z-10 transform translate-x-1/2 -translate-y-1/2"></div>
+               <div className="absolute bottom-0 left-0 w-96 h-96 bg-cyan-500/5  rounded-full blur-3xl -z-10 transform -translate-x-1/2 translate-y-1/2"></div>
                
                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                  <div>
@@ -1548,7 +1548,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
                </div>
 
                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12 relative z-10">
-                  <div className="p-8 bg-white/60 dark:bg-slate-900/40 backdrop-blur-md border border-slate-200/50 dark:border-slate-700/50 rounded-[2.5rem] flex flex-col justify-center shadow-sm relative overflow-hidden group hover:shadow-indigo-100 hover:border-indigo-200/60 transition-all duration-300">
+                  <div className="p-8 bg-white/60  backdrop-blur-md border border-slate-200/50  rounded-[2.5rem] flex flex-col justify-center shadow-sm relative overflow-hidden group hover:shadow-indigo-100 hover:border-indigo-200/60 transition-all duration-300">
                      <div className="absolute top-0 right-0 p-6 opacity-0 group-hover:opacity-10 transition-opacity duration-500 transform translate-x-4 -translate-y-4 group-hover:translate-x-0 group-hover:translate-y-0">
                         <Award className="w-32 h-32 text-indigo-600" />
                      </div>
@@ -1563,7 +1563,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
                        <span className="text-slate-400 font-bold">/ 5</span>
                      </div>
                   </div>
-                  <div className="p-8 bg-white/60 dark:bg-slate-900/40 backdrop-blur-md border border-slate-200/50 dark:border-slate-700/50 rounded-[2.5rem] flex flex-col justify-center shadow-sm relative overflow-hidden group hover:shadow-cyan-100 hover:border-cyan-200/60 transition-all duration-300">
+                  <div className="p-8 bg-white/60  backdrop-blur-md border border-slate-200/50  rounded-[2.5rem] flex flex-col justify-center shadow-sm relative overflow-hidden group hover:shadow-cyan-100 hover:border-cyan-200/60 transition-all duration-300">
                      <div className="absolute top-0 right-0 p-6 opacity-0 group-hover:opacity-10 transition-opacity duration-500 transform translate-x-4 -translate-y-4 group-hover:translate-x-0 group-hover:translate-y-0">
                         <TrendingUp className="w-32 h-32 text-cyan-600" />
                      </div>
@@ -1576,7 +1576,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
                      <p className="text-2xl font-black text-slate-900 z-10 leading-tight">{mostImprovedSkill}</p>
                      <p className="text-xs font-bold text-cyan-600 mt-2">+{Math.round(biggestImprovement)} points</p>
                   </div>
-                  <div className="p-8 bg-white/60 dark:bg-slate-900/40 backdrop-blur-md border border-slate-200/50 dark:border-slate-700/50 rounded-[2.5rem] flex flex-col justify-center shadow-sm relative overflow-hidden group hover:shadow-purple-100 hover:border-purple-200/60 transition-all duration-300">
+                  <div className="p-8 bg-white/60  backdrop-blur-md border border-slate-200/50  rounded-[2.5rem] flex flex-col justify-center shadow-sm relative overflow-hidden group hover:shadow-purple-100 hover:border-purple-200/60 transition-all duration-300">
                      <div className="absolute top-0 right-0 p-6 opacity-0 group-hover:opacity-10 transition-opacity duration-500 transform translate-x-4 -translate-y-4 group-hover:translate-x-0 group-hover:translate-y-0">
                         <History className="w-32 h-32 text-purple-600" />
                      </div>
@@ -1592,7 +1592,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
                </div>
 
                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-                 <div className="h-[400px] w-full bg-white/80 dark:bg-slate-900/60 backdrop-blur-xl p-8 rounded-[3rem] border border-slate-200/60 shadow-sm relative z-10">
+                 <div className="h-[400px] w-full bg-white/80  backdrop-blur-xl p-8 rounded-[3rem] border border-slate-200/60 shadow-sm relative z-10">
                     <div className="mb-6 flex justify-between items-end">
                       <div>
                         <h4 className="font-bold text-slate-900">Hireability Score Over Time</h4>
@@ -1632,7 +1632,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
                     </ResponsiveContainer>
                  </div>
                  
-                 <div className="bg-white/80 dark:bg-slate-900/60 backdrop-blur-xl p-8 rounded-[3rem] border border-slate-200/60 shadow-sm relative z-10 flex flex-col items-center justify-center">
+                 <div className="bg-white/80  backdrop-blur-xl p-8 rounded-[3rem] border border-slate-200/60 shadow-sm relative z-10 flex flex-col items-center justify-center">
                     <h4 className="font-bold text-slate-900 w-full text-left self-start mb-6">Current Skill Composition</h4>
                     <div className="h-[250px] w-full">
                       <ResponsiveContainer width="100%" height="100%">
@@ -1751,7 +1751,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
         </button>
         <button
           onClick={onRestart}
-          className="px-8 md:px-12 py-4 bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-full font-bold transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 flex items-center justify-center gap-3 group"
+          className="px-8 md:px-12 py-4 bg-white  text-slate-900  border border-slate-200  rounded-full font-bold transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 flex items-center justify-center gap-3 group"
         >
           <RefreshCcw className="w-5 h-5 group-hover:rotate-180 transition-transform duration-500" />
           Start New Simulation
