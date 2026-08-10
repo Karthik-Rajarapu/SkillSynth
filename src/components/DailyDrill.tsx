@@ -344,14 +344,14 @@ export function DailyDrill({ user, dbPermissionError, onLogin }: { user: any; db
 
   const getDimensionColor = (dim: SkillDimension) => {
     switch (dim) {
-      case 'confidence': return 'bg-[#FDF6ED] text-[#B45309] border-[#FCD34D]/50';
-      case 'communication': return 'bg-[#F3ECE0] text-[#8B5E34] border-[#DED2C2]';
-      case 'clarity': return 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]/60';
-      case 'fluency': return 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]/60';
-      case 'problemSolving': return 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]/60';
-      case 'leadership': return 'bg-[#FAF5FF] text-[#6B21A8] border-[#E9D5FF]/60';
-      case 'adaptability': return 'bg-[#FEF3C7]/50 text-[#92400E] border-[#FDE68A]/60';
-      default: return 'bg-[#F7F4EE] text-[#6F6255] border-[#DED2C2]';
+      case 'confidence': return 'bg-[#FDF6ED] dark:bg-[#1B2D59] text-[#B45309] dark:text-[#38BDF8] border-[#FCD34D]/50 dark:border-[#23396C]';
+      case 'communication': return 'bg-[#F3ECE0] dark:bg-[#1B2D59] text-[#8B5E34] dark:text-[#38BDF8] border-[#DED2C2] dark:border-[#23396C]';
+      case 'clarity': return 'bg-[#ECFDF5] dark:bg-[#064E3B]/40 text-[#047857] dark:text-[#34D399] border-[#A7F3D0]/60 dark:border-[#059669]/40';
+      case 'fluency': return 'bg-[#FFF1F2] dark:bg-[#881337]/40 text-[#BE123C] dark:text-[#FB7185] border-[#FECDD3]/60 dark:border-[#9F1239]/40';
+      case 'problemSolving': return 'bg-[#F0FDF4] dark:bg-[#064E3B]/40 text-[#15803D] dark:text-[#34D399] border-[#BBF7D0]/60 dark:border-[#059669]/40';
+      case 'leadership': return 'bg-[#FAF5FF] dark:bg-[#581C87]/40 text-[#6B21A8] dark:text-[#C084FC] border-[#E9D5FF]/60 dark:border-[#7E22CE]/40';
+      case 'adaptability': return 'bg-[#FEF3C7]/50 dark:bg-[#1B2D59] text-[#92400E] dark:text-[#38BDF8] border-[#FDE68A]/60 dark:border-[#23396C]';
+      default: return 'bg-[#F7F4EE] dark:bg-[#16264C] text-[#6F6255] dark:text-[#94A3B8] border-[#DED2C2] dark:border-[#23396C]';
     }
   };
 
@@ -420,17 +420,17 @@ export function DailyDrill({ user, dbPermissionError, onLogin }: { user: any; db
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#2C241D]/40 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#2C241D]/40 dark:bg-[#070D1E]/80 backdrop-blur-sm"
           >
             <motion.div 
               initial={{ scale: 0.95, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 20 }}
-              className="w-full max-w-md bg-[#FFFDF9] rounded-[32px] p-8 shadow-2xl relative border border-[#DED2C2] text-left"
+              className="w-full max-w-md bg-[#FFFDF9] dark:bg-[#111D3B] rounded-[32px] p-8 shadow-2xl relative border border-[#DED2C2] dark:border-[#23396C] text-left"
             >
               <button 
                 onClick={closeModal}
-                className="absolute top-5 right-5 p-2 bg-[#F3ECE0] text-[#8B5E34] rounded-full hover:bg-[#E9DFC9] transition-colors cursor-pointer"
+                className="absolute top-5 right-5 p-2 bg-[#F3ECE0] dark:bg-[#1B2D59] text-[#8B5E34] dark:text-[#38BDF8] rounded-full hover:bg-[#E9DFC9] dark:hover:bg-[#23396C] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -439,30 +439,30 @@ export function DailyDrill({ user, dbPermissionError, onLogin }: { user: any; db
                 <span className={`inline-block px-3 py-1 rounded-md border text-[10px] font-bold uppercase tracking-wider mb-4 ${getDimensionColor(selectedTask.skillDimension)}`}>
                   {getDimensionLabel(selectedTask.skillDimension)}
                 </span>
-                <h3 className="text-2xl font-bold text-[#2C241D] mb-2 font-['Playfair_Display',serif]">{selectedTask.title}</h3>
-                <p className="text-sm text-[#6F6255] leading-relaxed font-normal font-['Inter',sans-serif]">{selectedTask.description}</p>
+                <h3 className="text-2xl font-bold text-[#2C241D] dark:text-[#F8FAFC] mb-2 font-['Playfair_Display',serif]">{selectedTask.title}</h3>
+                <p className="text-sm text-[#6F6255] dark:text-[#94A3B8] leading-relaxed font-normal font-['Inter',sans-serif]">{selectedTask.description}</p>
               </div>
 
               {completedTaskIds.includes(selectedTask.id) ? (
-                <div className="p-5 bg-[#ECFDF5] border border-[#A7F3D0] rounded-2xl flex items-center gap-3">
-                  <CheckCircle className="w-8 h-8 text-[#047857] shrink-0" />
+                <div className="p-5 bg-[#ECFDF5] dark:bg-[#064E3B]/40 border border-[#A7F3D0] dark:border-[#059669]/40 rounded-2xl flex items-center gap-3">
+                  <CheckCircle className="w-8 h-8 text-[#047857] dark:text-[#34D399] shrink-0" />
                   <div>
-                    <p className="text-sm font-bold text-[#065F46] font-['Playfair_Display',serif]">Task Completed!</p>
-                    <p className="text-[11px] text-[#047857] leading-relaxed font-['Inter',sans-serif]">You've successfully finished this drill today.</p>
+                    <p className="text-sm font-bold text-[#065F46] dark:text-[#34D399] font-['Playfair_Display',serif]">Task Completed!</p>
+                    <p className="text-[11px] text-[#047857] dark:text-[#34D399]/90 leading-relaxed font-['Inter',sans-serif]">You've successfully finished this drill today.</p>
                   </div>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="flex flex-col items-center justify-center py-6 bg-[#F7F4EE] rounded-2xl border border-[#DED2C2]">
-                    <div className="text-6xl font-black text-[#2C241D] mb-5 tracking-tighter font-['Playfair_Display',serif]">
+                  <div className="flex flex-col items-center justify-center py-6 bg-[#F7F4EE] dark:bg-[#16264C] rounded-2xl border border-[#DED2C2] dark:border-[#23396C]">
+                    <div className="text-6xl font-black text-[#2C241D] dark:text-[#F8FAFC] mb-5 tracking-tighter font-['Playfair_Display',serif]">
                       {formatTime(timeRemaining)}
                     </div>
                     <button
                       onClick={() => setIsActive(!isActive)}
                       className={`px-8 py-3 rounded-full font-bold text-xs transition-all shadow-md w-48 cursor-pointer flex items-center justify-center gap-2 ${
                         isActive 
-                        ? 'bg-[#F3ECE0] text-[#8B5E34] hover:bg-[#E9DFC9] border border-[#DED2C2]' 
-                        : 'bg-[#8B5E34] text-white hover:bg-[#765a3e] shadow-[#8B5E34]/20 active:translate-y-0.5'
+                        ? 'bg-[#F3ECE0] dark:bg-[#1B2D59] text-[#8B5E34] dark:text-[#38BDF8] hover:bg-[#E9DFC9] dark:hover:bg-[#23396C] border border-[#DED2C2] dark:border-[#23396C]' 
+                        : 'bg-[#8B5E34] dark:bg-[#2563EB] text-white hover:bg-[#765a3e] dark:hover:bg-[#1D4ED8] shadow-[#8B5E34]/20 dark:shadow-none active:translate-y-0.5'
                       }`}
                     >
                       {isActive ? 'Pause Timer' : 'Start Task'}
@@ -471,7 +471,7 @@ export function DailyDrill({ user, dbPermissionError, onLogin }: { user: any; db
                   
                   <button
                     onClick={() => triggerCompletion(selectedTask.id)}
-                    className="w-full py-2.5 bg-transparent hover:bg-[#F3ECE0] text-[#6F6255] hover:text-[#2C241D] font-bold text-[11px] uppercase tracking-wider rounded-xl transition-all cursor-pointer border border-transparent"
+                    className="w-full py-2.5 bg-transparent hover:bg-[#F3ECE0] dark:hover:bg-[#1B2D59] text-[#6F6255] dark:text-[#94A3B8] hover:text-[#2C241D] dark:hover:text-[#F8FAFC] font-bold text-[11px] uppercase tracking-wider rounded-xl transition-all cursor-pointer border border-transparent"
                   >
                     Skip timer & mark done
                   </button>
@@ -487,20 +487,20 @@ export function DailyDrill({ user, dbPermissionError, onLogin }: { user: any; db
         {/* Main Grid for Tasks */}
         <div className="lg:col-span-3">
           {!user && (
-            <div className="bg-[#F7F4EE] border border-[#DED2C2] p-6 rounded-[24px] flex flex-col sm:flex-row items-center justify-between gap-4 text-left mb-6 shadow-sm">
+            <div className="bg-[#F7F4EE] dark:bg-[#16264C] border border-[#DED2C2] dark:border-[#23396C] p-6 rounded-[24px] flex flex-col sm:flex-row items-center justify-between gap-4 text-left mb-6 shadow-sm">
               <div className="space-y-1">
-                <h6 className="font-bold text-[#2C241D] text-sm flex items-center gap-2 font-['Playfair_Display',serif]">
-                  <Sparkles className="w-4 h-4 text-[#8B5E34] shrink-0" />
+                <h6 className="font-bold text-[#2C241D] dark:text-[#F8FAFC] text-sm flex items-center gap-2 font-['Playfair_Display',serif]">
+                  <Sparkles className="w-4 h-4 text-[#8B5E34] dark:text-[#38BDF8] shrink-0" />
                   Interactive Demo Mode
                 </h6>
-                <p className="text-xs text-[#6F6255] leading-relaxed max-w-lg font-['Inter',sans-serif]">
+                <p className="text-xs text-[#6F6255] dark:text-[#94A3B8] leading-relaxed max-w-lg font-['Inter',sans-serif]">
                   You are previewing these drill tasks. Sign in to completely log these assessments toward your scorecard, maintain streaks, and collect actual badges!
                 </p>
               </div>
               {onLogin && (
                 <button
                   onClick={onLogin}
-                  className="px-5 py-2.5 bg-[#8B5E34] hover:bg-[#765a3e] text-white text-[11px] font-bold uppercase tracking-wider rounded-xl transition-all shrink-0 cursor-pointer shadow-md"
+                  className="px-5 py-2.5 bg-[#8B5E34] dark:bg-[#2563EB] hover:bg-[#765a3e] dark:hover:bg-[#1D4ED8] text-white text-[11px] font-bold uppercase tracking-wider rounded-xl transition-all shrink-0 cursor-pointer shadow-md"
                 >
                   Sign in to Track
                 </button>
@@ -517,8 +517,8 @@ export function DailyDrill({ user, dbPermissionError, onLogin }: { user: any; db
                   onClick={() => handleTaskClick(task)}
                   className={`p-7 rounded-[28px] border transition-all duration-300 cursor-pointer group flex flex-col h-full min-h-[170px] text-left
                     ${isDone 
-                      ? 'bg-[#F3ECE0]/60 border-[#DED2C2] scale-[0.99] opacity-90' 
-                      : 'bg-[#FFFDF9] border-[#DED2C2] hover:border-[#8B5E34]/50 hover:shadow-[0_12px_35px_rgba(78,59,44,0.08)] hover:-translate-y-0.5'
+                      ? 'bg-[#F3ECE0]/60 dark:bg-[#16264C]/60 border-[#DED2C2] dark:border-[#23396C] scale-[0.99] opacity-90' 
+                      : 'bg-[#FFFDF9] dark:bg-[#111D3B] border-[#DED2C2] dark:border-[#23396C] hover:border-[#8B5E34]/50 dark:hover:border-[#38BDF8]/60 hover:shadow-[0_12px_35px_rgba(78,59,44,0.08)] dark:hover:shadow-[0_12px_35px_rgba(2,12,38,0.6)] hover:-translate-y-0.5'
                     }`}
                 >
                   <div className="flex items-start justify-between mb-4">
@@ -526,20 +526,20 @@ export function DailyDrill({ user, dbPermissionError, onLogin }: { user: any; db
                       {getDimensionLabel(task.skillDimension)}
                     </span>
                     {isDone ? (
-                      <CheckCircle className="w-5 h-5 text-[#047857] shrink-0" />
+                      <CheckCircle className="w-5 h-5 text-[#047857] dark:text-[#34D399] shrink-0" />
                     ) : (
-                      <div className="w-8 h-8 rounded-full bg-[#F7F4EE] border border-[#DED2C2] flex items-center justify-center shrink-0 group-hover:bg-[#8B5E34] group-hover:text-white transition-colors">
-                        <Play className="w-3.5 h-3.5 text-[#8B5E34] group-hover:text-white translate-x-px" />
+                      <div className="w-8 h-8 rounded-full bg-[#F7F4EE] dark:bg-[#1B2D59] border border-[#DED2C2] dark:border-[#23396C] flex items-center justify-center shrink-0 group-hover:bg-[#8B5E34] dark:group-hover:bg-[#2563EB] group-hover:text-white transition-colors">
+                        <Play className="w-3.5 h-3.5 text-[#8B5E34] dark:text-[#38BDF8] group-hover:text-white translate-x-px" />
                       </div>
                     )}
                   </div>
-                  <h4 className={`font-bold text-lg leading-tight mb-2 font-['Playfair_Display',serif] transition-colors ${isDone ? 'text-[#065F46]' : 'text-[#2C241D] group-hover:text-[#8B5E34]'}`}>
+                  <h4 className={`font-bold text-lg leading-tight mb-2 font-['Playfair_Display',serif] transition-colors ${isDone ? 'text-[#065F46] dark:text-[#34D399]' : 'text-[#2C241D] dark:text-[#F8FAFC] group-hover:text-[#8B5E34] dark:group-hover:text-[#38BDF8]'}`}>
                     {task.title}
                   </h4>
-                  <p className={`text-xs font-normal leading-relaxed line-clamp-2 mt-auto mb-4 font-['Inter',sans-serif] ${isDone ? 'text-[#047857]/80' : 'text-[#6F6255]'}`}>
+                  <p className={`text-xs font-normal leading-relaxed line-clamp-2 mt-auto mb-4 font-['Inter',sans-serif] ${isDone ? 'text-[#047857]/80 dark:text-[#34D399]/80' : 'text-[#6F6255] dark:text-[#94A3B8]'}`}>
                     {task.description}
                   </p>
-                  <div className={`flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest mt-auto ${isDone ? 'text-[#047857]' : 'text-[#8B5E34]'}`}>
+                  <div className={`flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest mt-auto ${isDone ? 'text-[#047857] dark:text-[#34D399]' : 'text-[#8B5E34] dark:text-[#38BDF8]'}`}>
                     <Clock className="w-3 h-3" />
                     {task.durationMinutes} Min {isDone ? 'Done' : 'Session'}
                   </div>
@@ -551,33 +551,33 @@ export function DailyDrill({ user, dbPermissionError, onLogin }: { user: any; db
 
         {/* Sidebar Gamification Stats */}
         <div className="lg:col-span-1 space-y-6">
-          <div className="bg-[#FFFDF9] p-7 rounded-[28px] border border-[#DED2C2] flex flex-col items-center text-center shadow-[0_8px_30px_rgba(78,59,44,0.04)] relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-32 h-32 bg-[#F3ECE0] rounded-full blur-2xl pointer-events-none" />
-            <span className="text-[10px] font-bold text-[#8B5E34] uppercase tracking-widest font-['Inter',sans-serif]">Active Streak</span>
+          <div className="bg-[#FFFDF9] dark:bg-[#111D3B] p-7 rounded-[28px] border border-[#DED2C2] dark:border-[#23396C] flex flex-col items-center text-center shadow-[0_8px_30px_rgba(78,59,44,0.04)] dark:shadow-[0_8px_30px_rgba(2,12,38,0.5)] relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-32 h-32 bg-[#F3ECE0] dark:bg-[#1E3A8A]/30 rounded-full blur-2xl pointer-events-none" />
+            <span className="text-[10px] font-bold text-[#8B5E34] dark:text-[#38BDF8] uppercase tracking-widest font-['Inter',sans-serif]">Active Streak</span>
             <div className="flex items-center justify-center gap-1.5 mt-3 mb-5">
-              <Flame className="w-10 h-10 text-[#8B5E34] fill-current filter drop-shadow-[0_0_8px_rgba(139,94,52,0.25)] animate-pulse" />
-              <span className="text-5xl font-extrabold text-[#2C241D] tracking-tighter font-['Playfair_Display',serif]">{stats.currentStreak}</span>
+              <Flame className="w-10 h-10 text-[#8B5E34] dark:text-[#38BDF8] fill-current filter drop-shadow-[0_0_8px_rgba(139,94,52,0.25)] dark:drop-shadow-[0_0_8px_rgba(56,189,248,0.25)] animate-pulse" />
+              <span className="text-5xl font-extrabold text-[#2C241D] dark:text-[#F8FAFC] tracking-tighter font-['Playfair_Display',serif]">{stats.currentStreak}</span>
             </div>
             
-            <div className="w-full flex justify-between pt-4 border-t border-[#DED2C2] text-left">
+            <div className="w-full flex justify-between pt-4 border-t border-[#DED2C2] dark:border-[#23396C] text-left">
               <div className="space-y-1 w-1/2 overflow-hidden">
-                <span className="text-[9px] text-[#6F6255] uppercase font-['Inter',sans-serif] font-semibold block truncate">Longest</span>
-                <p className="text-lg font-bold text-[#2C241D] font-['Playfair_Display',serif]">{stats.longestStreak} <span className="text-[10px] font-medium text-[#6F6255] uppercase">Days</span></p>
+                <span className="text-[9px] text-[#6F6255] dark:text-[#94A3B8] uppercase font-['Inter',sans-serif] font-semibold block truncate">Longest</span>
+                <p className="text-lg font-bold text-[#2C241D] dark:text-[#F8FAFC] font-['Playfair_Display',serif]">{stats.longestStreak} <span className="text-[10px] font-medium text-[#6F6255] dark:text-[#94A3B8] uppercase">Days</span></p>
               </div>
-              <div className="space-y-1 w-1/2 border-l border-[#DED2C2] pl-4 overflow-hidden">
-                <span className="text-[9px] text-[#6F6255] uppercase font-['Inter',sans-serif] font-semibold block truncate">Total Tasks</span>
-                <p className="text-lg font-bold text-[#2C241D] font-['Playfair_Display',serif]">{stats.totalCompleted}</p>
+              <div className="space-y-1 w-1/2 border-l border-[#DED2C2] dark:border-[#23396C] pl-4 overflow-hidden">
+                <span className="text-[9px] text-[#6F6255] dark:text-[#94A3B8] uppercase font-['Inter',sans-serif] font-semibold block truncate">Total Tasks</span>
+                <p className="text-lg font-bold text-[#2C241D] dark:text-[#F8FAFC] font-['Playfair_Display',serif]">{stats.totalCompleted}</p>
               </div>
             </div>
           </div>
 
-          <div className="bg-[#FFFDF9] p-7 rounded-[28px] border border-[#DED2C2] text-left shadow-[0_8px_30px_rgba(78,59,44,0.04)]">
+          <div className="bg-[#FFFDF9] dark:bg-[#111D3B] p-7 rounded-[28px] border border-[#DED2C2] dark:border-[#23396C] text-left shadow-[0_8px_30px_rgba(78,59,44,0.04)] dark:shadow-[0_8px_30px_rgba(2,12,38,0.5)]">
             <div className="flex items-center justify-between mb-5">
-              <h5 className="font-bold text-sm text-[#2C241D] font-['Playfair_Display',serif] flex items-center gap-1.5">
-                <Award className="w-4 h-4 text-[#8B5E34]" />
+              <h5 className="font-bold text-sm text-[#2C241D] dark:text-[#F8FAFC] font-['Playfair_Display',serif] flex items-center gap-1.5">
+                <Award className="w-4 h-4 text-[#8B5E34] dark:text-[#38BDF8]" />
                 Badges
               </h5>
-              <span className="text-[10px] font-bold bg-[#F3ECE0] text-[#8B5E34] px-2.5 py-0.5 rounded-full border border-[#DED2C2]">
+              <span className="text-[10px] font-bold bg-[#F3ECE0] dark:bg-[#1B2D59] text-[#8B5E34] dark:text-[#38BDF8] px-2.5 py-0.5 rounded-full border border-[#DED2C2] dark:border-[#23396C]">
                 {stats.badges.length}/{BADGE_TEMPLATES.length}
               </span>
             </div>
@@ -590,21 +590,21 @@ export function DailyDrill({ user, dbPermissionError, onLogin }: { user: any; db
                     key={tmpl.id}
                     className={`p-3 rounded-2xl flex flex-col items-center text-center space-y-2 border relative transition-all duration-300 ${
                       earned 
-                        ? 'bg-[#F3ECE0]/80 border-[#DED2C2] group' 
-                        : 'bg-[#F7F4EE]/50 border-[#DED2C2]/50 opacity-60 hover:opacity-80'
+                        ? 'bg-[#F3ECE0]/80 dark:bg-[#1B2D59] border-[#DED2C2] dark:border-[#23396C] group' 
+                        : 'bg-[#F7F4EE]/50 dark:bg-[#16264C]/50 border-[#DED2C2]/50 dark:border-[#23396C]/50 opacity-60 hover:opacity-80'
                     }`}
                   >
                     <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-xs transition-transform ${
                       earned 
-                        ? 'bg-[#8B5E34] text-white group-hover:scale-110' 
-                        : 'bg-[#E9DFC9] text-[#6F6255]'
+                        ? 'bg-[#8B5E34] dark:bg-[#2563EB] text-white group-hover:scale-110' 
+                        : 'bg-[#E9DFC9] dark:bg-[#1C2F5C] text-[#6F6255] dark:text-[#94A3B8]'
                     }`}>
                       {earned ? <Award className="w-4 h-4" /> : <Lock className="w-3 h-3" />}
                     </div>
                     <div className="space-y-1 w-full">
-                      <p className={`text-[9px] font-bold leading-tight ${earned ? 'text-[#2C241D]' : 'text-[#6F6255]'}`}>{tmpl.name}</p>
+                      <p className={`text-[9px] font-bold leading-tight ${earned ? 'text-[#2C241D] dark:text-[#F8FAFC]' : 'text-[#6F6255] dark:text-[#94A3B8]'}`}>{tmpl.name}</p>
                       {earned && (
-                        <p className="text-[8px] text-[#8B5E34] uppercase font-mono tracking-wide block truncate w-full">
+                        <p className="text-[8px] text-[#8B5E34] dark:text-[#38BDF8] uppercase font-mono tracking-wide block truncate w-full">
                           {new Date(earned.earnedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric'})}
                         </p>
                       )}

@@ -3,7 +3,7 @@ import { Phase } from '../types';
 import { ArrowLeft } from 'lucide-react';
 
 const PageLayout = ({ title, children, setPhase }: { title: string; children: React.ReactNode; setPhase: (phase: Phase) => void }) => (
-  <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-12 px-4 sm:px-6 lg:px-8">
+  <div className="min-h-screen bg-[#F2EBDC] dark:bg-[#070D1E] text-[#2C241D] dark:text-[#F8FAFC] py-12 px-4 sm:px-6 lg:px-8">
     <div className="max-w-3xl mx-auto bg-white dark:bg-slate-900 shadow-sm rounded-2xl p-8 border border-slate-200 dark:border-slate-800">
       <button 
         onClick={() => setPhase(Phase.LANDING)}
