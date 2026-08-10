@@ -1,18 +1,125 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
+.font-playfair {
+  font-family: 'Playfair Display', serif;
+}
+
+.nav-link-earthy {
+  position: relative;
+  font-family: 'Inter', sans-serif;
+  color: rgba(44, 36, 29, 0.85);
+  transition: color 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+  padding-bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dark .nav-link-earthy {
+  color: #FFFFFF;
+}
+
+.nav-link-earthy:hover {
+  color: #8B6B4A;
+  opacity: 1;
+  transform: translateY(-1.5px);
+}
+
+.dark .nav-link-earthy:hover {
+  color: #FFFFFF;
+}
+
+.nav-link-earthy::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%) scaleX(0);
+  width: 100%;
+  height: 2px;
+  background-color: #8B6B4A;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+  border-radius: 2px;
+  opacity: 0;
+  transform-origin: center;
+}
+
+.dark .nav-link-earthy::after {
+  background-color: #38BDF8;
+}
+
+.nav-link-earthy:hover::after,
+.nav-link-earthy.active::after {
+  transform: translateX(-50%) scaleX(1);
+  opacity: 1;
+}
+
+/* 3D Depth & GPU layer helpers */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+}
+
+.gpu-accelerated {
+  will-change: transform, opacity;
+  transform: translateZ(0);
+}
+
+/* Connected 3D Kinetic Platform animation for How It Works section */
+@keyframes connectedKineticCycle {
+  0% {
+    transform: translate3d(-5px, 0px, 0px) rotateY(-1.2deg);
+  }
+  25% {
+    transform: translate3d(0px, -4px, 4px) rotateY(0deg);
+  }
+  50% {
+    transform: translate3d(5px, 0px, 0px) rotateY(1.2deg);
+  }
+  75% {
+    transform: translate3d(0px, 4px, -4px) rotateY(0deg);
+  }
+  100% {
+    transform: translate3d(-5px, 0px, 0px) rotateY(-1.2deg);
+  }
+}
+
+.connected-kinetic-platform {
+  animation: connectedKineticCycle 16s ease-in-out infinite;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.connected-kinetic-platform.is-paused {
+  animation-play-state: paused;
+}
+
+
+
+
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --bg: #ffffff;
-  --text: #0f172a;
+  --bg: #F2EBDC;
+  --text: #2C241D;
   --primary: oklch(0.205 0 0);
   --secondary: oklch(0.97 0 0);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: #F2EBDC;
+  --foreground: #2C241D;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
@@ -43,15 +150,21 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-body {
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
   background-color: var(--bg);
   color: var(--text);
   font-family: 'Inter', sans-serif;
-  min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
+  transition: background-color 0.5s ease-out;
 }
 
 .glass {
@@ -291,10 +404,10 @@ textarea:focus-visible,
 }
 
 .dark {
-  --bg: #0b0f19;
-  --text: #f8fafc;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
+  --bg: #070D1E;
+  --text: #F8FAFC;
+  --background: #070D1E;
+  --foreground: #F8FAFC;
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);

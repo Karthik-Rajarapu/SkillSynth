@@ -164,7 +164,7 @@ export function Pricing({ user, setPhase, Phase, db }: PricingProps) {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 relative w-full pt-20 pb-12 px-4 selection:bg-indigo-900/30">
+    <div className="min-h-screen bg-[#F2EBDC] dark:bg-[#070D1E] text-[#2C241D] dark:text-[#F8FAFC] relative w-full pt-20 pb-12 px-4 selection:bg-[#8B5E34] dark:selection:bg-[#2563EB]">
       {/* Background Decor */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-50/50 dark:from-indigo-900/10 via-slate-50 dark:via-slate-950 to-slate-50 dark:to-slate-950 pointer-events-none"></div>
 
