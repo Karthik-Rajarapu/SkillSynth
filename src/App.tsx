@@ -49,12 +49,14 @@ import {
   Database
 } from 'lucide-react';
 
-import { Phase, CandidateContext, InterviewMessage, SkillSynthReport, JamReport } from './types';
+import { Phase, CandidateContext, InterviewMessage, SkillSynthReport } from './types';
 import { getNextInterviewQuestion, enqueueReport, getCareerDreamSuggestions, getJamTopic, evaluateJam } from './services/gemini';
 import { onSnapshot } from 'firebase/firestore';
 import { SAMPLE_DNA_REPORT } from './services/sampleReport';
 import { useAudioRecorder } from './hooks/useAudioRecorder';
 import { useBodyLanguageAnalyzer } from './hooks/useBodyLanguageAnalyzer';
+import { useInterviewStore } from './store/useInterviewStore';
+import { useJamStore } from './store/useJamStore';
 import { Logo } from './components/Logo';
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Boxes } from '@/components/ui/background-boxes';
@@ -83,7 +85,28 @@ const ReportPage = React.lazy(() => import('./components/ReportPage'));
 function MainApp() {
   
 
-  const [phase, setPhase] = useState<Phase>(Phase.LANDING);
+  const {
+    phase,
+    context,
+    history,
+    summary,
+    questionCount,
+    currentQuestion,
+    isJamMode,
+    tabFocusEvents,
+    setPhase,
+    setContext,
+    setHistory,
+    setSummary,
+    setQuestionCount,
+    setCurrentQuestion,
+    setIsJamMode,
+    setTabFocusEvents,
+    saveCheckpoint,
+    restoreFromCheckpoint,
+    clearCheckpoint,
+  } = useInterviewStore();
+  const { jamTopic, jamReport, setJamTopic, setJamReport, resetJam } = useJamStore();
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [pendingAction, setPendingAction] = useState<'start' | 'sample' | 'jam' | null>(null);
   const [checkingEligibility, setCheckingEligibility] = useState<boolean>(false);
@@ -98,17 +121,6 @@ function MainApp() {
     }
   });
   const [authLoading, setAuthLoading] = useState(true);
-  const [context, setContext] = useState<CandidateContext>({
-    goal: '',
-    specialization: '',
-    level: '',
-    education: '',
-    confidence: '',
-    struggle: '',
-    interviewType: ''
-  });
-  const [history, setHistory] = useState<InterviewMessage[]>([]);
-  const [summary, setSummary] = useState<string>('');
   const [report, setReport] = useState<SkillSynthReport | null>(null);
   const [reportJobId, setReportJobId] = useState<string | null>(null);
   const [reportJobStatus, setReportJobStatus] = useState<string>('');
@@ -175,8 +187,6 @@ function MainApp() {
       unsubscribe();
     };
   }, [reportJobId]);
-  const [jamTopic, setJamTopic] = useState<{ topic: string, framingHint: string } | null>(null);
-  const [jamReport, setJamReport] = useState<JamReport | null>(null);
   const [sessions, setSessions] = useState<any[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(true);
   const hasSavedReport = useRef(false);
@@ -185,42 +195,12 @@ function MainApp() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [dbPermissionError, setDbPermissionError] = useState<boolean>(false);
-  const [questionCount, setQuestionCount] = useState(0);
-  const [currentQuestion, setCurrentQuestion] = useState('');
   const [setupStep, setSetupStep] = useState(1);
-  const [isJamMode, setIsJamMode] = useState(false);
-  const [tabFocusEvents, setTabFocusEvents] = useState<{ type: string; timestamp: number; questionNumber: number }[]>([]);
   const hasRestoredCheckpoint = useRef(false);
 
-  // --- Interview resilience: checkpoint every turn, resume after a dropped
-  // connection / reload. Campus wifi is flaky; losing a half-finished interview
-  // is the worst failure mode, so we persist the full in-progress state locally.
-  const INTERVIEW_CHECKPOINT_KEY = 'skillsynth_interview_checkpoint';
-  const CHECKPOINT_MAX_AGE_MS = 2 * 60 * 60 * 1000; // 2 hours
-
-  const clearInterviewCheckpoint = () => {
-    try { localStorage.removeItem(INTERVIEW_CHECKPOINT_KEY); } catch {}
-  };
-
   useEffect(() => {
-    // Only checkpoint a live, non-JAM interview that has actually started.
-    if (phase === Phase.INTERVIEW && !isJamMode && history.length > 0) {
-      try {
-        localStorage.setItem(INTERVIEW_CHECKPOINT_KEY, JSON.stringify({
-          savedAt: Date.now(),
-          context,
-          history,
-          summary,
-          questionCount,
-          currentQuestion,
-          studentReg,
-          tabFocusEvents
-        }));
-      } catch (e) {
-        console.warn('Failed to checkpoint interview:', e);
-      }
-    }
-  }, [phase, isJamMode, history, summary, questionCount, currentQuestion, context, studentReg, tabFocusEvents]);
+    saveCheckpoint(studentReg);
+  }, [phase, isJamMode, history, summary, questionCount, currentQuestion, context, studentReg, tabFocusEvents, saveCheckpoint]);
 
   useEffect(() => {
     // Restore exactly once, after auth resolves. Interviews require sign-in, so
@@ -229,27 +209,9 @@ function MainApp() {
     if (hasRestoredCheckpoint.current || authLoading) return;
     hasRestoredCheckpoint.current = true;
     if (!user || phase !== Phase.LANDING) return;
-    try {
-      const raw = localStorage.getItem(INTERVIEW_CHECKPOINT_KEY);
-      if (!raw) return;
-      const cp = JSON.parse(raw);
-      if (!cp || !Array.isArray(cp.history) || cp.history.length === 0) return;
-      if (Date.now() - (cp.savedAt || 0) > CHECKPOINT_MAX_AGE_MS) {
-        clearInterviewCheckpoint();
-        return;
-      }
-      setContext(cp.context || context);
-      setHistory(cp.history);
-      setSummary(cp.summary || '');
-      setQuestionCount(cp.questionCount || 0);
-      setCurrentQuestion(cp.currentQuestion || '');
-      if (cp.studentReg) setStudentReg(cp.studentReg);
-      if (Array.isArray(cp.tabFocusEvents)) setTabFocusEvents(cp.tabFocusEvents);
-      setPhase(Phase.INTERVIEW);
-    } catch (e) {
-      console.warn('Failed to restore interview checkpoint:', e);
-    }
-  }, [authLoading, user, phase]);
+    const restoredStudentReg = restoreFromCheckpoint();
+    if (restoredStudentReg) setStudentReg(restoredStudentReg);
+  }, [authLoading, user, phase, restoreFromCheckpoint]);
   const [showPlagiarismWarning, setShowPlagiarismWarning] = useState<boolean>(false);
   const [isTabLocked, setIsTabLocked] = useState<boolean>(false);
   const [showProUpgradeModal, setShowProUpgradeModal] = useState<boolean>(false);
@@ -472,7 +434,7 @@ function MainApp() {
   const reStartJam = async () => {
     setIsProcessing(true);
     try {
-      setJamReport(null);
+      resetJam();
       const topicData = await getJamTopic(context, studentReg);
       setJamTopic(topicData);
       setPhase(Phase.JAM_ROOM);
@@ -730,8 +692,7 @@ function MainApp() {
     setTabFocusEvents([]);
     setIsTabLocked(false);
     setLastCoaching(null);
-    setJamReport(null);
-    setJamTopic(null);
+    resetJam();
 
     // Request fullscreen for strict proctoring lock
     try {
@@ -956,7 +917,7 @@ function MainApp() {
         setReportJobStatus('queued');
         // Interview is finished — drop the resume checkpoint so a later reload
         // starts fresh instead of replaying a completed interview.
-        clearInterviewCheckpoint();
+        clearCheckpoint();
         // We defer body language appending until the report is fetched.
         // Actually, we can store bodyLangResults in a state or ref so we can append it later,
         // or just pass it into enqueueReport if we change its signature. 
