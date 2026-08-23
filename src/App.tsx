@@ -1008,7 +1008,7 @@ function MainApp() {
   };
 
   return (
-    <div className={`min-h-[100dvh] w-full flex flex-col items-center justify-center p-4 md:p-8 overflow-x-hidden transition-colors duration-700 bg-[#FFFFFF] text-[#17191D] ${
+    <div className={`min-h-[100dvh] w-full flex flex-col items-center justify-center p-4 md:p-8 overflow-x-hidden transition-colors duration-700 bg-[#F7F4ED] text-[#17191D] ${
       phase === Phase.INTERVIEW 
         ? 'lg:h-screen lg:overflow-hidden' 
         : ''
@@ -2144,8 +2144,8 @@ function LandingPage({ onStart, onStartJam, user, authLoading, onLogin, onLogout
               </a>
             </div>
             
-            {/* CENTER GROUP: Navigation Links (Compact grouped unit, 36-40px gap, centered) */}
-            <div className="justify-self-center hidden md:flex items-center gap-6 lg:gap-8 xl:gap-9">
+            {/* CENTER GROUP: Navigation Links — exact 48px gap, 64px from brand, 72px from profile */}
+            <div className="justify-self-center hidden md:flex items-center" style={{ gap: '48px', marginLeft: '64px', marginRight: '72px' }}>
               <a 
                 href="#how-it-works" 
                 className="nav-link-earthy text-[14.5px] lg:text-[15px] font-bold text-[#111111] hover:text-[#8A5525] py-1 tracking-normal leading-none transition-colors whitespace-nowrap"
