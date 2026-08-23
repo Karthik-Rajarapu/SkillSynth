@@ -105,7 +105,7 @@ const TAB_DATA: Record<CareerDNATabKey, TabDetailData> = {
     stat1: {
       label: "Primary Focus",
       value: "Pacing Control",
-      pill: "1-Sec Pauses",
+      pill: "PRIMARY PLACEMENT GAP DETECTED",
       pillType: "amber"
     },
     stat2: {
@@ -160,25 +160,25 @@ export function CareerDNAMetricItem({
       onClick={onClick}
       className={`w-full p-4 rounded-[18px] text-left border flex items-center justify-between transition-all duration-300 ease-out cursor-pointer select-none ${
         isActive
-          ? 'bg-[#EBE1CD] text-[#2C241D] border-[#8B5E34] shadow-md -translate-y-0.5'
-          : 'bg-[#FFFDF9] hover:bg-[#EBE1CD]/60 text-[#2C241D]/80 border-[#D8CBB7] hover:border-[#8B5E34]/50 hover:-translate-y-0.5 hover:shadow-xs'
+          ? 'bg-[#E8E2D5] text-[#171411] border-[#8B6B4A] shadow-sm -translate-y-0.5'
+          : 'bg-[#FBFAF7] hover:bg-[#F2ECE1] text-[#171411] border-[#D8D3C9] hover:border-[#8B6B4A]/50 hover:-translate-y-0.5 hover:shadow-xs'
       }`}
     >
       <div className="flex items-center gap-3.5">
         <div
           className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-transform duration-300 ${
             isActive
-              ? 'bg-[#8B5E34] text-white scale-105 shadow-xs'
-              : 'bg-[#F2EBDC] text-[#8B5E34] border border-[#D8CBB7]'
+              ? 'bg-[#8B6B4A] text-white scale-105 shadow-xs'
+              : 'bg-[#F2ECE1] text-[#8B6B4A] border border-[#D8D3C9]'
           }`}
         >
           {item.icon}
         </div>
-        <div>
-          <p className="text-sm font-bold text-[#2C241D] leading-snug">
+        <div className="space-y-1.5">
+          <p className="text-sm font-extrabold text-[#111111] leading-[1.4] font-['Inter',sans-serif]" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111', lineHeight: 1.4 }}>
             {item.title}
           </p>
-          <p className="text-xs text-[#6F6255] mt-0.5 font-normal">
+          <p className="text-xs text-[#111827] font-bold font-['Inter',sans-serif] leading-[1.5]" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827', lineHeight: 1.5 }}>
             {item.desc}
           </p>
         </div>
@@ -186,8 +186,8 @@ export function CareerDNAMetricItem({
       <ChevronRight
         className={`w-4 h-4 shrink-0 transition-transform duration-300 ${
           isActive
-            ? 'text-[#8B5E34] translate-x-1.5'
-            : 'text-[#6F6255]/50'
+            ? 'text-[#8B6B4A] translate-x-1.5'
+            : 'text-[#5A534B]/60'
         }`}
       />
     </button>
@@ -196,26 +196,40 @@ export function CareerDNAMetricItem({
 
 export function CareerDNANavigation({
   activeTab,
-  onSelectTab
+  onSelectTab,
+  onStart
 }: {
   activeTab: CareerDNATabKey;
   onSelectTab: (tab: CareerDNATabKey) => void;
+  onStart?: () => void;
 }) {
   return (
-    <div className="space-y-6 text-left">
-      <span className="text-xs font-semibold tracking-wider text-[#8B5E34] uppercase bg-[#EBE1CD] border border-[#D8CBB7] px-4 py-1.5 rounded-full inline-block">
+    <div className="space-y-6 text-left font-['Inter',sans-serif]">
+      <span 
+        className="text-xs font-extrabold tracking-[0.1em] text-[#8A5525] uppercase bg-[#E8E2D5] border border-[rgba(80,55,30,0.18)] px-4 py-1.5 rounded-full inline-block font-['Inter',sans-serif]"
+        style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
+      >
         EXPLORE THE INTELLIGENCE REPORT
       </span>
 
-      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#2C241D] leading-tight font-['Playfair_Display',serif]">
-        The <span className="text-[#8B5E34]">Career DNA Report</span>
-      </h2>
+      <div className="space-y-3.5">
+        <h2 
+          className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#111111] leading-[1.24] font-playfair" 
+          style={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 800, color: '#111111', lineHeight: 1.24 }}
+        >
+          <span>The </span>
+          <span className="text-[#8A5525]" style={{ fontWeight: 800, color: '#8A5525' }}>Career DNA Report</span>
+        </h2>
 
-      <p className="text-[#6F6255] text-base leading-relaxed font-['Inter',sans-serif]">
-        Click the metric tabs on the left to interact with the detailed employability intelligence provided for every candidate evaluated.
-      </p>
+        <p 
+          className="text-[#111827] text-base sm:text-[17px] leading-[1.52] tracking-normal font-bold font-inter"
+          style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827', lineHeight: 1.52 }}
+        >
+          Click the metric tabs on the left to interact with the detailed employability intelligence provided for every candidate evaluated.
+        </p>
+      </div>
 
-      <div className="space-y-3 pt-2">
+      <div className="space-y-3.5 pt-2">
         {METRIC_ITEMS.map((item) => (
           <CareerDNAMetricItem
             key={item.key}
@@ -225,39 +239,68 @@ export function CareerDNANavigation({
           />
         ))}
       </div>
+
+      {onStart && (
+        <div className="pt-2">
+          <button
+            type="button"
+            onClick={onStart}
+            className="min-h-[52px] h-[52px] sm:h-[54px] px-7 sm:px-8 bg-[#111111] text-white rounded-[14px] font-extrabold text-[16px] sm:text-[17px] hover:bg-[#262626] transition-all duration-300 shadow-[0_6px_20px_rgba(17,17,17,0.22)] flex items-center justify-center gap-2.5 cursor-pointer font-['Inter',sans-serif]"
+            style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800 }}
+          >
+            <span>Verify My Own Employability</span>
+            <ChevronRight className="w-5 h-5 text-white/90" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
 export function CareerDNAInsightPanel({ tabData }: { tabData: TabDetailData }) {
   return (
-    <div className="flex-1 space-y-5">
+    <div className="flex-1 space-y-5 font-['Inter',sans-serif]">
       {/* Top Score Header */}
-      <div className="flex items-start justify-between gap-4 pb-2">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-[#F2EBDC] border border-[#D8CBB7] flex items-center justify-center text-[#8B5E34] shrink-0 shadow-xs">
+      <div className="flex items-start justify-between gap-4 pb-2 border-b border-[#D8D3C9]/40">
+        <div className="flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-full bg-[#F2ECE1] border border-[#D8D3C9] flex items-center justify-center text-[#8B6B4A] shrink-0 shadow-xs">
             <MessageSquare className="w-5 h-5" />
           </div>
-          <div>
-            <h3 className="text-lg font-bold text-[#2C241D] leading-tight font-['Playfair_Display',serif]">
+          <div className="space-y-1">
+            <h3 
+              className="text-lg font-extrabold text-[#111111] leading-[1.3] font-['Inter',sans-serif]" 
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111', lineHeight: 1.3 }}
+            >
               {tabData.title}
             </h3>
-            <p className="text-xs text-[#6F6255] mt-0.5">
+            <p 
+              className="text-xs sm:text-[13px] text-[#111827] font-bold font-['Inter',sans-serif] leading-[1.45]"
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827', lineHeight: 1.45 }}
+            >
               {tabData.subtitle}
             </p>
           </div>
         </div>
 
-        <div className="text-right shrink-0">
+        <div className="text-right shrink-0 space-y-1">
           <div className="flex items-baseline justify-end gap-1">
-            <span className="text-3xl sm:text-4xl font-extrabold text-[#8B5E34] font-['Playfair_Display',serif] tracking-tight">
+            <span 
+              className="text-3xl sm:text-4xl font-black text-[#8A5525] font-playfair tracking-tight leading-none" 
+              style={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 900, color: '#8A5525' }}
+            >
               {tabData.score}
             </span>
-            <span className="text-xs text-[#6F6255] font-semibold">
+            <span 
+              className="text-xs text-[#111827] font-extrabold font-['Inter',sans-serif]" 
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111827' }}
+            >
               {tabData.scoreLabel}
             </span>
           </div>
-          <span className="inline-block mt-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]/60">
+          <span 
+            className="inline-block text-[11px] font-extrabold tracking-[0.06em] px-2.5 py-0.5 rounded-full bg-[#E8E2D5] text-[#5A3D28] border border-[#D8D3C9] font-['Inter',sans-serif]"
+            style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.06em' }}
+          >
             {tabData.badgeText}
           </span>
         </div>
@@ -266,50 +309,78 @@ export function CareerDNAInsightPanel({ tabData }: { tabData: TabDetailData }) {
       {/* Two Stat Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         {/* Stat 1 */}
-        <div className="p-4 rounded-[16px] bg-[#FAF7F2] border border-[#E6DDCF] shadow-2xs space-y-1">
-          <span className="text-xs text-[#6F6255] font-medium block">
-            {tabData.stat1.label}
-          </span>
-          <p className="text-xl font-bold text-[#2C241D] font-['Playfair_Display',serif]">
-            {tabData.stat1.value}
-          </p>
-          <span
-            className={`inline-block mt-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-              tabData.stat1.pillType === 'success'
-                ? 'bg-[#DCFCE7] text-[#15803D]'
-                : 'bg-[#FEF3C7] text-[#D97706]'
-            }`}
-          >
-            {tabData.stat1.pill}
-          </span>
+        <div className="p-4 rounded-[16px] bg-[#ECE8DF] border border-[#D8D3C9] shadow-2xs flex flex-col justify-between space-y-2">
+          <div>
+            <span 
+              className="text-xs text-[#111111] font-bold block font-['Inter',sans-serif] leading-[1.45]" 
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111111', lineHeight: 1.45 }}
+            >
+              {tabData.stat1.label}
+            </span>
+            <p 
+              className="text-xl font-black text-[#111111] font-playfair my-1 leading-tight" 
+              style={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 900, color: '#111111' }}
+            >
+              {tabData.stat1.value}
+            </p>
+          </div>
+          <div>
+            <span
+              className={`inline-block text-[11px] font-extrabold tracking-[0.06em] px-2.5 py-0.5 rounded-full border font-['Inter',sans-serif] ${
+                tabData.stat1.pillType === 'success'
+                  ? 'bg-[#E8E2D5] text-[#5A3D28] border-[#D8D3C9]'
+                  : 'bg-[#FEF3C7] text-[#D97706] border-[#FDE68A]'
+              }`}
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.06em' }}
+            >
+              {tabData.stat1.pill}
+            </span>
+          </div>
         </div>
 
         {/* Stat 2 */}
-        <div className="p-4 rounded-[16px] bg-[#FAF7F2] border border-[#E6DDCF] shadow-2xs space-y-1">
-          <span className="text-xs text-[#6F6255] font-medium block">
-            {tabData.stat2.label}
-          </span>
-          <p className="text-xl font-bold text-[#2C241D] font-['Playfair_Display',serif]">
-            {tabData.stat2.value}
-          </p>
-          <span
-            className={`inline-block mt-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-              tabData.stat2.pillType === 'success'
-                ? 'bg-[#DCFCE7] text-[#15803D]'
-                : 'bg-[#FEF3C7] text-[#D97706]'
-            }`}
-          >
-            {tabData.stat2.pill}
-          </span>
+        <div className="p-4 rounded-[16px] bg-[#ECE8DF] border border-[#D8D3C9] shadow-2xs flex flex-col justify-between space-y-2">
+          <div>
+            <span 
+              className="text-xs text-[#111111] font-bold block font-['Inter',sans-serif] leading-[1.45]" 
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111111', lineHeight: 1.45 }}
+            >
+              {tabData.stat2.label}
+            </span>
+            <p 
+              className="text-xl font-black text-[#111111] font-playfair my-1 leading-tight" 
+              style={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 900, color: '#111111' }}
+            >
+              {tabData.stat2.value}
+            </p>
+          </div>
+          <div>
+            <span
+              className={`inline-block text-[11px] font-extrabold tracking-[0.06em] px-2.5 py-0.5 rounded-full border font-['Inter',sans-serif] ${
+                tabData.stat2.pillType === 'success'
+                  ? 'bg-[#E8E2D5] text-[#5A3D28] border-[#D8D3C9]'
+                  : 'bg-[#FEF3C7] text-[#D97706] border-[#FDE68A]'
+              }`}
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.06em' }}
+            >
+              {tabData.stat2.pill}
+            </span>
+          </div>
         </div>
       </div>
 
       {/* Tone Analysis / Detailed Feedback */}
-      <div className="space-y-1.5 pt-1">
-        <h4 className="text-sm font-bold text-[#2C241D]">
+      <div className="space-y-2 pt-1 border-t border-[#D8D3C9]/40">
+        <h4 
+          className="text-sm font-extrabold text-[#111111] font-['Inter',sans-serif] tracking-tight"
+          style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}
+        >
           Tone Analysis Feedback
         </h4>
-        <p className="text-xs sm:text-sm text-[#6F6255] leading-relaxed">
+        <p 
+          className="text-xs sm:text-sm text-[#111827] leading-[1.55] tracking-normal font-bold font-['Inter',sans-serif]"
+          style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827', lineHeight: 1.55 }}
+        >
           {tabData.feedback}
         </p>
       </div>
@@ -322,20 +393,26 @@ export function CareerDNAReportPreview() {
     <div className="relative flex flex-col items-center justify-center p-4 sm:p-6 shrink-0 w-full sm:w-[240px] lg:w-[250px]">
       {/* 3D Tilted Report Document Card */}
       <div 
-        className="relative z-10 w-[180px] sm:w-[190px] h-[230px] sm:h-[240px] rounded-[18px] p-4 flex flex-col justify-between transition-all duration-500 ease-out shadow-[0_15px_35px_rgba(44,36,29,0.18)] bg-[#FAF6F0] border border-[#D8CBB7]"
+        className="relative z-10 w-[180px] sm:w-[190px] h-[230px] sm:h-[240px] rounded-[18px] p-4 flex flex-col justify-between transition-all duration-500 ease-out shadow-[0_15px_35px_rgba(23,20,17,0.06)] bg-[#FBFAF7] border border-[#D8D3C9]"
         style={{
           transform: "perspective(800px) rotateY(-10deg) rotateX(4deg) rotateZ(1deg)"
         }}
       >
         {/* Document Header */}
-        <div className="space-y-1 border-b border-[#E6DDCF] pb-2.5">
+        <div className="space-y-1 border-b border-[#D8D3C9] pb-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black tracking-widest text-[#4E3B2C] font-mono">
+            <span 
+              className="text-[10px] font-black tracking-widest text-[#5A3D28] font-['Inter',sans-serif]"
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 900 }}
+            >
               SKILLSYNTH
             </span>
-            <Sparkles className="w-3 h-3 text-[#8B5E34]" />
+            <Sparkles className="w-3 h-3 text-[#8B6B4A]" />
           </div>
-          <span className="text-[8px] font-bold tracking-wider text-[#8B5E34]/80 uppercase block">
+          <span 
+            className="text-[8.5px] font-extrabold tracking-[0.1em] text-[#8A5525] uppercase block font-['Inter',sans-serif]"
+            style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
+          >
             CAREER DNA REPORT
           </span>
         </div>
@@ -343,21 +420,21 @@ export function CareerDNAReportPreview() {
         {/* Profile Avatar & Content Placeholders */}
         <div className="my-auto space-y-3 pt-2">
           {/* Candidate Silhouette */}
-          <div className="w-10 h-10 rounded-full bg-[#EBE1CD] border border-[#D8CBB7] flex items-center justify-center mx-auto text-[#8B5E34]">
-            <User className="w-5 h-5 opacity-80" />
+          <div className="w-10 h-10 rounded-full bg-[#E8E2D5] border border-[#D8D3C9] flex items-center justify-center mx-auto text-[#8B6B4A]">
+            <User className="w-5 h-5 opacity-90" />
           </div>
 
           {/* Skeleton lines */}
           <div className="space-y-1.5 px-2">
-            <div className="h-1.5 w-full rounded-full bg-[#E6DDCF]" />
-            <div className="h-1.5 w-3/4 rounded-full bg-[#E6DDCF]" />
-            <div className="h-1.5 w-5/6 rounded-full bg-[#E6DDCF]" />
+            <div className="h-1.5 w-full rounded-full bg-[#D8D3C9]" />
+            <div className="h-1.5 w-3/4 rounded-full bg-[#D8D3C9]" />
+            <div className="h-1.5 w-5/6 rounded-full bg-[#D8D3C9]" />
           </div>
         </div>
 
         {/* 3D Overlapping Verified Badge */}
         <div className="absolute -bottom-3 -right-3 z-20">
-          <div className="w-11 h-11 rounded-full bg-[#22C55E] text-white flex items-center justify-center shadow-[0_6px_16px_rgba(34,197,94,0.4)] border-2 border-white transform hover:scale-105 transition-transform duration-300">
+          <div className="w-11 h-11 rounded-full bg-[#8B6B4A] text-white flex items-center justify-center shadow-[0_6px_16px_rgba(139,107,74,0.35)] border-2 border-white transform hover:scale-105 transition-transform duration-300">
             <CheckCircle2 className="w-6 h-6 stroke-[2.5]" />
           </div>
         </div>
@@ -366,9 +443,9 @@ export function CareerDNAReportPreview() {
       {/* 3D Oval Pedestal Platform */}
       <div className="relative -mt-6 w-[200px] sm:w-[210px] h-[36px] preserve-3d">
         {/* Outer Ring */}
-        <div className="w-full h-full rounded-[100%] bg-gradient-to-b from-[#EADEC9] to-[#D5C6B1] border border-[#C8BBA7] shadow-[0_12px_24px_rgba(44,36,29,0.12)]" />
+        <div className="w-full h-full rounded-[100%] bg-gradient-to-b from-[#E8E2D5] to-[#DDD6CB] border border-[#D8D3C9] shadow-[0_12px_24px_rgba(23,20,17,0.05)]" />
         {/* Inner Ring */}
-        <div className="absolute top-1 left-3 right-3 bottom-1 rounded-[100%] bg-[#FAF6F0]/60 border border-white/40" />
+        <div className="absolute top-1 left-3 right-3 bottom-1 rounded-[100%] bg-[#FBFAF7]/90 border border-white/60" />
       </div>
     </div>
   );
@@ -378,7 +455,7 @@ export function CareerDNAWorkspace({ activeTab }: { activeTab: CareerDNATabKey }
   const tabData = TAB_DATA[activeTab];
 
   return (
-    <div className="w-full bg-[#FFFDF9] rounded-[24px] border border-[#D8CBB7] p-6 sm:p-8 shadow-[0_20px_50px_rgba(44,36,29,0.08)] transition-colors duration-500">
+    <div className="w-full bg-[#FBFAF7] rounded-[24px] border border-[#D8D3C9] p-6 sm:p-8 shadow-[0_20px_50px_rgba(23,20,17,0.04)] transition-colors duration-500">
       <div className="flex flex-col lg:flex-row items-center lg:items-stretch gap-8 lg:gap-10">
         <AnimatePresence mode="wait">
           <motion.div
@@ -400,22 +477,23 @@ export function CareerDNAWorkspace({ activeTab }: { activeTab: CareerDNATabKey }
   );
 }
 
-export function CareerDNASection() {
+export function CareerDNASection({ onStart }: { onStart?: () => void }) {
   const [activeTab, setActiveTab] = useState<CareerDNATabKey>('communication');
 
   return (
     <section 
       id="report-showcase" 
-      className="pb-[120px] pt-12 bg-[#F2EBDC] border-t border-[#D8CBB7] relative overflow-hidden transition-colors duration-500"
+      className="pb-20 pt-10 bg-[#F4F1EA] border-t border-[#D8D3C9] relative overflow-hidden transition-colors duration-500"
     >
-      <div className="max-w-[1400px] mx-auto px-6 lg:px-12 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+      <div className="max-w-[1280px] xl:max-w-[1320px] mx-auto px-6 lg:px-10 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           
           {/* Left Column: Metric Navigation & Editorial Heading */}
           <div className="lg:col-span-5">
             <CareerDNANavigation 
               activeTab={activeTab} 
               onSelectTab={(tab) => setActiveTab(tab)} 
+              onStart={onStart}
             />
           </div>
 
