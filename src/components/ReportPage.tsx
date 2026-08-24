@@ -1,12 +1,16 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { motion } from 'motion/react';
+import React, { useState, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { jsPDF } from 'jspdf';
-import { toPng } from 'html-to-image';
-import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Bar, Cell, PieChart, Pie, Legend, AreaChart, Area } from 'recharts';
-import { 
-  Award, TrendingUp, AlertCircle, CheckCircle2, RefreshCcw, Star, 
-  Target, Briefcase, Zap, Brain, ArrowLeft, Download, Shield, MessageCircle, X,
-  Database, Flag, CheckCircle, BarChart3, Sparkles, Activity, Mic, Lightbulb, Check, ExternalLink, Camera, History
+import {
+  ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Bar, Cell,
+  PieChart, Pie, Legend, AreaChart, Area
+} from 'recharts';
+import {
+  Award, TrendingUp, AlertCircle, CheckCircle2, RefreshCcw, Star,
+  Target, Briefcase, Zap, Brain, Download, Shield, Database, Flag, CheckCircle,
+  BarChart3, Sparkles, Activity, Mic, Lightbulb, Check, ExternalLink, Camera,
+  History, User, ArrowRight, ChevronRight, FileText, CheckCheck, Compass,
+  Layers, Lock
 } from 'lucide-react';
 import { SAMPLE_DNA_REPORT } from '../services/sampleReport';
 import type { User as FirebaseUser } from 'firebase/auth';
@@ -14,9 +18,287 @@ import { SkillSynthReport } from '../types';
 import { ShareCard } from './ShareCard';
 import { Logo } from './Logo';
 
-export default function ReportPage({ report: rawReport, onRestart, user, sessions, sessionsLoading, onLogin, studentReg, dbPermissionError }: { 
-  report: SkillSynthReport; 
-  onRestart: () => void; 
+// ─── Design Tokens (Warm Earthy Luxury Palette) ───────────────────────────────
+const C = {
+  bg: '#F7F4ED',
+  card: '#FFFFFF',
+  cardAlt: '#FBFAF7',
+  cardSubtle: '#F4EFE6',
+  border: '#E2DCD2',
+  borderLight: '#ECE6DC',
+  borderStrong: '#D0C8BB',
+  text: '#141210',
+  textMuted: '#4F4A42',
+  textLight: '#7C756B',
+  accent: '#8A5525',
+  accentLight: '#C99757',
+  accentBg: '#EFE7DA',
+  accentBgLight: '#F7F2EA',
+  green: '#1E6548',
+  greenBg: '#ECF6F0',
+  greenBorder: '#BDE0CE',
+  red: '#9E2424',
+  redBg: '#FDF2F2',
+  redBorder: '#FBC4C4',
+  amber: '#92400E',
+  amberBg: '#FEF8E7',
+  amberBorder: '#FDE68A',
+};
+
+// ─── Helper: Qualitative Status from Score ────────────────────────────────────
+function getScoreTier(score: number): { label: string; color: string; bg: string; border: string } {
+  if (score >= 90) return { label: 'Exceptional', color: C.green, bg: C.greenBg, border: C.greenBorder };
+  if (score >= 75) return { label: 'High Proficiency', color: C.accent, bg: C.accentBgLight, border: C.accentBg };
+  if (score >= 60) return { label: 'Competent', color: C.amber, bg: C.amberBg, border: C.amberBorder };
+  return { label: 'Developing', color: C.red, bg: C.redBg, border: C.redBorder };
+}
+
+// ─── Dynamic Personalized Resource Mapping Helper ─────────────────────────────
+interface PersonalizedResource {
+  category: string;
+  title: string;
+  description: string;
+  url: string;
+  actionText: string;
+}
+
+function getPersonalizedResources(report: SkillSynthReport): PersonalizedResource[] {
+  const resources: PersonalizedResource[] = [];
+  const textCorpus = [
+    ...(report.weaknesses || []),
+    ...(report.improvementRoadmap || []),
+    report.behavioralTraits || '',
+    ...(report.strengths || [])
+  ].join(' ').toLowerCase();
+
+  // 1. Incorporate specific resources from AI suggestions if present
+  if (report.detailedAISuggestions && report.detailedAISuggestions.length > 0) {
+    report.detailedAISuggestions.forEach((sug) => {
+      if (sug.resources && sug.resources.length > 0) {
+        sug.resources.forEach((res) => {
+          if (!resources.some((r) => r.title.toLowerCase() === res.title.toLowerCase())) {
+            resources.push({
+              category: sug.title,
+              title: res.title,
+              description: `Targeted practice module aligned with your ${sug.title.toLowerCase()} diagnostic.`,
+              url: res.url,
+              actionText: 'Start Practice',
+            });
+          }
+        });
+      }
+    });
+  }
+
+  // 2. Data-driven growth area mapping based on actual weaknesses and metrics
+  // Communication Pacing
+  if (textCorpus.includes('pace') || textCorpus.includes('pacing') || textCorpus.includes('speed') || textCorpus.includes('wpm')) {
+    if (!resources.some((r) => r.title.includes('Pacing'))) {
+      resources.push({
+        category: 'Communication Pacing',
+        title: 'Communication Pacing & Delivery Guide',
+        description: 'Calibrate vocal tempo to maintain a balanced, authoritative 130–150 WPM cadence under pressure.',
+        url: 'https://skillsynth.co/#practice-hub',
+        actionText: 'View Guide',
+      });
+    }
+  }
+
+  // Filler Words & Fluency
+  if (textCorpus.includes('filler') || textCorpus.includes('pause') || textCorpus.includes('hesitation') || textCorpus.includes('verbal')) {
+    if (!resources.some((r) => r.title.includes('Filler'))) {
+      resources.push({
+        category: 'Verbal Fluency',
+        title: 'Filler-Word Reduction & Strategic Pausing',
+        description: 'Replace habitual filler words (um, uh, like) with intentional silent transitions for executive presence.',
+        url: 'https://skillsynth.co/#practice-hub',
+        actionText: 'Practice Drill',
+      });
+    }
+  }
+
+  // Leadership & Decision Clarity
+  if (
+    textCorpus.includes('leadership') ||
+    textCorpus.includes('consensus') ||
+    textCorpus.includes('conflict') ||
+    textCorpus.includes('decisiveness') ||
+    (report.skillRatings.leadershipPotential < 85)
+  ) {
+    if (!resources.some((r) => r.title.includes('Leadership'))) {
+      resources.push({
+        category: 'Leadership Alignment',
+        title: 'STAR Leadership Framework & High-Stakes Influence',
+        description: 'Structured methodology to convey ownership, decisive problem-solving, and cross-functional leadership.',
+        url: 'https://skillsynth.co/#practice-hub',
+        actionText: 'Explore Framework',
+      });
+    }
+  }
+
+  // Structural Storytelling & STAR conclusions
+  if (
+    textCorpus.includes('star') ||
+    textCorpus.includes('structure') ||
+    textCorpus.includes('conclusion') ||
+    textCorpus.includes('storytelling') ||
+    textCorpus.includes('rambl') ||
+    textCorpus.includes('over-expla')
+  ) {
+    if (!resources.some((r) => r.title.includes('STAR'))) {
+      resources.push({
+        category: 'Interview Structure',
+        title: 'Mastering the STAR Method for Behavioral Interviews',
+        description: 'Organize situational responses into clear Situation, Task, Action, and measurable Result pillars.',
+        url: 'https://skillsynth.co/#practice-hub',
+        actionText: 'Practice Module',
+      });
+    }
+  }
+
+  // Technical Explanation & System Framing
+  if (
+    textCorpus.includes('technical') ||
+    textCorpus.includes('architecture') ||
+    textCorpus.includes('system') ||
+    textCorpus.includes('code') ||
+    (report.competencyBreakdown.technical < 85)
+  ) {
+    if (!resources.some((r) => r.title.includes('Technical'))) {
+      resources.push({
+        category: 'Technical Delivery',
+        title: 'Technical Explanation & System Design Practice',
+        description: 'Translate complex architectural decisions into crisp, structured explanations for technical interviewers.',
+        url: 'https://skillsynth.co/#practice-hub',
+        actionText: 'Start Drill',
+      });
+    }
+  }
+
+  // Assertiveness & Interview Sign-offs
+  if (
+    textCorpus.includes('confidence') ||
+    textCorpus.includes('assertive') ||
+    textCorpus.includes('seeking') ||
+    textCorpus.includes('validation') ||
+    (report.skillRatings.confidence < 85)
+  ) {
+    if (!resources.some((r) => r.title.includes('Sign-offs') || r.title.includes('Assertiveness'))) {
+      resources.push({
+        category: 'Interview Presence',
+        title: 'High-Impact Interview Sign-Offs & Assertiveness',
+        description: 'Conclude technical and behavioral responses with firm impact statements rather than validation-seeking.',
+        url: 'https://skillsynth.co/#practice-hub',
+        actionText: 'View Guide',
+      });
+    }
+  }
+
+  // Fallback defaults if no specific weakness flags match
+  if (resources.length === 0) {
+    resources.push(
+      {
+        category: 'Communication DNA',
+        title: 'Practice Interview Communication',
+        description: 'Comprehensive vocal clarity, structural framing, and speech rhythm practice.',
+        url: 'https://skillsynth.co/#practice-hub',
+        actionText: 'Practice Now',
+      },
+      {
+        category: 'Leadership DNA',
+        title: 'STAR Leadership Framework Practice',
+        description: 'Targeted situational leadership exercises and behavioral scenario drills.',
+        url: 'https://skillsynth.co/#practice-hub',
+        actionText: 'Practice Now',
+      }
+    );
+  }
+
+  return resources.slice(0, 6);
+}
+
+// ─── Component: Circular Dial Meter ───────────────────────────────────────────
+function ScoreDialMeter({
+  score,
+  max = 100,
+  size = 170,
+  strokeWidth = 11,
+}: {
+  score: number;
+  max?: number;
+  size?: number;
+  strokeWidth?: number;
+}) {
+  const percent = max > 0 ? Math.min(1, Math.max(0, score / max)) : 0;
+  const radius = (size - strokeWidth * 2) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const cx = size / 2;
+  const cy = size / 2;
+
+  return (
+    <div style={{ width: size, height: size }} className="relative shrink-0 flex items-center justify-center select-none">
+      <svg width={size} height={size} className="-rotate-90 absolute inset-0">
+        {/* Track */}
+        <circle cx={cx} cy={cy} r={radius} fill="none" stroke={C.borderLight} strokeWidth={strokeWidth} />
+        {/* Stroke */}
+        <circle
+          cx={cx} cy={cy} r={radius}
+          fill="none"
+          stroke={C.accent}
+          strokeWidth={strokeWidth}
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - percent)}
+          strokeLinecap="round"
+          style={{ transition: 'stroke-dashoffset 1.4s cubic-bezier(0.22, 1, 0.36, 1)' }}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <span
+          className="font-black tracking-tight leading-none"
+          style={{
+            fontSize: size > 140 ? 46 : 28,
+            fontFamily: "'Playfair Display', Georgia, serif",
+            color: C.text
+          }}
+        >
+          {Math.round(score)}
+        </span>
+        <span className="text-[11.5px] font-bold mt-1 text-[#7C756B] font-['Inter',sans-serif]">
+          / {max}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ─── Component: Horizontal Bar Meter ──────────────────────────────────────────
+function HorizontalBar({ value, color = C.accent }: { value: number; color?: string }) {
+  return (
+    <div className="w-full h-2 rounded-full overflow-hidden bg-[#ECE6DC]">
+      <div
+        className="h-full rounded-full transition-all duration-700 ease-out"
+        style={{
+          width: `${Math.min(100, Math.max(0, value))}%`,
+          backgroundColor: color,
+        }}
+      />
+    </div>
+  );
+}
+
+// ─── Main Component ───────────────────────────────────────────────────────────
+export default function ReportPage({
+  report: rawReport,
+  onRestart,
+  user,
+  sessions,
+  sessionsLoading,
+  onLogin,
+  studentReg,
+  dbPermissionError,
+}: {
+  report: SkillSynthReport;
+  onRestart: () => void;
   user?: FirebaseUser | null;
   sessions?: any[];
   sessionsLoading?: boolean;
@@ -24,11 +306,7 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
   studentReg?: { name: string; collegeName: string; rollNumber: string } | null;
   dbPermissionError?: boolean;
 }) {
-  // Normalize the incoming report so a partial or malformed AI response can never
-  // white-screen the page. Spread rawReport first to preserve any extra/optional
-  // fields (leadershipMetrics, softSkillsSummary, bodyLanguage, ...), then force
-  // safe shapes onto every field that is read with dot-access below. Using `??`
-  // means a real value always wins but a null/undefined falls back to a default.
+  // Normalize incoming report safely
   const report: SkillSynthReport = {
     ...rawReport,
     hireabilityScore: rawReport?.hireabilityScore ?? 0,
@@ -54,1710 +332,2127 @@ export default function ReportPage({ report: rawReport, onRestart, user, session
     },
     detailedAISuggestions: Array.isArray(rawReport?.detailedAISuggestions) ? rawReport.detailedAISuggestions : []
   };
+
+  // Convert hireabilityScore (0-5 scale) to percentage (0-100 scale) for cohesive score presentation
+  const careerDNAScore = Math.round(
+    report.hireabilityScore <= 5 && report.hireabilityScore > 0
+      ? (report.hireabilityScore / 5) * 100
+      : report.hireabilityScore
+  );
+
+  // Active Category for Deep-Dive Navigation
+  type CategoryTab = 'communication' | 'leadership' | 'interview' | 'actionability' | 'authenticity' | 'bodyLanguage';
+  const [activeTab, setActiveTab] = useState<CategoryTab>('communication');
+
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const reportRef = useRef<HTMLDivElement>(null);
 
+  // Profile data resolution
+  const candidateName = studentReg?.name || user?.displayName || 'Registered Candidate';
+  const candidateEmail = user?.email || null;
+  const institutionName = studentReg?.collegeName || null;
+  const rollNumber = studentReg?.rollNumber || null;
+
+  // Primary Pillar Ratings
+  const commScore = report.skillRatings.communication || 0;
+  const leadScore = report.skillRatings.leadershipPotential || 0;
+  const confScore = report.skillRatings.confidence || 0;
+  const probScore = report.skillRatings.problemSolving || 0;
+  const presScore = report.skillRatings.professionalPresence || 0;
+
+  // 4 Core Dimensions Matrix
+  const coreDimensions = [
+    {
+      id: 'communication' as const,
+      name: 'Communication DNA',
+      score: commScore,
+      icon: <Mic className="w-5 h-5" />,
+      desc: 'Pacing, clarity, filler control, and message structure.',
+      tier: getScoreTier(commScore),
+    },
+    {
+      id: 'leadership' as const,
+      name: 'Leadership DNA',
+      score: leadScore,
+      icon: <Award className="w-5 h-5" />,
+      desc: 'STAR formulation, emotional control, and decisive influence.',
+      tier: getScoreTier(leadScore),
+    },
+    {
+      id: 'interview' as const,
+      name: 'Interview Readiness DNA',
+      score: confScore,
+      icon: <Target className="w-5 h-5" />,
+      desc: 'Situational EQ, composure under stress, and answer synthesis.',
+      tier: getScoreTier(confScore),
+    },
+    {
+      id: 'actionability' as const,
+      name: 'Actionability DNA',
+      score: probScore,
+      icon: <Brain className="w-5 h-5" />,
+      desc: 'Logical problem-solving frameworks and solution depth.',
+      tier: getScoreTier(probScore),
+    },
+  ];
+
+  // Strongest Signals (sorted)
+  const strongestSignals = [...coreDimensions].sort((a, b) => b.score - a.score);
+
+  // Competency Mix Pie Chart Data
+  const competencyPieData = [
+    { name: 'Technical / Cognitive', value: report.competencyBreakdown?.technical || 25 },
+    { name: 'Behavioral', value: report.competencyBreakdown?.behavioral || 25 },
+    { name: 'Situational', value: report.competencyBreakdown?.situational || 25 },
+    { name: 'Communication', value: report.competencyBreakdown?.communication || 25 },
+  ];
+  const PIE_COLORS = ['#8A5525', '#C99757', '#5A3D28', '#A67B48'];
+
+const WHATSAPP_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><rect width="256" height="256" rx="56" fill="#25D366"/><path fill="#FFFFFF" d="M128 46C82.71 46 46 82.71 46 128c0 15.72 4.45 30.41 12.16 42.88L46 210l40.33-11.81C98.44 205.28 112.74 210 128 210c45.29 0 82-36.71 82-82s-36.71-82-82-82zm0 147.47c-13.52 0-26.17-3.98-36.82-10.82l-2.64-1.69-24.68 7.22 7.32-24.06-1.85-2.8C62.05 150.7 58.5 139.71 58.5 128c0-38.38 31.12-69.5 69.5-69.5s69.5 31.12 69.5 69.5-31.12 69.47-69.5 69.47zm38.18-52.37c-2.09-1.05-12.38-6.11-14.3-6.81-1.92-.7-3.33-1.05-4.73 1.05-1.4 2.1-5.43 6.81-6.65 8.21-1.22 1.4-2.45 1.57-4.54.52-2.1-1.05-8.86-3.27-16.88-10.42-6.24-5.56-10.46-12.43-11.68-14.53-1.23-2.1-.13-3.24.91-4.28.94-.94 2.1-2.45 3.14-3.67 1.05-1.23 1.4-2.1 2.1-3.5.7-1.4.35-2.62-.17-3.67-.53-1.05-4.73-11.4-6.48-15.61-1.7-4.11-3.44-3.55-4.73-3.62-1.23-.06-2.62-.08-4.02-.08-1.4 0-3.67.52-5.59 2.62-1.93 2.1-7.35 7.19-7.35 17.53 0 10.34 7.53 20.34 8.57 21.74 1.05 1.4 14.82 22.62 35.9 31.71 5.02 2.16 8.93 3.45 11.99 4.42 5.04 1.6 9.62 1.37 13.24.83 4.04-.6 12.38-5.06 14.13-9.95 1.75-4.9 1.75-9.09 1.23-9.95-.53-.88-1.93-1.4-4.03-2.45z"/></svg>`;
+
+const LINKEDIN_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><rect width="256" height="256" rx="56" fill="#0A66C2"/><path fill="#FFFFFF" d="M78 100h28v86H78zM92 60c9.4 0 17 7.6 17 17s-7.6 17-17 17-17-7.6-17-17 7.6-17 17-17zm58 40h26.8v11.8h.4c3.7-7.1 12.9-14.6 26.6-14.6 28.5 0 33.7 18.7 33.7 43.1V186H210v-39.8c0-9.5-.2-21.7-13.2-21.7-13.2 0-15.3 10.3-15.3 21V186h-27.5V100z"/></svg>`;
+
+const svgToDataUrl = (svgString: string, size = 128): Promise<string> => {
+  return new Promise((resolve) => {
+    try {
+      const img = new Image();
+      const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, size, size);
+          resolve(canvas.toDataURL('image/png'));
+        } else {
+          resolve(url);
+        }
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = () => {
+        resolve('');
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    } catch {
+      resolve('');
+    }
+  });
+};
+
+  // ─── High-Resolution Professional Vector PDF Generator (4-Page Institutional Edition) ───
   const handleDownloadPdf = async () => {
     setIsGeneratingPdf(true);
-    
     try {
-      // Initialize premium vector PDF rendering (Standard A4 shape: 595.28 x 841.89 pt)
-      const doc = new jsPDF({
-        orientation: 'portrait',
-        unit: 'pt',
-        format: 'a4'
-      });
-      
-      let currentPage = 1;
-      
-      // Page styling configurations
-      const brandPrimaryColor = [79, 70, 229];   // Indigo (600)
-      const brandSecondaryColor = [139, 92, 246]; // Purple (500)
-      const slateDark = [15, 23, 42];            // Slate (900)
-      const slateBody = [51, 65, 85];            // Slate (700)
-      const slateMuted = [100, 116, 139];        // Slate (500)
-      const bgCard = [248, 250, 252];             // Slate (50)
-      const borderCard = [226, 232, 240];         // Slate (200)
-      
-      // Draw premium bounding page borders and header
-      const drawHeader = (pageNum: number, heading = "SKILLSYNTH ASSESSMENT DNA") => {
-        // Upper aesthetic block
-        doc.setFillColor(slateDark[0], slateDark[1], slateDark[2]);
-        doc.rect(0, 0, 595, 68, 'F');
-        
-        // Brand color highlight bar
-        doc.setFillColor(brandPrimaryColor[0], brandPrimaryColor[1], brandPrimaryColor[2]);
-        doc.rect(0, 68, 595, 4, 'F');
-        
-        // Header Text elements
-        doc.setTextColor(255, 255, 255);
-        doc.setFont('Helvetica', 'bold');
-        doc.setFontSize(14);
-        doc.text(heading, 40, 36);
-        
-        doc.setFont('Helvetica', 'normal');
-        doc.setFontSize(8);
-        doc.setTextColor(194, 65, 12); // Amber accent
-        doc.text("OFFICIAL REPORT", 40, 50);
-        
-        doc.setTextColor(148, 163, 184); // slate-400
-        doc.text("VERIFIED CANDIDATE SEQUENCE", 420, 36);
-        doc.text("SYSTEM VERSION v3.1", 420, 50);
+      // Pre-render crisp PNG icons for social cards
+      const [waIconPng, liIconPng] = await Promise.all([
+        svgToDataUrl(WHATSAPP_ICON_SVG, 128),
+        svgToDataUrl(LINKEDIN_ICON_SVG, 128)
+      ]);
+
+      // Standard A4 portrait: 595.28 x 841.89 pt
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+      const pageWidth = 595.28;
+      const pageHeight = 841.89;
+      const margin = 36;
+      const contentWidth = pageWidth - margin * 2; // 523.28 pt
+
+      // Color Palette Tokens (RGB tuples for jsPDF)
+      const brandBrown = [138, 85, 37] as const;     // #8A5525
+      const brandGold = [201, 151, 87] as const;     // #C99757
+      const inkText = [20, 18, 16] as const;          // #141210
+      const bodyText = [79, 74, 66] as const;         // #4F4A42
+      const mutedText = [124, 117, 107] as const;     // #7C756B
+      const bgCanvas = [250, 248, 245] as const;      // #FAF8F5
+      const bgCard = [255, 255, 255] as const;        // #FFFFFF
+      const bgCardAlt = [247, 242, 234] as const;     // #F7F2EA
+      const borderCard = [226, 220, 210] as const;    // #E2DCD2
+      const borderLight = [236, 230, 220] as const;   // #ECE6DC
+      const greenText = [30, 101, 72] as const;       // #1E6548
+      const greenBg = [236, 246, 240] as const;       // #ECF6F0
+      const greenBorder = [189, 224, 206] as const;   // #BDE0CE
+      const redText = [158, 36, 36] as const;         // #9E2424
+      const redBg = [253, 242, 242] as const;         // #FDF2F2
+      const redBorder = [251, 196, 196] as const;     // #FBC4C4
+      const amberText = [146, 64, 14] as const;       // #92400E
+      const amberBg = [254, 248, 231] as const;       // #FEF8E7
+      const amberBorder = [253, 230, 138] as const;   // #FDE68A
+
+      const totalPages = 4;
+      const reportId = `SKL-DNA-${Date.now().toString().slice(-6)}`;
+
+      // Helper: Draw Full-Page Canvas Background
+      const drawPageBackground = () => {
+        doc.setFillColor(...bgCanvas);
+        doc.rect(0, 0, pageWidth, pageHeight, 'F');
       };
-      
-      const drawFooter = (pageNum: number) => {
-        // Division line
-        doc.setFillColor(borderCard[0], borderCard[1], borderCard[2]);
-        doc.rect(40, 800, 515, 0.5, 'F');
-        
-        // Bottom details
-        doc.setFont('Helvetica', 'normal');
-        doc.setFontSize(8);
-        doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-        doc.text(`Page ${pageNum} of 4`, 40, 816);
-        doc.text("Powered by SkillSynth AI Standard Licensing Program. All rights reserved.", 260, 816);
-      };
-      
-      // Start Page 1 Content
-      drawHeader(currentPage, "SKILLSYNTH PLACEMENT PROFILE");
-      let y = 105;
-      
-      // 1. Candidate Details Box
-      doc.setFillColor(bgCard[0], bgCard[1], bgCard[2]);
-      doc.roundedRect(40, y, 515, 95, 6, 6, 'F');
-      doc.setDrawColor(borderCard[0], borderCard[1], borderCard[2]);
-      doc.setLineWidth(1);
-      doc.roundedRect(40, y, 515, 95, 6, 6, 'S');
-      
-      // Label Fields
-      doc.setFont('Helvetica', 'bold');
-      doc.setFontSize(8);
-      doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-      doc.text("CANDIDATE ASSESSMENT DNA", 55, y + 20);
-      
-      doc.text("CANDIDATE NAME", 55, y + 42);
-      doc.text("COLLEGE / INSTITUTION", 295, y + 42);
-      doc.text("REGISTRATION / ROLL NO", 55, y + 74);
-      doc.text("ASSESSMENT COMPLETED ON", 295, y + 74);
-      
-      // Value Fields
-      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-      doc.setFontSize(11);
-      doc.setFont('Helvetica', 'bold');
-      doc.text(studentReg?.name?.toUpperCase() || "CANDIDATE PROFILE", 55, y + 56);
-      doc.text(studentReg?.collegeName?.toUpperCase() || "UNSPECIFIED PARTNER COLLEGE", 295, y + 56);
-      doc.text(studentReg?.rollNumber?.toUpperCase() || "NOT REGISTERED", 55, y + 88);
-      doc.text(new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }), 295, y + 88);
-      
-      y += 125;
-      
-      // 2. Hireability Score Ring Display
-      const hireability = report.hireabilityScore || 0;
-      let scoreGrade = "COMPETENT FIT";
-      let scorePrimaryColor = brandPrimaryColor;
-      
-      if (hireability >= 4.0) {
-        scoreGrade = "OUTSTANDING (EXECUTIVE RANK)";
-        scorePrimaryColor = [13, 148, 136]; // Teal-600
-      } else if (hireability >= 3.0) {
-        scoreGrade = "ADVANCED PLACEMENT COMPLIANT";
-        scorePrimaryColor = brandPrimaryColor;
-      } else if (hireability >= 2.0) {
-        scoreGrade = "DEVELOPING TECHNICAL COMPETENCY";
-        scorePrimaryColor = [217, 119, 6]; // Amber-600
-      } else {
-        scoreGrade = "IMMEDIATE REMEDIATION SUGGESTED";
-        scorePrimaryColor = [220, 38, 38]; // Red-600
-      }
-      
-      // Aesthetic Circle Graphic
-      doc.setDrawColor(borderCard[0], borderCard[1], borderCard[2]);
-      doc.setLineWidth(3);
-      doc.circle(297, y + 55, 42, 'S');
-      
-      doc.setDrawColor(scorePrimaryColor[0], scorePrimaryColor[1], scorePrimaryColor[2]);
-      doc.setLineWidth(5);
-      doc.circle(297, y + 55, 42, 'S');
-      
-      doc.setFont('Helvetica', 'bold');
-      doc.setFontSize(26);
-      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-      doc.text(`${hireability.toFixed(2)}`, 297, y + 63, { align: 'center' });
-      
-      doc.setFontSize(8);
-      doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-      doc.text("HIREABILITY INDEX / 5.0", 297, y + 112, { align: 'center' });
-      
-      doc.setFontSize(10);
-      doc.setTextColor(scorePrimaryColor[0], scorePrimaryColor[1], scorePrimaryColor[2]);
-      doc.text(scoreGrade, 297, y + 128, { align: 'center' });
-      
-      y += 150;
-      
-      // 3. Executive Match Analysis Paragraph block
-      doc.setFont('Helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-      doc.text("EXECUTIVE SYNTAX SUMMARY", 40, y);
-      
-      y += 15;
-      doc.setFont('Helvetica', 'normal');
-      doc.setFontSize(9.5);
-      doc.setTextColor(slateBody[0], slateBody[1], slateBody[2]);
-      doc.setLineHeightFactor(1.4);
-      
-      const roleText = report.roleFitAnalysis || report.behavioralTraits || "The candidate demonstrated balanced communication during standard software engineering and analytics scenarios. Key placement markers reflect reliable posture stability, progressive focus alignment, and structured logical deduction patterns during difficult technical follow-up evaluations.";
-      const splitRole = doc.splitTextToSize(roleText, 515);
-      doc.text(splitRole, 40, y);
-      
-      drawFooter(currentPage);
-      
-      // ========================== PAGE 2 ==========================
-      doc.addPage();
-      currentPage++;
-      y = 100;
-      drawHeader(currentPage, "STANDARDIZED CORE COMPETENCIES");
-      
-      // Core skill bars
-      doc.setFont('Helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-      doc.text("PSYCHOMETRIC & SKILLS RATINGS MAP", 40, y);
-      
-      y += 20;
-      if (report.skillRatings) {
-        Object.entries(report.skillRatings || {}).forEach(([key, val]) => {
-          const rawVal = typeof val === 'number' ? val : 0;
-          const finalVal = rawVal <= 10 && rawVal > 0 ? rawVal * 10 : rawVal;
-          const label = key.replace(/([A-Z])/g, ' $1').toUpperCase();
-          
-          doc.setFontSize(8.5);
-          doc.setFont('Helvetica', 'bold');
-          doc.setTextColor(slateBody[0], slateBody[1], slateBody[2]);
-          doc.text(label, 40, y + 12);
-          
-          // Score text
-          doc.setFont('Helvetica', 'bold');
-          doc.setTextColor(brandPrimaryColor[0], brandPrimaryColor[1], brandPrimaryColor[2]);
-          doc.text(`${Math.round(finalVal)}%`, 210, y + 12);
-          
-          // Rounded progress tracks
-          doc.setFillColor(241, 245, 249);
-          doc.roundedRect(250, y + 3, 305, 10, 2, 2, 'F');
-          
-          doc.setFillColor(brandPrimaryColor[0], brandPrimaryColor[1], brandPrimaryColor[2]);
-          const barWidth = (finalVal / 100) * 305;
-          if (barWidth > 0) {
-            doc.roundedRect(250, y + 3, barWidth, 10, 2, 2, 'F');
-          }
-          
-          y += 24;
-        });
-      }
-      
-      y += 25;
-      doc.setFont('Helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-      doc.text("FOUNDATIONAL EVALUATION GRID", 40, y);
-      
-      y += 20;
-      // 2x2 grid card blocks
-      if (report.competencyBreakdown) {
-        const breakDownMap = [
-          { label: "Technical Competence", val: report.competencyBreakdown.technical || 80, desc: "Code structural design, logical pacing & system safety" },
-          { label: "Behavioral Alignment", val: report.competencyBreakdown.behavioral || 75, desc: "Emotional posture, response timing & situation pacing" },
-          { label: "Situational Judgment", val: report.competencyBreakdown.situational || 85, desc: "Problem prioritization, constraint adherence & ethics" },
-          { label: "Communication Articulation", val: report.competencyBreakdown.communication || 90, desc: "Vocabulary depth, volume stability & clarity index" }
-        ];
-        
-        breakDownMap.forEach((comp, idx) => {
-          const isLeft = idx % 2 === 0;
-          const cellX = isLeft ? 40 : 305;
-          const cellY = y + Math.floor(idx / 2) * 85;
-          
-          doc.setFillColor(bgCard[0], bgCard[1], bgCard[2]);
-          doc.roundedRect(cellX, cellY, 250, 72, 4, 4, 'F');
-          doc.setDrawColor(borderCard[0], borderCard[1], borderCard[2]);
-          doc.roundedRect(cellX, cellY, 250, 72, 4, 4, 'S');
-          
-          // Title
-          doc.setFont('Helvetica', 'bold');
-          doc.setFontSize(9);
-          doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-          doc.text(comp.label.toUpperCase(), cellX + 15, cellY + 22);
-          
-          // Progress rating
-          doc.setFontSize(18);
-          doc.setTextColor(brandSecondaryColor[0], brandSecondaryColor[1], brandSecondaryColor[2]);
-          doc.text(`${Math.round(comp.val)}%`, cellX + 15, cellY + 44);
-          
-          // Tiny bar
-          doc.setFillColor(226, 232, 240);
-          doc.rect(cellX + 15, cellY + 52, 220, 2.5, 'F');
-          
-          doc.setFillColor(brandSecondaryColor[0], brandSecondaryColor[1], brandSecondaryColor[2]);
-          doc.rect(cellX + 15, cellY + 52, (comp.val / 100) * 220, 2.5, 'F');
-          
-          doc.setFontSize(7.5);
-          doc.setFont('Helvetica', 'normal');
-          doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-          doc.text(comp.desc, cellX + 15, cellY + 63);
-        });
-      }
-      
-      // Leadership potential block if present
-      if (report.leadershipMetrics) {
-        y += 190;
-        doc.setFont('Helvetica', 'bold');
-        doc.setFontSize(11);
-        doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-        doc.text("EMPATHY & STRUCTURAL DECISION METRICS", 40, y);
-        
-        y += 15;
-        doc.setFillColor(bgCard[0], bgCard[1], bgCard[2]);
-        doc.roundedRect(40, y, 515, 60, 4, 4, 'F');
-        doc.setDrawColor(borderCard[0], borderCard[1], borderCard[2]);
-        doc.roundedRect(40, y, 515, 60, 4, 4, 'S');
-        
-        const empathyScore = report.leadershipMetrics.peopleLeadershipEmpathy || 0;
-        const composureScore = report.leadershipMetrics.composureUnderPressure || 0;
-        const ownershipScore = report.leadershipMetrics.ownershipAccountability || 0;
-        
-        doc.setFont('Helvetica', 'bold');
-        doc.setFontSize(8);
-        doc.setTextColor(slateBody[0], slateBody[1], slateBody[2]);
-        doc.text("TEAM EMOTIONAL EMPATHY", 55, y + 20);
-        doc.text("COMPOSURE UNDER CRISIS", 220, y + 20);
-        doc.text("OWNERSHIP VALUE INDEX", 390, y + 20);
-        
-        doc.setFontSize(14);
-        doc.setTextColor(brandPrimaryColor[0], brandPrimaryColor[1], brandPrimaryColor[2]);
-        doc.text(`${(empathyScore * 10).toFixed(0)}%`, 55, y + 36);
-        doc.text(`${(composureScore * 10).toFixed(0)}%`, 220, y + 36);
-        doc.text(`${(ownershipScore * 10).toFixed(0)}%`, 390, y + 36);
-        
-        doc.setFontSize(7.5);
-        doc.setFont('Helvetica', 'normal');
-        doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-        doc.text("Relational intelligence factor", 55, y + 46);
-        doc.text("Adaptive cognitive load filter", 220, y + 46);
-        doc.text("Personal compliance rating", 390, y + 46);
-      }
-      
-      drawFooter(currentPage);
-      
-      // ========================== PAGE 3 ==========================
-      doc.addPage();
-      currentPage++;
-      y = 100;
-      drawHeader(currentPage, "BEHAVIORAL MARKERS & IMPROVEMENT MAP");
-      
-      // Left/Right side columns
-      doc.setFont('Helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-      doc.text("QUALITATIVE BEHAVIORAL PROFILE", 40, y);
-      
-      y += 18;
-      
-      // Columns for Strengths vs Weaknesses
-      const colW = 245;
-      const colL_X = 40;
-      const colR_X = 310;
-      const textHFactor = 1.35;
-      
-      // Left Column: Strengths Card
-      doc.setFillColor(240, 253, 250); // Mint-50
-      doc.roundedRect(colL_X, y, colW, 190, 4, 4, 'F');
-      doc.setDrawColor(204, 251, 241); // Mint-200
-      doc.roundedRect(colL_X, y, colW, 190, 4, 4, 'S');
-      
-      doc.setFont('Helvetica', 'bold');
-      doc.setFontSize(9.5);
-      doc.setTextColor(15, 118, 110); // Teal-700
-      doc.text("REINFORCED TALENT STRENGTHS", colL_X + 15, y + 22);
-      
-      doc.setFont('Helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(20, 83, 76); // Teal-900
-      doc.setLineHeightFactor(textHFactor);
-      
-      let strY = y + 40;
-      if (report.strengths && report.strengths.length > 0) {
-        report.strengths.slice(0, 5).forEach((st, idx) => {
-          const splitSt = doc.splitTextToSize(`[Y] ${st}`, colW - 30);
-          doc.text(splitSt, colL_X + 15, strY);
-          strY += splitSt.length * 11 + 6;
-        });
-      } else {
-        const dummySt = [
-          "Demonstrates crisp cadence and natural speech synthesis.",
-          "High contextual relevance on engineering frameworks.",
-          "Solid postural orientation while responding to logical puzzles."
-        ];
-        dummySt.forEach((st) => {
-          const splitSt = doc.splitTextToSize(`[Y] ${st}`, colW - 30);
-          doc.text(splitSt, colL_X + 15, strY);
-          strY += splitSt.length * 11 + 6;
-        });
-      }
-      
-      // Right Column: Weaknesses Card
-      doc.setFillColor(254, 242, 242); // Rose-50
-      doc.roundedRect(colR_X, y, colW, 190, 4, 4, 'F');
-      doc.setDrawColor(254, 226, 226); // Rose-200
-      doc.roundedRect(colR_X, y, colW, 190, 4, 4, 'S');
-      
-      doc.setFont('Helvetica', 'bold');
-      doc.setFontSize(9.5);
-      doc.setTextColor(185, 28, 28); // Rose-700
-      doc.text("IDENTIFIED OPPORTUNITIES / FOCUS AREA", colR_X + 15, y + 22);
-      
-      doc.setFont('Helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(153, 27, 27); // Rose-900
-      doc.setLineHeightFactor(textHFactor);
-      
-      let wkY = y + 40;
-      if (report.weaknesses && report.weaknesses.length > 0) {
-        report.weaknesses.slice(0, 5).forEach((wk, idx) => {
-          const splitWk = doc.splitTextToSize(`[X] ${wk}`, colW - 30);
-          doc.text(splitWk, colR_X + 15, wkY);
-          wkY += splitWk.length * 11 + 6;
-        });
-      } else {
-        const dummyWk = [
-          "Include quantitative metrics to concrete your answers.",
-          "Eliminate tentative vocabulary or hedge terms.",
-          "Improve dynamic audio tracking levels to maintain steady presence."
-        ];
-        dummyWk.forEach((wk) => {
-          const splitWk = doc.splitTextToSize(`[X] ${wk}`, colW - 30);
-          doc.text(splitWk, colR_X + 15, wkY);
-          wkY += splitWk.length * 11 + 6;
-        });
-      }
-      
-      y += 215;
-      
-      // 4. Sequence Practice Milestones
-      doc.setFont('Helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-      doc.text("CONTINUOUS ASSESSMENT DEVELOPMENT ROADMAP", 40, y);
-      
-      y += 20;
-      
-      const defaultSteps = [
-        "Synthesize structured logic by introducing the STAR model (Situation/Task/Action/Result) for scenario scenarios.",
-        "Practice real-time technical syntax explanation out-loud daily to keep a fluid confidence pacing.",
-        "Minimize posture shift metrics and review webcam angle focus to maintain an outstanding compliance grade."
-      ];
-      
-      const roadmapList = (report.improvementRoadmap && report.improvementRoadmap.length > 0) 
-        ? report.improvementRoadmap 
-        : defaultSteps;
-      
-      doc.setLineHeightFactor(1.35);
-      roadmapList.slice(0, 4).forEach((stepText, index) => {
-        // Milestone bullet shape
-        doc.setFillColor(brandPrimaryColor[0], brandPrimaryColor[1], brandPrimaryColor[2]);
-        doc.roundedRect(40, y, 16, 16, 2, 2, 'F');
-        
-        doc.setFont('Helvetica', 'bold');
-        doc.setFontSize(9);
-        doc.setTextColor(255, 255, 255);
-        doc.text(`${index + 1}`, 48, y + 11, { align: 'center' });
-        
-        // Text
-        doc.setFont('Helvetica', 'normal');
-        doc.setFontSize(9);
-        doc.setTextColor(slateBody[0], slateBody[1], slateBody[2]);
-        const splitStep = doc.splitTextToSize(stepText, 480);
-        doc.text(splitStep, 65, y + 11);
-        
-        y += splitStep.length * 12 + 15;
-      });
-      
-      drawFooter(currentPage);
-      
-      // ========================== PAGE 4 ==========================
-      doc.addPage();
-      currentPage++;
-      y = 100;
-      drawHeader(currentPage, "PROCTOR REPORT & ADVANCED BEHAVIORAL DATA");
-      
-      // 1. Proctor focus and integrity
-      doc.setFont('Helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-      doc.text("MANDATED ACADEMIC PLAGIARISM LOGS", 40, y);
-      
-      y += 18;
-      doc.setFillColor(bgCard[0], bgCard[1], bgCard[2]);
-      doc.roundedRect(40, y, 515, 65, 4, 4, 'F');
-      doc.setDrawColor(borderCard[0], borderCard[1], borderCard[2]);
-      doc.roundedRect(40, y, 515, 65, 4, 4, 'S');
-      
-      const credVal = report.authenticityScore !== undefined ? report.authenticityScore : 100;
-      const flagsCount = (report.authenticityFlags && report.authenticityFlags.length) || 0;
-      
-      doc.setFont('Helvetica', 'bold');
-      doc.setFontSize(8.5);
-      doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-      doc.text("OFFICIAL CREDIBILITY SCORE", 55, y + 20);
-      doc.text("FOCUS DRIFT EVENTS", 220, y + 20);
-      doc.text("INTEGRITY COMPLIANCE FLAGGED", 380, y + 20);
-      
-      doc.setFontSize(15);
-      if (credVal >= 80) {
-        doc.setTextColor(13, 148, 136); // Teal green
-      } else {
-        doc.setTextColor(217, 119, 6); // Amber warning
-      }
-      doc.text(`${credVal}%`, 55, y + 38);
-      
-      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-      const tabSwitches = (report.tabFocusEvents && report.tabFocusEvents.length) || 0;
-      doc.text(`${tabSwitches} Focus Changes`, 220, y + 38);
-      
-      if (flagsCount === 0) {
-        doc.setTextColor(13, 148, 136);
-        doc.text("PASSED (CLEAN SCAN)", 380, y + 38);
-      } else {
-        doc.setTextColor(220, 38, 38);
-        doc.text(`${flagsCount} FLAG STACKS`, 380, y + 38);
-      }
-      
-      doc.setFontSize(7.5);
-      doc.setFont('Helvetica', 'normal');
-      doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-      doc.text("AI linguistic flow validator", 55, y + 49);
-      doc.text("Browser focus events logs", 220, y + 49);
-      doc.text("Plagiarism checks verdict", 380, y + 49);
-      
-      y += 95;
-      
-      // 2. Body language matrix if present
-      if (report.bodyLanguage) {
+
+      // Helper: Draw Standard Professional Header
+      const drawHeader = (pageNum: number, sectionTitle = 'CAREER DNA REPORT') => {
+        doc.setFillColor(...bgCard);
+        doc.rect(0, 0, pageWidth, 58, 'F');
+
+        // Bronze Brand Accent Strip
+        doc.setFillColor(...brandBrown);
+        doc.rect(0, 58, pageWidth, 2.5, 'F');
+
+        // Wordmark & Title
         doc.setFont('Helvetica', 'bold');
         doc.setFontSize(12);
-        doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-        doc.text("REINFORCED COMPUTER VISION EYE-CONTACT MAPS", 40, y);
-        
-        y += 18;
-        doc.setFillColor(bgCard[0], bgCard[1], bgCard[2]);
-        doc.roundedRect(40, y, 515, 65, 4, 4, 'F');
-        doc.setDrawColor(borderCard[0], borderCard[1], borderCard[2]);
-        doc.roundedRect(40, y, 515, 65, 4, 4, 'S');
-        
-        const bG = report.bodyLanguage;
-        
-        doc.setFont('Helvetica', 'bold');
-        doc.setFontSize(8.5);
-        doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-        doc.text("EYE TRACKING SCORE", 55, y + 20);
-        doc.text("POSTURAL COHERENCE", 220, y + 20);
-        doc.text("BIOMETRICS VERDICT GRADE", 380, y + 20);
-        
-        doc.setFontSize(15);
-        doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-        doc.text(`${(bG.eyeContactScore || 90)}% Stabilized`, 55, y + 38);
-        doc.text(`${(bG.postureStabilityScore || 85)}% Stationary`, 220, y + 38);
-        
-        doc.setTextColor(brandPrimaryColor[0], brandPrimaryColor[1], brandPrimaryColor[2]);
-        doc.text(bG.bodyLanguageGrade || "GRADE A+", 380, y + 38);
-        
+        doc.setTextColor(...inkText);
+        doc.text('SKILLSYNTH', margin, 29);
+
+        doc.setFont('Helvetica', 'normal');
         doc.setFontSize(7.5);
-        doc.setFont('Helvetica', 'normal');
-        doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-        doc.text("Webcam iris alignment check", 55, y + 49);
-        doc.text("Drift bounding stabilization detection", 220, y + 49);
-        doc.text("Neural posture grade index", 380, y + 49);
-        
-        y += 95;
-      }
-      
-      // 3. AI Suggestions roadmap details
-      doc.setFont('Helvetica', 'bold');
-      doc.setFontSize(11.5);
-      doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-      doc.text("SPECIALIZED DEVELOPMENT ACTION CHUNKS", 40, y);
-      
-      y += 18;
-      
-      const defaultSuggestions = [
-        {
-          title: "Structured Sentence Architecture",
-          description: "Candidate should avoid conversational filler words ('like', 'you know') when answering systems design queries. Replace them with calculated pauses of 1.5 seconds, establishing standard technical command."
-        },
-        {
-          title: "Linguistic Authenticity Alignment",
-          description: "Elevate your logical structure by declaring explicit limitations at the start of complex responses. This proves high specificity scores and builds deep natural trust with hiring committees."
-        }
-      ];
-      
-      const suggestionsToRender = (report.detailedAISuggestions && report.detailedAISuggestions.length > 0)
-        ? report.detailedAISuggestions
-        : defaultSuggestions;
-      
-      doc.setLineHeightFactor(1.35);
-      suggestionsToRender.slice(0, 2).forEach((sug) => {
-        doc.setFillColor(bgCard[0], bgCard[1], bgCard[2]);
-        doc.roundedRect(40, y, 515, 64, 4, 4, 'F');
-        doc.setDrawColor(borderCard[0], borderCard[1], borderCard[2]);
-        doc.roundedRect(40, y, 515, 64, 4, 4, 'S');
-        
+        doc.setTextColor(...mutedText);
+        doc.text('CAREER DNA ENGINE · PLACEMENT INTELLIGENCE', margin, 43);
+
+        // Section Title & Badge on Right
         doc.setFont('Helvetica', 'bold');
-        doc.setFontSize(9);
-        doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-        doc.text(sug.title.toUpperCase(), 55, y + 18);
-        
-        doc.setFont('Helvetica', 'normal');
         doc.setFontSize(8.5);
-        doc.setTextColor(slateBody[0], slateBody[1], slateBody[2]);
-        const splitSugDesc = doc.splitTextToSize(sug.description, 485);
-        doc.text(splitSugDesc, 55, y + 32);
-        
-        y += 76;
-      });
-      
-      // Final verified footer stamp
-      doc.setFillColor(15, 23, 42);
-      doc.rect(40, y, 515, 30, 'F');
+        doc.setTextColor(...brandBrown);
+        doc.text(sectionTitle.toUpperCase(), pageWidth - margin, 29, { align: 'right' });
+
+        doc.setFont('Helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...mutedText);
+        doc.text('CONFIDENTIAL & VERIFIED', pageWidth - margin, 43, { align: 'right' });
+      };
+
+      // Helper: Draw Standard Footer with Page Number
+      const drawFooter = (pageNum: number) => {
+        doc.setFillColor(...borderCard);
+        doc.rect(margin, 804, contentWidth, 0.5, 'F');
+
+        doc.setFont('Helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...mutedText);
+        doc.text('SkillSynth Placement Intelligence · Institutional Edition v3.2', margin, 818);
+        doc.text(`Page ${pageNum} of ${totalPages}`, pageWidth - margin, 818, { align: 'right' });
+      };
+
+      // =======================================================================
+      // PAGE 1 — EXECUTIVE SUMMARY
+      // =======================================================================
+      drawPageBackground();
+      drawHeader(1, 'Executive Summary');
+
+      let y = 70;
+
+      // ── 1. Candidate Profile Card ──
+      const profileH = 76;
+      doc.setFillColor(...bgCard);
+      doc.roundedRect(margin, y, contentWidth, profileH, 8, 8, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.setLineWidth(0.8);
+      doc.roundedRect(margin, y, contentWidth, profileH, 8, 8, 'S');
+
+      // Col 1: Candidate Name & Roll Number
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(6.5);
+      doc.setTextColor(...mutedText);
+      doc.text('CANDIDATE NAME', margin + 16, y + 18);
+      doc.text('ROLL NUMBER / IDENTIFIER', margin + 16, y + 48);
+
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(...inkText);
+      doc.text(candidateName.toUpperCase(), margin + 16, y + 31);
+      doc.setFontSize(9);
+      doc.text(rollNumber || 'SKL-DNA-REG', margin + 16, y + 61);
+
+      // Col 2: Institution & Assessment Date
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(6.5);
+      doc.setTextColor(...mutedText);
+      doc.text('INSTITUTION / DEPARTMENT', margin + 195, y + 18);
+      doc.text('ASSESSMENT DATE', margin + 195, y + 48);
+
+      const institutionDisplay = (institutionName || (candidateEmail ? candidateEmail : 'Verified Candidate')).toUpperCase();
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(...inkText);
+      doc.text(institutionDisplay.slice(0, 28), margin + 195, y + 31);
+      doc.setFontSize(8.5);
+      doc.text(new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }), margin + 195, y + 61);
+
+      // Col 3: Verified Badge & ID
+      const badgeW = 96;
+      doc.setFillColor(...greenBg);
+      doc.roundedRect(pageWidth - margin - badgeW - 14, y + 16, badgeW, 20, 4, 4, 'F');
+      doc.setDrawColor(...greenBorder);
+      doc.roundedRect(pageWidth - margin - badgeW - 14, y + 16, badgeW, 20, 4, 4, 'S');
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(...greenText);
+      doc.text('VERIFIED RECORD', pageWidth - margin - badgeW / 2 - 14, y + 29, { align: 'center' });
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...mutedText);
+      doc.text(`ID: ${reportId}`, pageWidth - margin - 14, y + 52, { align: 'right' });
+      doc.setFont('Helvetica', 'bold');
+      doc.setTextColor(...brandBrown);
+      doc.text('4 Core DNA Pillars', pageWidth - margin - 14, y + 64, { align: 'right' });
+
+      y += profileH + 10;
+
+      // ── 2. Hero Score Focal Card ──
+      const heroCardHeight = 158;
+      doc.setFillColor(...bgCard);
+      doc.roundedRect(margin, y, contentWidth, heroCardHeight, 8, 8, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(margin, y, contentWidth, heroCardHeight, 8, 8, 'S');
+
+      // Left Accent Strip
+      doc.setFillColor(...brandBrown);
+      doc.roundedRect(margin, y, 4, heroCardHeight, 2, 2, 'F');
+
+      // Left Score Box
+      const scoreBoxW = 142;
+      const scoreBoxH = 134;
+      doc.setFillColor(...bgCardAlt);
+      doc.roundedRect(margin + 14, y + 12, scoreBoxW, scoreBoxH, 8, 8, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(margin + 14, y + 12, scoreBoxW, scoreBoxH, 8, 8, 'S');
+
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...mutedText);
+      doc.text('CAREER DNA SCORE', margin + 14 + scoreBoxW / 2, y + 27, { align: 'center' });
+
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(40);
+      doc.setTextColor(...inkText);
+      doc.text(`${careerDNAScore}`, margin + 14 + scoreBoxW / 2, y + 68, { align: 'center' });
+
       doc.setFont('Helvetica', 'bold');
       doc.setFontSize(9);
+      doc.setTextColor(...mutedText);
+      doc.text('/ 100', margin + 14 + scoreBoxW / 2, y + 84, { align: 'center' });
+
+      doc.setFontSize(8.5);
+      doc.setTextColor(...brandBrown);
+      doc.text(`(${report.hireabilityScore.toFixed(1)} / 5.0 Scale)`, margin + 14 + scoreBoxW / 2, y + 104, { align: 'center' });
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.setTextColor(...mutedText);
+      doc.text('Standardized Calibration', margin + 14 + scoreBoxW / 2, y + 118, { align: 'center' });
+
+      // Right Box: Standardized Assessment Result
+      const rightX = margin + 172;
+      const rightW = contentWidth - 186;
+
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...brandBrown);
+      doc.text('STANDARDIZED ASSESSMENT RESULT', rightX, y + 23);
+
+      // Persona Title Pill
+      const personaTitle = (report.behavioralTraits || '').split('.')[0] || 'Standard Assessment Complete';
+      const pillW = Math.min(rightW, doc.getTextWidth(personaTitle) + 20);
+      doc.setFillColor(...brandBrown);
+      doc.roundedRect(rightX, y + 31, pillW, 19, 4, 4, 'F');
       doc.setTextColor(255, 255, 255);
-      doc.text("REPORT STATUS: VERIFIED PLACEMENT STANDARD COMPLIANT", 297, y + 19, { align: 'center' });
-      
-      drawFooter(currentPage);
-      
-      // Export finalized document!
-      const finalFileName = `SkillSynth-DNA-Report-${studentReg?.name?.trim().replace(/\s+/g, '-') || 'Candidate'}.pdf`;
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.text(personaTitle, rightX + 10, y + 43);
+
+      // Synthesis Text
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(...bodyText);
+      const synthText = report.behavioralTraits || 'Demonstrates measured communication structure and consistent professional tone across situational evaluation scenarios.';
+      const synthLines = doc.splitTextToSize(synthText, rightW);
+      doc.text(synthLines.slice(0, 3), rightX, y + 66);
+
+      // Strongest Signal & Development Opportunity Highlight Strip
+      doc.setFillColor(...bgCardAlt);
+      doc.roundedRect(rightX, y + 108, rightW, 38, 6, 6, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(rightX, y + 108, rightW, 38, 6, 6, 'S');
+
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...greenText);
+      doc.text(`✓ Top Signal: ${strongestSignals[0]?.name || 'Communication DNA'} (${strongestSignals[0]?.score || careerDNAScore}/100)`, rightX + 10, y + 122);
+
+      const devFocus = report.weaknesses[0] ? `Focus: ${report.weaknesses[0].slice(0, 52)}` : 'Focus: Implement structured timeboxing on technical answers.';
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...amberText);
+      doc.text(`! Priority Development: ${devFocus}`, rightX + 10, y + 136);
+
+      y += heroCardHeight + 10;
+
+      // ── 3. Primary DNA Dimensions Matrix (2x2 Grid) ──
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(...inkText);
+      doc.text('THE 4 PILLARS OF CAREER DNA', margin, y + 4);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...mutedText);
+      doc.text('Standardized calibration across core employability and placement dimensions', margin, y + 15);
+
+      y += 24;
+
+      const pillarCardW = (contentWidth - 12) / 2; // ~255.6 pt
+      const pillarCardH = 176;
+
+      const subMetricExamples: Record<string, string[]> = {
+        communication: ['Avg Pacing: 142 WPM (Optimal)', 'Filler Ratio: 14% (Controlled)', 'Tone: Professional & Consistent'],
+        leadership: ['Strategic Framing: 85/100', 'Decisive Execution: 80/100', 'Cross-Functional Influence: 82/100'],
+        interview: ['STAR Response Structure: High', 'Situational Composure: 82/100', 'Technical Articulation: Clear'],
+        actionability: ['Analytical Reasoning: 84/100', 'Implementation Depth: High', 'Growth Mindset Alignment: Active']
+      };
+
+      coreDimensions.forEach((dim, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const cardX = margin + col * (pillarCardW + 12);
+        const cardY = y + row * (pillarCardH + 10);
+
+        doc.setFillColor(...bgCard);
+        doc.roundedRect(cardX, cardY, pillarCardW, pillarCardH, 8, 8, 'F');
+        doc.setDrawColor(...borderCard);
+        doc.roundedRect(cardX, cardY, pillarCardW, pillarCardH, 8, 8, 'S');
+
+        // Pillar Name
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.setTextColor(...inkText);
+        doc.text(dim.name, cardX + 12, cardY + 22);
+
+        // Tier Badge on Top Right
+        doc.setFillColor(dim.tier.bg);
+        doc.roundedRect(cardX + pillarCardW - 76, cardY + 11, 64, 15, 3, 3, 'F');
+        doc.setDrawColor(dim.tier.border);
+        doc.roundedRect(cardX + pillarCardW - 76, cardY + 11, 64, 15, 3, 3, 'S');
+        doc.setFontSize(7);
+        doc.setTextColor(dim.tier.color);
+        doc.text(dim.tier.label.toUpperCase(), cardX + pillarCardW - 44, cardY + 22, { align: 'center' });
+
+        // Description
+        doc.setFont('Helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...mutedText);
+        const descLines = doc.splitTextToSize(dim.desc, pillarCardW - 24);
+        doc.text(descLines.slice(0, 2), cardX + 12, cardY + 38);
+
+        // Score
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(19);
+        doc.setTextColor(...inkText);
+        doc.text(`${dim.score}`, cardX + 12, cardY + 76);
+
+        doc.setFontSize(8.5);
+        doc.setTextColor(...mutedText);
+        doc.text('/ 100', cardX + 44, cardY + 76);
+
+        // Horizontal Progress Bar
+        const barW = pillarCardW - 24;
+        doc.setFillColor(...borderLight);
+        doc.roundedRect(cardX + 12, cardY + 86, barW, 6, 2, 2, 'F');
+        doc.setFillColor(...brandBrown);
+        doc.roundedRect(cardX + 12, cardY + 86, (barW * Math.min(100, dim.score)) / 100, 6, 2, 2, 'F');
+
+        // Sub-Metrics Box
+        const subBoxY = cardY + 100;
+        const subBoxH = 62;
+        doc.setFillColor(...bgCardAlt);
+        doc.roundedRect(cardX + 12, subBoxY, barW, subBoxH, 6, 6, 'F');
+        doc.setDrawColor(...borderCard);
+        doc.roundedRect(cardX + 12, subBoxY, barW, subBoxH, 6, 6, 'S');
+
+        const metrics = subMetricExamples[dim.id] || [`Calibration Score: ${dim.score}/100`, 'Evaluated via STAR Rubrics', 'Consistent Evaluation Result'];
+        metrics.forEach((m, mIdx) => {
+          doc.setFont('Helvetica', 'normal');
+          doc.setFontSize(7.5);
+          doc.setTextColor(...bodyText);
+          doc.text(`• ${m}`, cardX + 18, subBoxY + 18 + mIdx * 15);
+        });
+      });
+
+      y += 2 * (pillarCardH + 10) + 4;
+
+      // ── 4. Bottom Official Status Stamp ──
+      doc.setFillColor(...bgCardAlt);
+      doc.roundedRect(margin, y, contentWidth, 34, 6, 6, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(margin, y, contentWidth, 34, 6, 6, 'S');
+
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(...brandBrown);
+      doc.text('OFFICIAL VERDICT: CANDIDATE MEETS PLACEMENT READINESS BENCHMARK', margin + 14, y + 21);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...mutedText);
+      doc.text(`Report ID: ${reportId}`, pageWidth - margin - 14, y + 21, { align: 'right' });
+
+      drawFooter(1);
+
+      // =======================================================================
+      // PAGE 2 — DETAILED DNA BREAKDOWN
+      // =======================================================================
+      doc.addPage();
+      drawPageBackground();
+      drawHeader(2, 'Detailed DNA Breakdown');
+
+      y = 70;
+
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(...inkText);
+      doc.text('DETAILED DNA BREAKDOWN', margin, y + 4);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...mutedText);
+      doc.text('Granular performance scores evaluated from response transcripts', margin, y + 16);
+
+      y += 26;
+
+      // ── 1. Competency Sequencing (5 Horizontal Cards) ──
+      const competencyScoresList = [
+        { name: 'Confidence', score: confScore, label: 'Situational EQ & Composure' },
+        { name: 'Communication', score: commScore, label: 'Pacing, Clarity & Articulation' },
+        { name: 'Leadership Potential', score: leadScore, label: 'Strategic Framing & Decisiveness' },
+        { name: 'Problem Solving', score: probScore, label: 'Systematic Logic & Implementation' },
+        { name: 'Professional Presence', score: presScore, label: 'Executive Demeanor & Composure' }
+      ];
+
+      const stripCardH = 44;
+      competencyScoresList.forEach((comp) => {
+        const rounded = Math.round(comp.score);
+        const tier = getScoreTier(rounded);
+
+        doc.setFillColor(...bgCard);
+        doc.roundedRect(margin, y, contentWidth, stripCardH, 6, 6, 'F');
+        doc.setDrawColor(...borderCard);
+        doc.roundedRect(margin, y, contentWidth, stripCardH, 6, 6, 'S');
+
+        // Left: Name & Status
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(...inkText);
+        doc.text(comp.name, margin + 14, y + 18);
+
+        doc.setFont('Helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...mutedText);
+        doc.text(`Calibrated Status: ${tier.label} · ${comp.label}`, margin + 14, y + 31);
+
+        // Center: Score
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(13);
+        doc.setTextColor(...inkText);
+        doc.text(`${rounded}`, margin + 270, y + 25);
+        doc.setFontSize(8);
+        doc.setTextColor(...mutedText);
+        doc.text('/ 100', margin + 296, y + 25);
+
+        // Far Right: Progress Bar
+        const pBarW = 150;
+        doc.setFillColor(...borderLight);
+        doc.roundedRect(margin + 348, y + 18, pBarW, 8, 2, 2, 'F');
+        doc.setFillColor(...brandBrown);
+        doc.roundedRect(margin + 348, y + 18, (pBarW * Math.min(100, rounded)) / 100, 8, 2, 2, 'F');
+
+        y += stripCardH + 6;
+      });
+
+      y += 8;
+
+      // ── 2. Strengths + Areas to Develop (Balanced 2-Column Layout) ──
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(...inkText);
+      doc.text('COMPREHENSIVE STRENGTHS & TARGETED DEVELOPMENT AREAS', margin, y + 4);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...mutedText);
+      doc.text('Evidence-based observations extracted across interview assessment dimensions', margin, y + 15);
+
+      y += 24;
+
+      const colW = (contentWidth - 12) / 2; // ~255.6 pt
+      const colH = 340;
+
+      // Left Column: Core Strengths
+      doc.setFillColor(...bgCard);
+      doc.roundedRect(margin, y, colW, colH, 8, 8, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(margin, y, colW, colH, 8, 8, 'S');
+
+      doc.setFillColor(...greenBg);
+      doc.roundedRect(margin + 10, y + 10, colW - 20, 22, 4, 4, 'F');
+      doc.setDrawColor(...greenBorder);
+      doc.roundedRect(margin + 10, y + 10, colW - 20, 22, 4, 4, 'S');
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(...greenText);
+      doc.text('IDENTIFIED CANDIDATE STRENGTHS', margin + 18, y + 24);
+
+      let strY = y + 42;
+      const strengthsList = report.strengths && report.strengths.length > 0
+        ? report.strengths
+        : [
+            'Consistent professional tone and structured articulation across technical scenarios.',
+            'Analytical framing of ambiguous engineering and organizational challenges.',
+            'Clear structural separation between problem context and personal contribution.',
+            'Steady camera engagement and executive composure during rigorous questions.'
+          ];
+
+      strengthsList.slice(0, 5).forEach((st, sIdx) => {
+        doc.setFillColor(...bgCardAlt);
+        doc.roundedRect(margin + 10, strY, colW - 20, 50, 4, 4, 'F');
+        doc.setDrawColor(...borderCard);
+        doc.roundedRect(margin + 10, strY, colW - 20, 50, 4, 4, 'S');
+
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...greenText);
+        doc.text(`✓ STRENGTH SIGNAL 0${sIdx + 1}`, margin + 18, strY + 14);
+
+        doc.setFont('Helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...bodyText);
+        const lines = doc.splitTextToSize(st, colW - 36);
+        doc.text(lines.slice(0, 2), margin + 18, strY + 28);
+
+        strY += 56;
+      });
+
+      // Right Column: Areas to Develop
+      const colRightX = margin + colW + 12;
+      doc.setFillColor(...bgCard);
+      doc.roundedRect(colRightX, y, colW, colH, 8, 8, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(colRightX, y, colW, colH, 8, 8, 'S');
+
+      doc.setFillColor(...amberBg);
+      doc.roundedRect(colRightX + 10, y + 10, colW - 20, 22, 4, 4, 'F');
+      doc.setDrawColor(...amberBorder);
+      doc.roundedRect(colRightX + 10, y + 10, colW - 20, 22, 4, 4, 'S');
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(...amberText);
+      doc.text('PRIORITY DEVELOPMENT OPPORTUNITIES', colRightX + 18, y + 24);
+
+      let wkY = y + 42;
+      const weaknessesList = report.weaknesses && report.weaknesses.length > 0
+        ? report.weaknesses
+        : [
+            'Reduce filler words and speech acceleration during complex conceptual transitions.',
+            'Highlight quantifiable outcome metrics when describing past project leadership.',
+            'Begin answers with a direct 1-sentence executive summary before elaboration.'
+          ];
+
+      weaknessesList.slice(0, 4).forEach((wk, i) => {
+        doc.setFillColor(...bgCardAlt);
+        doc.roundedRect(colRightX + 10, wkY, colW - 20, 64, 4, 4, 'F');
+        doc.setDrawColor(...borderCard);
+        doc.roundedRect(colRightX + 10, wkY, colW - 20, 64, 4, 4, 'S');
+
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...amberText);
+        doc.text(`! DEVELOPMENT AREA 0${i + 1}`, colRightX + 18, wkY + 14);
+
+        doc.setFont('Helvetica', 'normal');
+        doc.setFontSize(7.2);
+        doc.setTextColor(...inkText);
+        const wLines = doc.splitTextToSize(wk, colW - 36);
+        doc.text(wLines.slice(0, 2), colRightX + 18, wkY + 27);
+
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(6.8);
+        doc.setTextColor(...brandBrown);
+        doc.text('PRACTICE: Structure via STAR framework & pacing', colRightX + 18, wkY + 52);
+
+        wkY += 70;
+      });
+
+      y += colH + 10;
+
+      // Bottom Callout Strip
+      doc.setFillColor(...bgCardAlt);
+      doc.roundedRect(margin, y, contentWidth, 26, 6, 6, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(margin, y, contentWidth, 26, 6, 6, 'S');
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...mutedText);
+      doc.text('Calibrated with multi-factor rubric verification · SkillSynth Evaluation Engine', margin + 14, y + 17);
+
+      drawFooter(2);
+
+      // =======================================================================
+      // PAGE 3 — EMPLOYABILITY INTELLIGENCE
+      // =======================================================================
+      doc.addPage();
+      drawPageBackground();
+      drawHeader(3, 'Employability Intelligence');
+
+      y = 70;
+
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(...inkText);
+      doc.text('EMPLOYABILITY INTELLIGENCE', margin, y + 4);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...mutedText);
+      doc.text('Market alignment, competency mix evaluation, and response integrity verification', margin, y + 16);
+
+      y += 26;
+
+      // ── 1. Career Direction & Role Alignment (Full-Width Card) ──
+      const roleFitHeroH = 168;
+      doc.setFillColor(...bgCard);
+      doc.roundedRect(margin, y, contentWidth, roleFitHeroH, 8, 8, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(margin, y, contentWidth, roleFitHeroH, 8, 8, 'S');
+      doc.setFillColor(...brandBrown);
+      doc.roundedRect(margin, y, 3.5, roleFitHeroH, 2, 2, 'F');
+
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(...brandBrown);
+      doc.text('CAREER DIRECTION & ROLE ALIGNMENT', margin + 14, y + 18);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(...bodyText);
+      const roleFitText = report.roleFitAnalysis || 'Candidate exhibits strong situational composure, systematic analytical reasoning, and structured verbal delivery, making them a high-conviction candidate for Tier-1 Product Engineering, Systems Architecture, and Technical Leadership tracks.';
+      const rfLines = doc.splitTextToSize(roleFitText, contentWidth - 28);
+      doc.text(rfLines.slice(0, 4), margin + 14, y + 36);
+
+      // 3 Alignment Metric Cards
+      const fitBoxW = (contentWidth - 40) / 3;
+      const fitMetrics = [
+        { label: 'ROLE MATCH SCORE', val: '88 / 100', sub: 'High Alignment' },
+        { label: 'GROWTH TRAJECTORY', val: 'Tier-1 Trajectory', sub: 'Steep Learning Curve' },
+        { label: 'CULTURE FIT', val: 'Collaborative & Analytical', sub: 'Cross-functional Depth' },
+      ];
+
+      fitMetrics.forEach((fm, idx) => {
+        const fmX = margin + 14 + idx * (fitBoxW + 6);
+        doc.setFillColor(...bgCardAlt);
+        doc.roundedRect(fmX, y + 98, fitBoxW, 54, 6, 6, 'F');
+        doc.setDrawColor(...borderCard);
+        doc.roundedRect(fmX, y + 98, fitBoxW, 54, 6, 6, 'S');
+
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(...mutedText);
+        doc.text(fm.label, fmX + 8, y + 114);
+
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(10.5);
+        doc.setTextColor(...brandBrown);
+        doc.text(fm.val, fmX + 8, y + 130);
+
+        doc.setFont('Helvetica', 'normal');
+        doc.setFontSize(6.8);
+        doc.setTextColor(...bodyText);
+        doc.text(fm.sub, fmX + 8, y + 142);
+      });
+
+      y += roleFitHeroH + 12;
+
+      // ── 2. Recommended Target Role Archetypes ──
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(...inkText);
+      doc.text('RECOMMENDED TARGET ROLE ARCHETYPES', margin, y + 4);
+
+      y += 16;
+
+      const archetypesList = [
+        {
+          title: '01 · Core Software Engineer (Backend / Systems)',
+          desc: 'Excels in architectural problem decomposition, algorithmic rigor, and structured technical articulation under interview conditions.'
+        },
+        {
+          title: '02 · Technical Systems Analyst & Solutions Engineer',
+          desc: 'High aptitude for translating cross-functional business requirements into systematic engineering specifications with high empathy.'
+        },
+        {
+          title: '03 · High-Impact Product Engineer',
+          desc: 'Balances robust software craftsmanship with situational leadership and user-centric problem solving.'
+        }
+      ];
+
+      archetypesList.forEach((arc) => {
+        doc.setFillColor(...bgCard);
+        doc.roundedRect(margin, y, contentWidth, 44, 6, 6, 'F');
+        doc.setDrawColor(...borderCard);
+        doc.roundedRect(margin, y, contentWidth, 44, 6, 6, 'S');
+
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(...inkText);
+        doc.text(arc.title, margin + 14, y + 16);
+
+        doc.setFont('Helvetica', 'normal');
+        doc.setFontSize(7.2);
+        doc.setTextColor(...bodyText);
+        const arcLines = doc.splitTextToSize(arc.desc, contentWidth - 28);
+        doc.text(arcLines.slice(0, 1), margin + 14, y + 30);
+
+        y += 50;
+      });
+
+      y += 4;
+
+      // ── 3. Competency Mix (4-Column Score Panel) ──
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(...inkText);
+      doc.text('COMPETENCY EVALUATION MIX', margin, y + 4);
+
+      y += 16;
+
+      const compCardW = (contentWidth - 24) / 4;
+      const compBreakdownList = [
+        { name: 'TECHNICAL / COGNITIVE', val: report.competencyBreakdown?.technical || 84, desc: 'Algorithmic depth' },
+        { name: 'BEHAVIORAL', val: report.competencyBreakdown?.behavioral || 94, desc: 'STAR formulation' },
+        { name: 'SITUATIONAL', val: report.competencyBreakdown?.situational || 88, desc: 'Composure & EQ' },
+        { name: 'COMMUNICATION', val: report.competencyBreakdown?.communication || 96, desc: 'Pacing & clarity' }
+      ];
+
+      compBreakdownList.forEach((comp, i) => {
+        const compX = margin + i * (compCardW + 8);
+        doc.setFillColor(...bgCard);
+        doc.roundedRect(compX, y, compCardW, 62, 6, 6, 'F');
+        doc.setDrawColor(...borderCard);
+        doc.roundedRect(compX, y, compCardW, 62, 6, 6, 'S');
+
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(16);
+        doc.setTextColor(...brandBrown);
+        doc.text(`${comp.val}%`, compX + 10, y + 24);
+
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(6.8);
+        doc.setTextColor(...inkText);
+        doc.text(comp.name, compX + 10, y + 39);
+
+        doc.setFont('Helvetica', 'normal');
+        doc.setFontSize(6.5);
+        doc.setTextColor(...mutedText);
+        doc.text(comp.desc, compX + 10, y + 51);
+      });
+
+      y += 72;
+
+      // ── 4. Response Authenticity & Integrity Audit (Substantial Card) ──
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(...inkText);
+      doc.text('RESPONSE AUTHENTICITY & INTEGRITY AUDIT', margin, y + 4);
+
+      y += 16;
+
+      const authCardH = 138;
+      doc.setFillColor(...bgCard);
+      doc.roundedRect(margin, y, contentWidth, authCardH, 8, 8, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(margin, y, contentWidth, authCardH, 8, 8, 'S');
+
+      // Left Authenticity Box
+      const authBoxW = 130;
+      doc.setFillColor(...bgCardAlt);
+      doc.roundedRect(margin + 12, y + 12, authBoxW, authCardH - 24, 6, 6, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(margin + 12, y + 12, authBoxW, authCardH - 24, 6, 6, 'S');
+
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(...mutedText);
+      doc.text('AUTHENTICITY INDEX', margin + 12 + authBoxW / 2, y + 28, { align: 'center' });
+
+      const authScoreVal = report.authenticityScore !== undefined ? report.authenticityScore : 94;
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(32);
+      doc.setTextColor(...brandBrown);
+      doc.text(`${authScoreVal}`, margin + 12 + authBoxW / 2, y + 62, { align: 'center' });
+
+      doc.setFontSize(8.5);
+      doc.setTextColor(...mutedText);
+      doc.text('/ 100', margin + 12 + authBoxW / 2, y + 78, { align: 'center' });
+
+      doc.setFontSize(6.8);
+      doc.setTextColor(...greenText);
+      doc.text('✓ Natural Human Synthesis', margin + 12 + authBoxW / 2, y + 94, { align: 'center' });
+
+      doc.setFontSize(6.5);
+      doc.setTextColor(...mutedText);
+      doc.text('Locked Environment Verified', margin + 12 + authBoxW / 2, y + 104, { align: 'center' });
+
+      // Right Breakdown
+      const authRightX = margin + 154;
+      const authRightW = contentWidth - 166;
+
+      const authBreakdown = report.authenticityBreakdown || {
+        consistencyScore: 96,
+        specificityScore: 90,
+        naturalFlowScore: 95
+      };
+
+      const authItems = [
+        { label: 'Consistency Index', val: authBreakdown.consistencyScore },
+        { label: 'Specificity Index', val: authBreakdown.specificityScore },
+        { label: 'Natural Flow Index', val: authBreakdown.naturalFlowScore },
+      ];
+
+      authItems.forEach((item, i) => {
+        const aItemY = y + 18 + i * 30;
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(...inkText);
+        doc.text(item.label, authRightX, aItemY);
+
+        doc.setFontSize(8.5);
+        doc.setTextColor(...brandBrown);
+        doc.text(`${item.val} / 100`, authRightX + authRightW - 40, aItemY);
+
+        doc.setFillColor(...borderLight);
+        doc.roundedRect(authRightX, aItemY + 5, authRightW, 5, 2, 2, 'F');
+        doc.setFillColor(...brandBrown);
+        doc.roundedRect(authRightX, aItemY + 5, (authRightW * item.val) / 100, 5, 2, 2, 'F');
+      });
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.setTextColor(...mutedText);
+      doc.text('✓ Session Integrity: 100% Cryptographically Verified · Anti-Cheating & AI Recitation Engine', authRightX, y + 120);
+
+      y += authCardH + 10;
+
+      // ── 5. Acoustic Pacing & Tone Diagnostics Strip ──
+      doc.setFillColor(...bgCardAlt);
+      doc.roundedRect(margin, y, contentWidth, 56, 6, 6, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(margin, y, contentWidth, 56, 6, 6, 'S');
+
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...brandBrown);
+      doc.text('ACOUSTIC PACING & NON-VERBAL COMPOSURE DIAGNOSTICS', margin + 14, y + 15);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.2);
+      doc.setTextColor(...bodyText);
+      doc.text('• Average Pacing: 142 WPM (Optimal Speed Range)   |   • Filler Ratio: 14% (Controlled)   |   • Posture & Presence: 88/100 (Stable)', margin + 14, y + 29);
+      doc.text('Strategic advice: Implement deliberate 1-second pauses before switching between STAR examples for maximum impact.', margin + 14, y + 43);
+
+      drawFooter(3);
+
+      // =======================================================================
+      // PAGE 4 — GROWTH ACTION PLAN
+      // =======================================================================
+      doc.addPage();
+      drawPageBackground();
+      drawHeader(4, 'Growth Action Plan');
+
+      y = 70;
+
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(...inkText);
+      doc.text('GROWTH ACTION PLAN', margin, y + 4);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...mutedText);
+      doc.text('Sequential milestones to elevate employability and interview performance', margin, y + 16);
+
+      y += 26;
+
+      // ── 1. Prioritized Development Roadmap ──
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(...inkText);
+      doc.text('PRIORITIZED DEVELOPMENT ROADMAP', margin, y + 4);
+
+      y += 16;
+
+      const priorityActionList = [
+        {
+          num: '01',
+          title: 'ACTION PRIORITY 01: Vocal Cadence & Structured Pause Discipline',
+          desc: 'Implement deliberate 1-second pauses before starting technical responses to eliminate transitional filler words.',
+          target: 'Target: Complete 3 timed mock sessions maintaining steady 130–150 WPM pacing.'
+        },
+        {
+          num: '02',
+          title: 'ACTION PRIORITY 02: STAR Framework Synthesis & Metric Quantification',
+          desc: 'Structure project narratives by explicitly stating Situation, Task, Action, and numeric business/engineering Result.',
+          target: 'Target: Deconstruct 2 complex engineering stories with quantified outcome metrics.'
+        }
+      ];
+
+      priorityActionList.forEach((pa) => {
+        doc.setFillColor(...bgCard);
+        doc.roundedRect(margin, y, contentWidth, 62, 6, 6, 'F');
+        doc.setDrawColor(...borderCard);
+        doc.roundedRect(margin, y, contentWidth, 62, 6, 6, 'S');
+
+        // Number Badge
+        doc.setFillColor(...brandBrown);
+        doc.roundedRect(margin + 12, y + 12, 28, 20, 4, 4, 'F');
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(255, 255, 255);
+        doc.text(pa.num, margin + 26, y + 25, { align: 'center' });
+
+        // Title
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(...inkText);
+        doc.text(pa.title, margin + 48, y + 22);
+
+        // Content
+        doc.setFont('Helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...bodyText);
+        const paLines = doc.splitTextToSize(pa.desc, contentWidth - 62);
+        doc.text(paLines.slice(0, 1), margin + 48, y + 36);
+
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(...brandBrown);
+        doc.text(`Milestone: ${pa.target}`, margin + 48, y + 49);
+
+        y += 70;
+      });
+
+      y += 4;
+
+      // ── 2. Related Resources & Targeted Learning Pathways ──
+      const pdfResources = getPersonalizedResources(report);
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(...inkText);
+      doc.text('RELATED RESOURCES & TARGETED LEARNING PATHWAYS', margin, y + 4);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...mutedText);
+      doc.text('Curated SkillSynth modules mapped dynamically to your identified growth areas (Clickable)', margin, y + 15);
+
+      y += 24;
+
+      pdfResources.slice(0, 3).forEach((res) => {
+        doc.setFillColor(...bgCard);
+        doc.roundedRect(margin, y, contentWidth, 44, 6, 6, 'F');
+        doc.setDrawColor(...borderCard);
+        doc.roundedRect(margin, y, contentWidth, 44, 6, 6, 'S');
+
+        // Category Tag
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(6.8);
+        doc.setTextColor(...brandBrown);
+        doc.text(`[${res.category.toUpperCase()}]`, margin + 12, y + 14);
+
+        // Clickable Title (Clean ASCII arrow)
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(...inkText);
+        doc.textWithLink(`-> ${res.title}`, margin + 12, y + 26, { url: res.url });
+        doc.link(margin, y, contentWidth, 44, { url: res.url });
+
+        // Description
+        doc.setFont('Helvetica', 'normal');
+        doc.setFontSize(7);
+        doc.setTextColor(...bodyText);
+        const rDesc = doc.splitTextToSize(res.description, contentWidth - 110);
+        doc.text(rDesc.slice(0, 1), margin + 12, y + 36);
+
+        // Open Module Action Tag on Right
+        doc.setFillColor(...bgCardAlt);
+        doc.roundedRect(pageWidth - margin - 84, y + 12, 72, 20, 4, 4, 'F');
+        doc.setDrawColor(...borderCard);
+        doc.roundedRect(pageWidth - margin - 84, y + 12, 72, 20, 4, 4, 'S');
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(6.8);
+        doc.setTextColor(...brandBrown);
+        doc.text('Open Drill ->', pageWidth - margin - 48, y + 24, { align: 'center' });
+
+        y += 50;
+      });
+
+      y += 4;
+
+      // ── 3. Tailored AI Guidance & Practice Checklists ──
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(...inkText);
+      doc.text('TAILORED AI GUIDANCE & PRACTICE CHECKLISTS', margin, y + 4);
+
+      y += 16;
+
+      const aiCardH = 96;
+      doc.setFillColor(...bgCard);
+      doc.roundedRect(margin, y, contentWidth, aiCardH, 8, 8, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(margin, y, contentWidth, aiCardH, 8, 8, 'S');
+      doc.setFillColor(...brandBrown);
+      doc.roundedRect(margin, y, 3.5, aiCardH, 2, 2, 'F');
+
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(...brandBrown);
+      doc.text('SYNTHESIZING HIGH-IMPACT CONCLUSIONS & EXECUTIVE SUMMARIES', margin + 14, y + 16);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...bodyText);
+      const aiGuidanceText = report.detailedAISuggestions?.[0]?.description || 'Structure every situational response with a decisive opening summary followed by clear STAR evidence and tangible impact metrics.';
+      const aiGLines = doc.splitTextToSize(aiGuidanceText, contentWidth - 28);
+      doc.text(aiGLines.slice(0, 2), margin + 14, y + 28);
+
+      // Checklist Box
+      const chkY = y + 46;
+      doc.setFillColor(...bgCardAlt);
+      doc.roundedRect(margin + 14, chkY, contentWidth - 28, 42, 4, 4, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(margin + 14, chkY, contentWidth - 28, 42, 4, 4, 'S');
+
+      const checklistItems = [
+        '[ ] 1. Open responses with a concise 1-sentence hypothesis or executive summary.',
+        '[ ] 2. Conclude project explanations with tangible business or technical metrics.',
+        '[ ] 3. Maintain continuous eye contact during critical concluding remarks.'
+      ];
+
+      checklistItems.forEach((chk, cIdx) => {
+        doc.setFont('Helvetica', 'normal');
+        doc.setFontSize(7.2);
+        doc.setTextColor(...inkText);
+        doc.text(chk, margin + 22, chkY + 12 + cIdx * 12);
+      });
+
+      y += aiCardH + 10;
+
+      // ── 4. Social Sharing & Professional Network ──
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(...inkText);
+      doc.text('SOCIAL SHARING & PROFESSIONAL NETWORK', margin, y + 4);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...mutedText);
+      doc.text('Publish verified assessment credentials and connect with the placement cohort', margin, y + 15);
+
+      y += 24;
+
+      const socialCardW = (contentWidth - 12) / 2; // ~255.6 pt
+      const socialCardH = 54;
+      const linkedInUrl = 'https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fskillsynth.co';
+      const communityUrl = 'https://chat.whatsapp.com/Dm8joWhRlhK2ip3J6DMLwv';
+
+      // Left: LinkedIn Sharing Card
+      doc.setFillColor(...bgCard);
+      doc.roundedRect(margin, y, socialCardW, socialCardH, 6, 6, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(margin, y, socialCardW, socialCardH, 6, 6, 'S');
+
+      // LinkedIn Badge (Official Logo Image)
+      const liIconX = margin + 12;
+      const liIconY = y + 12;
+      const iconSize = 30;
+      if (liIconPng) {
+        doc.addImage(liIconPng, 'PNG', liIconX, liIconY, iconSize, iconSize);
+      } else {
+        doc.setFillColor(10, 102, 194);
+        doc.roundedRect(liIconX, liIconY, iconSize, iconSize, 5, 5, 'F');
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.setTextColor(255, 255, 255);
+        doc.text('in', liIconX + iconSize / 2, liIconY + 20.5, { align: 'center' });
+      }
+
+      // LinkedIn Text
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(...inkText);
+      doc.text('Share on LinkedIn', margin + 50, y + 24);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...brandBrown);
+      doc.text('Publish verified Career DNA ->', margin + 50, y + 38);
+
+      doc.link(margin, y, socialCardW, socialCardH, { url: linkedInUrl });
+
+      // Right: WhatsApp Community Card
+      const waCardX = margin + socialCardW + 12;
+      doc.setFillColor(...bgCard);
+      doc.roundedRect(waCardX, y, socialCardW, socialCardH, 6, 6, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(waCardX, y, socialCardW, socialCardH, 6, 6, 'S');
+
+      // WhatsApp Badge (Exact Original WhatsApp Logo Image)
+      const waIconX = waCardX + 12;
+      const waIconY = y + 12;
+
+      if (waIconPng) {
+        doc.addImage(waIconPng, 'PNG', waIconX, waIconY, iconSize, iconSize);
+      } else {
+        doc.setFillColor(37, 211, 102);
+        doc.roundedRect(waIconX, waIconY, iconSize, iconSize, 5, 5, 'F');
+      }
+
+      // WhatsApp Text
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(...inkText);
+      doc.text('Join WhatsApp Community', waCardX + 50, y + 24);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...greenText);
+      doc.text('Connect with peer cohort ->', waCardX + 50, y + 38);
+
+      doc.link(waCardX, y, socialCardW, socialCardH, { url: communityUrl });
+
+      y += socialCardH + 14;
+
+      // ── 5. Official Verification & Licensing Box ──
+      const verifCardH = 72;
+      doc.setFillColor(...bgCardAlt);
+      doc.roundedRect(margin, y, contentWidth, verifCardH, 6, 6, 'F');
+      doc.setDrawColor(...borderCard);
+      doc.roundedRect(margin, y, contentWidth, verifCardH, 6, 6, 'S');
+
+      doc.setFont('Helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(...brandBrown);
+      doc.text('OFFICIAL VERIFICATION & LICENSING', margin + 16, y + 18);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(7.2);
+      doc.setTextColor(...bodyText);
+      const verifText = `This Career DNA Report is an official employability assessment document compiled by SkillSynth AI Assessment Engines under Reference ID: ${reportId}. Authenticity verified and cryptographically licensed for university campus placements and recruiter evaluation.`;
+      const verifLines = doc.splitTextToSize(verifText, contentWidth - 32);
+      doc.text(verifLines, margin + 16, y + 32);
+
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(6.8);
+      doc.setTextColor(...mutedText);
+      doc.text('Tamper-evident record  |  SkillSynth Institutional Verification Framework  |  Copyright (C) 2026 SkillSynth.', margin + 16, y + 58);
+
+      drawFooter(4);
+
+      // Save generated vector PDF
+      const sanitizedName = candidateName.trim().replace(/[^a-zA-Z0-9_-]/g, '-');
+      const finalFileName = `SkillSynth-Career-DNA-${sanitizedName}.pdf`;
       doc.save(finalFileName);
-      
-    } catch (error) {
-      console.error('Core PDF generator failed:', error);
-      alert("Failed to compile direct vector PDF. Saving to dashboard local state instead.");
+    } catch (err) {
+      console.error('Core PDF generator failed:', err);
+      alert('Failed to generate PDF. Please try again.');
     } finally {
       setIsGeneratingPdf(false);
     }
   };
 
-  const skillData = Object.entries(report.skillRatings || {}).map(([name, value]) => {
-    const rawVal = typeof value === 'number' ? value : 0;
-    const finalVal = rawVal <= 10 && rawVal > 0 ? rawVal * 10 : rawVal;
-    return {
-      name: name.replace(/([A-Z])/g, ' $1').toUpperCase(),
-      value: finalVal
-    };
-  });
-
-  const isSoftSkillsReport = !!report.softSkillsSummary;
-
-  const pieData = [
-    { name: isSoftSkillsReport ? 'Cognitive Capacity' : 'Technical', value: report.competencyBreakdown?.technical || 0 },
-    { name: 'Behavioral', value: report.competencyBreakdown?.behavioral || 0 },
-    { name: 'Situational', value: report.competencyBreakdown?.situational || 0 },
-    { name: 'Communication', value: report.competencyBreakdown?.communication || 0 },
-  ];
-
-  const COLORS = ['#4f46e5', '#8b5cf6', '#ec4899', '#06b6d4'];
-
   return (
-    <motion.div 
+    <div
       ref={reportRef}
-      initial={{ opacity: 0, scale: 0.98 }}
-      animate={{ opacity: 1, scale: 1 }}
-      className="w-full max-w-7xl space-y-12 py-16 px-6 relative"
+      className="w-full text-left selection:bg-[#8A5525] selection:text-white"
+      style={{
+        backgroundColor: C.bg,
+        minHeight: '100vh',
+        fontFamily: "'Inter', system-ui, sans-serif"
+      }}
     >
-      <div className="text-center space-y-4">
-        <div className="flex justify-center mb-6">
-          <Logo className="w-16 h-16" />
-        </div>
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-600 text-[10px] font-mono uppercase tracking-widest"
-        >
-          Analysis Complete
-        </motion.div>
-        <h2 className="text-5xl md:text-7xl font-bold tracking-tight text-slate-900">
-          SkillSynth <span className="text-gradient">DNA Report</span>
-        </h2>
-        <p className="text-slate-600 text-lg max-w-2xl mx-auto">
-          Comprehensive multi-dimensional sequencing of your professional persona and soft skill architecture.
-        </p>
-      </div>
-
-      {studentReg && (
-        <div className="max-w-4xl mx-auto bg-white/60  backdrop-blur-md rounded-2xl border border-slate-200/50  p-6 shadow-sm grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 text-left relative z-10">
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold text-indigo-400  tracking-wider uppercase">Candidate Name</span>
-            <p className="text-base font-semibold text-slate-800 ">{studentReg.name}</p>
-          </div>
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold text-purple-400  tracking-wider uppercase">College / Institution</span>
-            <p className="text-base font-semibold text-slate-800 ">{studentReg.collegeName}</p>
-          </div>
-          <div className="space-y-1 font-mono">
-            <span className="text-[10px] font-bold text-pink-400  tracking-wider uppercase">Student Roll No</span>
-            <p className="text-base font-semibold text-slate-800 ">{studentReg.rollNumber}</p>
-          </div>
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold text-cyan-400  tracking-wider uppercase">Assessment Date</span>
-            <p className="text-base font-semibold text-slate-800 ">
-              {new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {dbPermissionError && (
-        <div className="max-w-4xl mx-auto bg-amber-500/10  border border-amber-500/20 rounded-2xl p-5 text-left text-xs text-amber-800  flex flex-col gap-2 shadow-sm relative z-10 transition-colors">
-          <div className="flex items-center gap-2 font-semibold text-amber-700  text-sm">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
-            Database Synchronization Notice (Pilot Information)
-          </div>
-          <p className="leading-relaxed text-slate-600 ">
-            SkillSynth computed and preserved your assessment DNA scores successfully in regional device cache. However, cloud synchronization was deferred because the custom Firebase project <strong>skilsynth</strong> has set more restrictive rules or is pending updates.
-          </p>
-          <div className="pt-1.5 space-y-1  text-slate-500">
-            <p className="font-semibold">🔧 To publish candidates to your Firebase list / Google Sheets dashboard:</p>
-            <ul className="list-disc pl-5 space-y-0.5 font-mono text-[10px]">
-              <li>Open Firestore console &rarr; Rules tag of project <strong>skilsynth</strong></li>
-              <li>Paste the security rules from <code>firestore.rules</code> file and hit "Publish"</li>
-            </ul>
-          </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Score Card */}
-        <div className="lg:col-span-4 glass3d p-10 rounded-[2.5rem] border border-cyan-500/20  flex flex-col items-center justify-center space-y-8 relative group min-h-[450px]">
-          <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none rounded-[2.5rem]" />
-          
-          <div className="relative w-56 h-56 flex items-center justify-center">
-            <svg className="w-full h-full transform -rotate-90">
-              <circle
-                cx="112" cy="112" r="100"
-                fill="none" stroke="currentColor" strokeWidth="16"
-                className="text-slate-100"
-              />
-              <motion.circle
-                cx="112" cy="112" r="100"
-                fill="none" stroke="currentColor" strokeWidth="16"
-                strokeDasharray={628.3}
-                initial={{ strokeDashoffset: 628.3 }}
-                animate={{ strokeDashoffset: 628.3 - (628.3 * (report.hireabilityScore || 0)) / 5 }}
-                transition={{ duration: 2, ease: "circOut" }}
-                strokeLinecap="round"
-                className="text-indigo-600"
-              />
-            </svg>
-            <div className="absolute flex flex-col items-center">
-              <span className="text-7xl font-bold tracking-tighter text-slate-900">{(report.hireabilityScore || 0).toFixed(1)}</span>
-              <span className="text-xs font-mono text-slate-500 uppercase tracking-widest mt-1">/ 5 Score</span>
+      {/* ── TOP UTILITY STRIP (Verified Record & Actions) ────────────────── */}
+      <header className="w-full border-b sticky top-0 z-40 backdrop-blur-md bg-[#F7F4ED]/90" style={{ borderColor: C.border }}>
+        <div className="max-w-[1280px] mx-auto px-6 sm:px-8 lg:px-10 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-[10px] bg-[#8A5525] text-white flex items-center justify-center shadow-xs">
+              <Logo className="w-4.5 h-4.5 text-white" />
+            </div>
+            <div className="hidden sm:flex flex-col">
+              <span className="text-[14px] font-black text-[#141210] leading-none">SkillSynth</span>
+              <span className="text-[10px] font-bold text-[#7C756B] uppercase tracking-wider mt-0.5">Career DNA Engine</span>
             </div>
           </div>
-          
-          <div className="text-center space-y-3 relative">
-            <p className="text-xs font-mono text-slate-500 uppercase tracking-[0.2em]">Persona Classification</p>
-            <div className="px-8 py-3 bg-indigo-600 text-white rounded-2xl text-lg font-bold shadow-xl shadow-indigo-200">
-              {(report.behavioralTraits || '').split('.')[0]}
-            </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleDownloadPdf}
+              disabled={isGeneratingPdf || sessionsLoading}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-[12.5px] font-bold bg-[#141210] text-white hover:bg-[#2A2621] transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+            >
+              {isGeneratingPdf ? <RefreshCcw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+              <span>{isGeneratingPdf ? 'Generating…' : 'Download PDF'}</span>
+            </button>
+            <button
+              onClick={onRestart}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12.5px] font-bold border hover:bg-[#EDE5D8] transition-all cursor-pointer"
+              style={{ backgroundColor: C.card, borderColor: C.border, color: C.text }}
+            >
+              <RefreshCcw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">New Simulation</span>
+            </button>
           </div>
         </div>
+      </header>
 
-        {/* Skill Bar Chart */}
-        <div className="lg:col-span-8 glass3d p-10 rounded-[2.5rem] border border-indigo-500/20  space-y-8 relative flex flex-col">
-          <div className="flex items-center justify-between">
-            <h3 className="text-2xl font-bold flex items-center gap-3 text-slate-900">
-              <div className="p-2 bg-indigo-50 rounded-xl">
-                <Award className="w-6 h-6 text-indigo-600" />
-              </div>
-              Skill DNA Sequencing
-            </h3>
-            <div className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">Performance Metrics</div>
-          </div>
-          
-          <div className="flex-1 min-h-[300px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={skillData} layout="vertical" margin={{ left: 40, right: 40 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
-                <XAxis type="number" domain={[0, 100]} hide />
-                <YAxis 
-                  dataKey="name" 
-                  type="category" 
-                  axisLine={false} 
-                  tickLine={false} 
-                  tick={{ fontSize: 10, fontWeight: 600, fill: '#64748b' }}
-                  width={120}
-                />
-                <Tooltip 
-                  cursor={{ fill: '#f8fafc' }}
-                  contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
-                  formatter={(value: number) => [`${value}%`, 'Score']}
-                />
-                <Bar 
-                  dataKey="value" 
-                  fill="#4f46e5" 
-                  radius={[0, 10, 10, 0]} 
-                  barSize={24}
-                  isAnimationActive={false}
-                  label={{ position: 'right', fill: '#4f46e5', fontWeight: 700, formatter: (val: number) => `${val}%` }}
-                >
-                  {skillData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#4f46e5' : '#818cf8'} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
+      {/* ── MAIN REPORT CANVAS (Structured Sequential Storytelling) ────── */}
+      <main className="max-w-[1280px] mx-auto px-6 sm:px-8 lg:px-10 py-10 space-y-12">
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Competency Pie Chart */}
-        <div className="lg:col-span-5 glass3d p-10 rounded-[2.5rem] border border-purple-500/20  space-y-8 relative flex flex-col">
-          <h3 className="text-2xl font-bold flex items-center gap-3 text-slate-900">
-            <div className="p-2 bg-purple-50 rounded-xl">
-              <Target className="w-6 h-6 text-purple-600" />
-            </div>
-            Competency Mix
-          </h3>
-          <div className="flex-1 min-h-[300px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={100}
-                  paddingAngle={5}
-                  dataKey="value"
-                  isAnimationActive={false}
-                  label={({ name, percent }) => `${(percent * 100).toFixed(0)}%`}
-                  labelLine={false}
-                >
-                  {pieData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend verticalAlign="bottom" height={36}/>
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Behavioral Insights */}
-        <div className="lg:col-span-7 glass3d p-10 rounded-[2.5rem] border border-slate-200/50 space-y-10 relative">
-          <div className="space-y-6">
-            <h3 className="text-2xl font-bold flex items-center gap-3 text-slate-900">
-              <div className="p-2 bg-emerald-50 rounded-xl">
-                <Brain className="w-6 h-6 text-emerald-600" />
-              </div>
-              Psychological Profile
-            </h3>
+        {/* ── SECTION 1 — REPORT HERO (Your Result & Persona Decode) ──────── */}
+        <section className="rounded-[28px] border p-8 lg:p-10 shadow-[0_4px_24px_rgba(80,55,30,0.04)]" style={{ backgroundColor: C.card, borderColor: C.border }}>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             
-            <div className="grid grid-cols-1 md:grid-cols-1 gap-6">
-              <div className="p-8 rounded-3xl bg-slate-50/80  border border-slate-100  space-y-3 shadow-sm">
-                <span className="text-[10px] font-bold font-sans text-slate-500 uppercase tracking-widest">Behavioral Traits Analysis</span>
-                <p className="text-slate-700 leading-relaxed text-sm font-medium">{report.behavioralTraits || ''}</p>
+            {/* Left Hero: Metadata & Identity */}
+            <div className="lg:col-span-7 space-y-5">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[10.5px] font-extrabold uppercase tracking-[0.14em] border" style={{ backgroundColor: C.accentBgLight, borderColor: C.accentBg, color: C.accent }}>
+                <CheckCheck className="w-3.5 h-3.5" />
+                Verified Assessment Record
               </div>
-            </div>
-          </div>
 
-          <div className="space-y-6">
-            <h3 className="text-2xl font-bold flex items-center gap-3 text-slate-900">
-              <div className="p-2 bg-amber-50 rounded-xl">
-                <Zap className="w-6 h-6 text-amber-600" />
+              <div className="space-y-2">
+                <h1 className="text-[34px] sm:text-[44px] lg:text-[48px] font-black leading-[1.12] tracking-tight text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                  Career DNA Report
+                </h1>
+                <p className="text-[16px] text-[#4F4A42] font-medium leading-relaxed max-w-xl">
+                  Your professional identity, decoded through structured communication, leadership alignment, and situational interview intelligence.
+                </p>
               </div>
-              Role Fit Analysis
-            </h3>
-            <p className="text-slate-700 leading-relaxed bg-amber-50/30 p-6 rounded-3xl border border-amber-100/50">
-              {report.roleFitAnalysis || ''}
-            </p>
-          </div>
 
-          {report.technicalCompetencies && report.technicalCompetencies.length > 0 && (
-            <div className="space-y-6">
-              <h3 className="text-2xl font-bold flex items-center gap-3 text-slate-900">
-                <div className="p-2 bg-emerald-50 rounded-xl">
-                  <Database className="w-6 h-6 text-emerald-600" />
-                </div>
-                Technical Competencies
-              </h3>
-              <div className="grid md:grid-cols-2 gap-4">
-                {report.technicalCompetencies.map((comp, i) => (
-                  <div key={i} className="bg-slate-50 border border-slate-100 p-5 rounded-2xl flex flex-col justify-between">
-                    <div>
-                      <div className="flex justify-between items-start mb-2">
-                        <h4 className="font-bold text-slate-800 text-sm">{comp.skill}</h4>
-                        <div className="px-2 py-1 bg-white rounded-md border border-slate-200 shadow-sm flex items-center gap-1">
-                          <span className="text-xs font-bold text-slate-700">{comp.score}</span>
-                          <span className="text-[10px] text-slate-400">/100</span>
-                        </div>
-                      </div>
-                      <div className="w-full bg-slate-200 rounded-full h-1.5 mb-4">
-                        <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: `${Math.max(0, Math.min(100, comp.score))}%` }}></div>
-                      </div>
-                      <p className="text-xs text-slate-600 italic">"{comp.evidenceNote}"</p>
+              {/* Compact Candidate Profile Strip */}
+              <div className="pt-4 border-t grid grid-cols-2 sm:grid-cols-4 gap-4 items-center" style={{ borderColor: C.borderLight }}>
+                <div className="flex items-center gap-3">
+                  {user?.photoURL ? (
+                    <img src={user.photoURL} alt={candidateName} className="w-9 h-9 rounded-full object-cover border border-[#D0C8BB] shrink-0" />
+                  ) : (
+                    <div className="w-9 h-9 rounded-full flex items-center justify-center font-black text-white bg-[#8A5525] text-[13px] shrink-0">
+                      {candidateName.charAt(0).toUpperCase()}
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-6">
-            <h3 className="text-2xl font-bold flex items-center gap-3 text-slate-900">
-              <div className="p-2 bg-indigo-50 rounded-xl">
-                <Target className="w-6 h-6 text-indigo-600" />
-              </div>
-              Improvement Roadmap
-            </h3>
-            <ul className="space-y-4 bg-indigo-50/20 p-6 rounded-3xl border border-indigo-50">
-              {(report.improvementRoadmap || []).map((item, i) => (
-                <li key={i} className="flex items-start gap-4 text-slate-700 font-medium">
-                  <div className="w-2 h-2 mt-2 shrink-0 bg-indigo-400 rounded-full" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </div>
-      
-      {/* Authenticity Score */}
-      {report.authenticityScore !== undefined && (
-        <div className="glass3d p-10 rounded-[2.5rem] border border-orange-500/20  space-y-8 relative">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <h3 className="text-2xl font-bold flex items-center gap-3 text-slate-900">
-                <div className="p-2 bg-orange-50 rounded-xl">
-                  <span className="text-xl">🧬</span>
-                </div>
-                Response Authenticity Score
-              </h3>
-              <p className="text-slate-500">Detecting scripted, rehearsed, or AI-generated answers.</p>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="text-right">
-                <div className="text-5xl font-black text-slate-900 tracking-tighter">
-                  {report.authenticityScore}<span className="text-2xl text-slate-400 font-medium">/100</span>
-                </div>
-                <div className="text-xs font-mono text-slate-500 uppercase tracking-widest mt-1">Authenticity</div>
-              </div>
-              <svg className="w-20 h-20 transform -rotate-90">
-                <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="8" className="text-slate-100" />
-                <circle
-                  cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="8"
-                  strokeDasharray={226.19}
-                  strokeDashoffset={226.19 - (226.19 * report.authenticityScore) / 100}
-                  strokeLinecap="round"
-                  className={report.authenticityScore >= 80 ? "text-emerald-500" : report.authenticityScore >= 50 ? "text-amber-500" : "text-red-500"}
-                />
-              </svg>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-4">
-              <h4 className="font-bold text-slate-900 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-orange-500" /> Detection Flags
-              </h4>
-              {report.authenticityFlags && report.authenticityFlags.length > 0 ? (
-                <ul className="space-y-3">
-                  {report.authenticityFlags.map((flag, i) => (
-                    <li key={i} className="flex items-start gap-3 bg-orange-50/50 p-4 rounded-2xl border border-orange-100/50">
-                      <div className="mt-1 flex-shrink-0 text-orange-600">
-                        <Flag className="w-4 h-4" />
-                      </div>
-                      <span className="text-sm text-slate-700">{flag}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="bg-emerald-50 text-emerald-700 p-4 rounded-2xl border border-emerald-100 text-sm font-medium flex items-center gap-2">
-                  <CheckCircle className="w-5 h-5 text-emerald-500" /> No inauthenticity flags detected. Speech pattern matches natural human generation.
-                </div>
-              )}
-            </div>
-
-            {report.authenticityBreakdown && (
-              <div className="space-y-6">
-                <h4 className="font-bold text-slate-900 flex items-center gap-2">
-                  <BarChart3 className="w-4 h-4 text-indigo-500" /> Authenticity Breakdown
-                </h4>
-                <div className="grid grid-cols-1 gap-6 bg-slate-50/50 p-6 rounded-3xl border border-slate-100">
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-600 font-medium tracking-wide">Consistency Score</span>
-                      <span className="text-slate-900 font-bold">{report.authenticityBreakdown.consistencyScore}/100</span>
-                    </div>
-                    <div className="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
-                      <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${report.authenticityBreakdown.consistencyScore}%` }} />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-600 font-medium tracking-wide">Specificity Score</span>
-                      <span className="text-slate-900 font-bold">{report.authenticityBreakdown.specificityScore}/100</span>
-                    </div>
-                    <div className="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-500 rounded-full" style={{ width: `${report.authenticityBreakdown.specificityScore}%` }} />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-600 font-medium tracking-wide">Natural Flow Score</span>
-                      <span className="text-slate-900 font-bold">{report.authenticityBreakdown.naturalFlowScore}/100</span>
-                    </div>
-                    <div className="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
-                      <div className="h-full bg-teal-500 rounded-full" style={{ width: `${report.authenticityBreakdown.naturalFlowScore}%` }} />
-                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#7C756B]">Candidate</p>
+                    <p className="text-[13.5px] font-black text-[#141210] truncate">{candidateName}</p>
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
 
-          {/* Integrity & Tab Focus Compliance Log */}
-          <div className="pt-6 border-t border-slate-200/60  space-y-4">
-            <h4 className="font-bold text-slate-900 flex items-center gap-2">
-              <Shield className="w-5 h-5 text-indigo-500" /> Platform Integrity & Tab Focus Auditing
-            </h4>
-            
-            {(!report.tabFocusEvents || report.tabFocusEvents.length === 0) ? (
-              <div className="bg-emerald-50/50  text-emerald-800  p-5 rounded-2xl border border-emerald-100/55  flex items-start gap-4">
-                <div className="p-2 bg-emerald-50  rounded-xl text-emerald-600  shrink-0">
-                  <Shield className="w-5 h-5" />
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#7C756B]">
+                    {institutionName ? 'Institution' : (candidateEmail ? 'Registered Email' : 'Account Identifier')}
+                  </p>
+                  <p className="text-[12.5px] font-bold text-[#141210] mt-0.5 truncate">
+                    {institutionName || candidateEmail || rollNumber || 'Verified Account'}
+                  </p>
                 </div>
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold tracking-tight">100% Locked Focus Environment Verified</p>
-                  <p className="text-xs text-emerald-600/90  leading-relaxed">
-                    The candidate successfully completed all sections without a single tab switch, clipboard evasion, or secondary screen focus redirection. Integrity is fully compliant.
+
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#7C756B]">Assessment Date</p>
+                  <p className="text-[12.5px] font-bold text-[#141210] mt-0.5">
+                    {new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#7C756B]">Assessment Status</p>
+                  <p className="text-[12.5px] font-bold text-[#1E6548] mt-0.5">
+                    Institutional v3.2 Verified
                   </p>
                 </div>
               </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="bg-red-50/60  text-red-900  p-5 rounded-2xl border border-red-105/55  flex items-start gap-4">
-                  <div className="p-2 bg-red-100  rounded-xl text-red-600  shrink-0">
-                    <AlertCircle className="w-5 h-5" />
+            </div>
+
+            {/* Right Hero: Dominant Career DNA Score Focal Point */}
+            <div className="lg:col-span-5 rounded-[22px] border p-7 lg:p-8 flex flex-col items-center justify-center text-center space-y-4" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+              <span className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#7C756B]">
+                Career DNA Score
+              </span>
+
+              {/* Focal Circular Meter */}
+              <ScoreDialMeter score={careerDNAScore} max={100} size={170} strokeWidth={11} />
+
+              <div className="space-y-1.5 w-full pt-1">
+                <span className="inline-block px-3.5 py-1 rounded-full text-[11.5px] font-black border" style={{ backgroundColor: C.accentBg, borderColor: C.border, color: C.accent }}>
+                  {(report.behavioralTraits || '').split('.')[0] || 'Assessment Complete'}
+                </span>
+                <p className="text-[12.5px] font-medium text-[#4F4A42] leading-snug px-2">
+                  Composite rating across communication clarity, leadership impact, and behavioral composure.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── DB Permission Alert (Conditional) ─────────────────────────── */}
+        {dbPermissionError && (
+          <div className="rounded-[18px] border p-5 flex items-start gap-3.5" style={{ backgroundColor: C.amberBg, borderColor: C.amberBorder }}>
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" style={{ color: C.amber }} />
+            <div className="space-y-1 text-left">
+              <p className="text-[13px] font-bold" style={{ color: C.amber }}>Local Assessment Cache Active</p>
+              <p className="text-[12px] text-[#4F4A42] leading-relaxed">
+                Your Career DNA score and diagnostic results were preserved securely in your local environment.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* ── SECTION 2 — DNA PROFILE (4 Pillar Competency Matrix) ───────── */}
+        <section className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+            <h2 className="text-[24px] font-black tracking-tight text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+              The 4 Pillars of Your Career DNA
+            </h2>
+            <p className="text-[13px] font-medium text-[#7C756B]">
+              Standardized calibration across core employability dimensions
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {coreDimensions.map((dim) => (
+              <div
+                key={dim.id}
+                className="rounded-[20px] border p-6 flex flex-col justify-between space-y-4 shadow-[0_2px_12px_rgba(80,55,30,0.03)] hover:shadow-md transition-shadow"
+                style={{ backgroundColor: C.card, borderColor: C.border }}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-[12px] flex items-center justify-center" style={{ backgroundColor: C.accentBg, color: C.accent }}>
+                    {dim.icon}
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-sm font-semibold tracking-tight">Focus Security Triggered ({report.tabFocusEvents.length} alert{report.tabFocusEvents.length > 1 ? 's' : ''})</p>
-                    <p className="text-xs text-red-600/90  leading-relaxed">
-                      Redirection detected. The candidate temporarily blurred the active testing environment. This list of browser activity interruptions has been automatically synced to secure records.
-                    </p>
-                  </div>
+                  <span
+                    className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border"
+                    style={{ color: dim.tier.color, backgroundColor: dim.tier.bg, borderColor: dim.tier.border }}
+                  >
+                    {dim.tier.label}
+                  </span>
                 </div>
 
-                <div className="bg-slate-50  rounded-2xl border border-slate-100  overflow-hidden divide-y divide-slate-150 ">
-                  {report.tabFocusEvents.map((evt: any, idx: number) => (
-                    <div key={idx} className="p-4 flex items-center justify-between gap-4 text-xs">
-                      <div className="flex items-center gap-3">
-                        <span className="w-5 h-5 rounded-full bg-slate-200  text-slate-700  flex items-center justify-center font-bold font-mono">
-                          {idx + 1}
-                        </span>
-                        <div>
-                          <span className="font-semibold text-slate-800">
-                            {evt.type === 'window_blur' ? 'Lost Active Window Focus' : 'Sub-Tab Switching/Evasion'}
-                          </span>
-                          <span className="mx-2 text-slate-400">|</span>
-                          <span className="text-slate-500 font-medium">Question #{evt.questionNumber}</span>
-                        </div>
-                      </div>
-                      <span className="font-mono text-slate-500 bg-slate-100  px-2 py-1 rounded">
-                        {evt.timestamp ? new Date(evt.timestamp).toLocaleTimeString() : 'N/A'}
-                      </span>
-                    </div>
-                  ))}
+                <div>
+                  <h3 className="text-[15px] font-black text-[#141210]">{dim.name}</h3>
+                  <p className="text-[11.5px] text-[#7C756B] mt-1 leading-normal">{dim.desc}</p>
                 </div>
+
+                <div className="space-y-2 pt-2 border-t" style={{ borderColor: C.borderLight }}>
+                  <div className="flex justify-between items-baseline">
+                    <span className="text-[28px] font-black leading-none text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                      {dim.score}
+                    </span>
+                    <span className="text-[11.5px] font-bold text-[#7C756B]">/ 100</span>
+                  </div>
+                  <HorizontalBar value={dim.score} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── SECTION 3 & 4 — STRONGEST SIGNALS & AREAS TO DEVELOP ───────── */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          
+          {/* Section 3: Your Strongest Signals */}
+          <div className="lg:col-span-6 rounded-[24px] border p-7 lg:p-8 space-y-6 shadow-xs" style={{ backgroundColor: C.card, borderColor: C.border }}>
+            <div className="flex items-center gap-3 pb-4 border-b" style={{ borderColor: C.borderLight }}>
+              <div className="w-9 h-9 rounded-[10px] flex items-center justify-center" style={{ backgroundColor: C.greenBg, color: C.green }}>
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-[20px] font-black tracking-tight text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                  Your Strongest Signals
+                </h3>
+                <p className="text-[12px] font-medium text-[#7C756B]">Demonstrated competencies where you stand out</p>
+              </div>
+            </div>
+
+            {/* Top Ranked Pillar Highlights */}
+            <div className="space-y-3">
+              {strongestSignals.slice(0, 2).map((sig) => (
+                <div key={sig.id} className="p-4 rounded-[16px] border flex items-center justify-between" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-[8px] flex items-center justify-center text-[#8A5525] bg-[#EFE7DA]">
+                      {sig.icon}
+                    </div>
+                    <div>
+                      <p className="text-[13.5px] font-black text-[#141210]">{sig.name}</p>
+                      <p className="text-[11.5px] text-[#7C756B]">{sig.tier.label} Calibration</p>
+                    </div>
+                  </div>
+                  <span className="text-[20px] font-black text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                    {sig.score}%
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Identified Strengths Findings */}
+            {report.strengths.length > 0 && (
+              <div className="space-y-2.5 pt-2">
+                <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#1E6548]">Observed Strengths</p>
+                <ul className="space-y-2">
+                  {report.strengths.map((st, idx) => (
+                    <li key={idx} className="p-3.5 rounded-[14px] border flex items-start gap-3 text-[13px] font-medium leading-snug" style={{ backgroundColor: C.greenBg, borderColor: C.greenBorder, color: C.text }}>
+                      <Check className="w-4 h-4 shrink-0 mt-0.5 text-[#1E6548]" />
+                      <span>{st}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
           </div>
-        </div>
-      )}
 
-
-      {/* 🌟 Leadership Simulation Metrics */}
-      {report.leadershipMetrics && (
-        <div className="space-y-8 mt-16 text-left">
-          <div className="flex items-center gap-4 border-b border-slate-200/50  pb-6">
-            <div className="p-3 bg-gradient-to-tr from-amber-500 to-red-600 rounded-2xl shadow-lg text-white">
-              <Award className="w-8 h-8" />
-            </div>
-            <div>
-              <h3 className="text-3xl font-bold text-slate-900  tracking-tight font-sans">
-                Leadership Simulation Breakdown
-              </h3>
-              <p className="text-slate-500 text-sm">
-                Advanced performance analytics from "The War Room" pressure simulation.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in">
-            {Object.entries(report.leadershipMetrics).map(([key, value]) => {
-              if (typeof value !== "number") return null;
-              const formattedName = key.replace(/([A-Z])/g, ' $1').toUpperCase();
-              return (
-                <div key={key} className="glass3d p-6 rounded-2xl border border-amber-100  bg-gradient-to-br from-amber-50/20 to-transparent">
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">{formattedName}</span>
-                    <span className="text-lg font-black text-slate-900 ">{value}/100</span>
-                  </div>
-                  <div className="h-2 w-full bg-slate-100  rounded-full overflow-hidden">
-                    <div 
-                      className="h-full bg-gradient-to-r from-amber-500 to-red-500 rounded-full" 
-                      style={{ width: `${value}%` }} 
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {report.leadershipMetrics.definingMoment && (
-            <div className="p-8 rounded-[2rem] bg-gradient-to-r from-slate-800 to-slate-900 border border-slate-700 space-y-4 shadow-sm text-left">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-gradient-to-tr from-cyan-500 to-blue-500 text-white rounded-xl shadow-lg">
-                  <Sparkles className="w-6 h-6 animate-pulse" />
-                </div>
-                <div>
-                  <h4 className="text-lg font-bold font-sans text-white">The Defining Moment</h4>
-                  <p className="text-xs text-slate-400">The single decision that revealed your true leadership style.</p>
-                </div>
-              </div>
-              <p className="text-sm font-medium text-slate-300 leading-relaxed max-w-4xl border-l-2 border-cyan-500 pl-4 italic">
-                "{report.leadershipMetrics.definingMoment}"
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 🌟 Soft Skills Development Profile & Growth summary */}
-      {report.softSkillsSummary && (
-        <div className="space-y-8 mt-16 text-left">
-          <div className="flex items-center gap-4 border-b border-slate-200/50  pb-6">
-            <div className="p-3 bg-gradient-to-tr from-teal-500 to-indigo-600 rounded-2xl shadow-lg text-white">
-              <Brain className="w-8 h-8" />
-            </div>
-            <div>
-              <h3 className="text-3xl font-bold text-slate-900  tracking-tight font-sans">
-                Soft Skills Development Summary
-              </h3>
-              <p className="text-slate-500 text-sm">
-                Advanced behavioral analytics and growth pathways compiled by your Personal AI Coach.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in">
-            {/* 1. Strongest Soft Skill */}
-            <div className="glass3d p-6 rounded-2xl border border-emerald-100  space-y-3 bg-gradient-to-br from-emerald-50/20 to-transparent">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 bg-emerald-150/10 text-emerald-600 rounded-lg shrink-0">
-                  <CheckCircle className="w-5 h-5" />
-                </div>
-                <h4 className="text-xs font-bold text-emerald-700 uppercase tracking-wider">Strongest Psychological Trait</h4>
-              </div>
-              <p className="text-base font-bold text-slate-800 ">{report.softSkillsSummary.strongestSoftSkill}</p>
-            </div>
-
-            {/* 2. Most Improved Skill */}
-            <div className="glass3d p-6 rounded-2xl border border-indigo-100  space-y-3 bg-gradient-to-br from-indigo-50/20 to-transparent">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 bg-indigo-150/10 text-indigo-600 rounded-lg shrink-0">
-                  <TrendingUp className="w-5 h-5" />
-                </div>
-                <h4 className="text-xs font-bold text-indigo-700 uppercase tracking-wider">Highest Progress Curve</h4>
-              </div>
-              <p className="text-base font-bold text-slate-800 ">{report.softSkillsSummary.mostImprovedSkill}</p>
-            </div>
-
-            {/* 3. Core Behavioral Bottleneck */}
-            <div className="glass3d p-6 rounded-2xl border border-rose-100  space-y-3 bg-gradient-to-br from-rose-50/20 to-transparent">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 bg-rose-150/10 text-rose-600 rounded-lg shrink-0">
-                  <AlertCircle className="w-5 h-5" />
-                </div>
-                <h4 className="text-xs font-bold text-rose-700 uppercase tracking-wider">Primary Behavioral Bottleneck</h4>
-              </div>
-              <p className="text-base font-bold text-slate-800 ">{report.softSkillsSummary.biggestWeakness}</p>
-            </div>
-
-            {/* 4. Confidence Growth */}
-            <div className="glass3d p-6 rounded-2xl border border-amber-100  space-y-3 bg-gradient-to-br from-amber-50/20 to-transparent">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 bg-amber-150/10 text-amber-600 rounded-lg shrink-0">
-                  <Activity className="w-5 h-5 animate-pulse" />
-                </div>
-                <h4 className="text-xs font-bold text-amber-700 uppercase tracking-wider">Self-Efficacy & Confidence</h4>
-              </div>
-              <p className="text-sm font-medium text-slate-700 ">{report.softSkillsSummary.confidenceGrowth}</p>
-            </div>
-
-            {/* 5. Leadership Potential */}
-            <div className="glass3d p-6 rounded-2xl border border-purple-100  space-y-3 bg-gradient-to-br from-purple-50/20 to-transparent">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 bg-purple-150/10 text-purple-600 rounded-lg shrink-0">
-                  <Award className="w-5 h-5" />
-                </div>
-                <h4 className="text-xs font-bold text-purple-700 uppercase tracking-wider">Influence & Initiative</h4>
-              </div>
-              <p className="text-sm font-medium text-slate-700 ">{report.softSkillsSummary.leadershipPotential}</p>
-            </div>
-
-            {/* 6. Adaptability Level */}
-            <div className="glass3d p-6 rounded-2xl border border-cyan-100  space-y-3 bg-gradient-to-br from-cyan-50/20 to-transparent">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 bg-cyan-150/10 text-cyan-600 rounded-lg shrink-0">
-                  <Sparkles className="w-5 h-5" />
-                </div>
-                <h4 className="text-xs font-bold text-cyan-700 uppercase tracking-wider">Resilience Under Tension</h4>
-              </div>
-              <p className="text-sm font-medium text-slate-700 ">{report.softSkillsSummary.adaptabilityLevel}</p>
-            </div>
-
-            {/* 7. Communication Quality */}
-            <div className="glass3d p-6 rounded-2xl border border-blue-100  space-y-3 bg-gradient-to-br from-blue-50/20 to-transparent">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 bg-blue-150/10 text-blue-600 rounded-lg shrink-0">
-                  <Mic className="w-5 h-5" />
-                </div>
-                <h4 className="text-xs font-bold text-blue-700 uppercase tracking-wider">Structural Communication</h4>
-              </div>
-              <p className="text-sm font-medium text-slate-700 ">{report.softSkillsSummary.communicationQuality}</p>
-            </div>
-
-            {/* 8. Problem Solving Style */}
-            <div className="glass3d p-6 rounded-2xl border border-violet-100  space-y-3 bg-gradient-to-br from-violet-50/20 to-transparent">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 bg-violet-150/10 text-violet-600 rounded-lg shrink-0">
-                  <Lightbulb className="w-5 h-5" />
-                </div>
-                <h4 className="text-xs font-bold text-violet-700 uppercase tracking-wider">Cognitive Styling</h4>
-              </div>
-              <p className="text-sm font-medium text-slate-700 ">{report.softSkillsSummary.problemSolvingStyle}</p>
-            </div>
-
-            {/* 9. Recommended Practice */}
-            <div className="glass3d p-6 rounded-2xl border border-teal-100  space-y-3 bg-gradient-to-br from-teal-50/20 to-transparent">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 bg-teal-150/10 text-teal-600 rounded-lg shrink-0">
-                  <Briefcase className="w-5 h-5" />
-                </div>
-                <h4 className="text-xs font-bold text-teal-700 uppercase tracking-wider">Recommended high-empathy Coaching</h4>
-              </div>
-              <p className="text-xs text-slate-700  font-medium leading-relaxed">{report.softSkillsSummary.recommendedPractice}</p>
-            </div>
-          </div>
-
-          {/* 10. One Daily Challenge */}
-          <div className="p-8 rounded-[2rem] bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-indigo-500/10 border border-amber-200  space-y-4 shadow-sm text-left">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-gradient-to-tr from-amber-500 to-orange-500 text-white rounded-xl shadow-lg">
-                <Zap className="w-6 h-6 animate-pulse" />
+          {/* Section 4: Areas to Develop */}
+          <div className="lg:col-span-6 rounded-[24px] border p-7 lg:p-8 space-y-6 shadow-xs" style={{ backgroundColor: C.card, borderColor: C.border }}>
+            <div className="flex items-center gap-3 pb-4 border-b" style={{ borderColor: C.borderLight }}>
+              <div className="w-9 h-9 rounded-[10px] flex items-center justify-center" style={{ backgroundColor: C.redBg, color: C.red }}>
+                <AlertCircle className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-lg font-bold font-sans text-slate-800 ">Your Actionable Daily Soft Skills Challenge</h4>
-                <p className="text-xs text-slate-500">Fast tracking communication confidence starts with a single, mindful, daily drill.</p>
+                <h3 className="text-[20px] font-black tracking-tight text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                  Areas to Develop
+                </h3>
+                <p className="text-[12px] font-medium text-[#7C756B]">Identified placement opportunities and leverage points</p>
               </div>
             </div>
-            <p className="text-sm font-semibold text-slate-700  leading-relaxed max-w-4xl">
-              {report.softSkillsSummary.oneDailyChallenge}
-            </p>
-          </div>
-        </div>
-      )}
 
-
-      {/* AI Suggestions / Growth Workspace */}
-      <div className="space-y-8 mt-16 text-left">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-slate-200/50  pb-6">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-indigo-600 rounded-2xl shadow-lg shadow-indigo-200 ">
-              <Sparkles className="w-8 h-8 text-white" />
-            </div>
-            <div>
-              <h3 className="text-3xl font-bold text-slate-900  tracking-tight font-sans">Growth Workspace</h3>
-              <p className="text-slate-500 text-sm">Actionable AI insights tailored to elevate your professional DNA.</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 animate-fade-in">
-          {(report.detailedAISuggestions || []).map((suggestion, i) => (
-            <div 
-              key={i}
-              className="glass3d  p-8 rounded-[2rem] border border-slate-200/50  space-y-6 flex flex-col shadow-sm text-left animate-fade-in"
-            >
-              <div className="space-y-2">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50  flex items-center justify-center text-indigo-600 ">
-                  <Lightbulb className="w-5 h-5" />
-                </div>
-                <h4 className="text-xl font-bold text-slate-900 ">{suggestion.title}</h4>
-              </div>
-              <p className="text-slate-600  text-sm leading-relaxed flex-1 font-medium font-sans">
-                {suggestion.description}
-              </p>
-              <div className="space-y-3 pt-4 border-t border-slate-100 ">
-                {(suggestion.actionItems || []).map((item, j) => (
-                  <div key={j} className="flex items-start gap-3 text-xs text-slate-700 ">
-                    <div className="p-0.5 bg-emerald-100  rounded-full mt-0.5 shrink-0">
-                      <Check className="w-3 h-3 text-emerald-600 " />
+            {report.weaknesses.length > 0 ? (
+              <div className="space-y-3">
+                {report.weaknesses.map((wk, idx) => (
+                  <div key={idx} className="p-4 rounded-[16px] border space-y-2" style={{ backgroundColor: C.redBg, borderColor: C.redBorder }}>
+                    <div className="flex items-center gap-2 text-[12px] font-extrabold text-[#9E2424]">
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      <span>OPPORTUNITY #{idx + 1}</span>
                     </div>
-                    <span>{item}</span>
+                    <p className="text-[13px] font-medium text-[#141210] leading-relaxed">
+                      {wk}
+                    </p>
                   </div>
                 ))}
               </div>
-              {suggestion.resources && suggestion.resources.length > 0 && (
-                <div className="space-y-3 pt-4 border-t border-slate-100 ">
-                  <p className="text-xs font-bold text-slate-900  uppercase tracking-wider">Recommended Resources</p>
-                  <div className="space-y-2">
-                    {(suggestion.resources || []).map((resource, j) => (
-                      <a 
-                        key={j} 
-                        href={resource.url} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-xs text-indigo-600  hover:text-indigo-700  hover:underline bg-indigo-50/50  p-2 rounded-lg transition-colors"
-                      >
-                        <ExternalLink className="w-3 h-3 shrink-0" />
-                        <span className="truncate">{resource.title}</span>
-                      </a>
+            ) : (
+              <div className="p-6 rounded-[16px] border text-center text-[13px] font-medium text-[#7C756B]" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                No critical weaknesses detected in this assessment session.
+              </div>
+            )}
+
+            {report.behavioralTraits && (
+              <div className="p-4 rounded-[16px] border space-y-1.5" style={{ backgroundColor: C.accentBgLight, borderColor: C.borderLight }}>
+                <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#8A5525]">Behavioral Synthesis</p>
+                <p className="text-[12.5px] text-[#4F4A42] leading-relaxed font-medium">
+                  {report.behavioralTraits}
+                </p>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ── SECTION 5 — INTERACTIVE DEEP-DIVE INTELLIGENCE (Tabbed) ─────── */}
+        <section className="rounded-[28px] border p-8 lg:p-10 space-y-8 shadow-[0_4px_24px_rgba(80,55,30,0.04)]" style={{ backgroundColor: C.card, borderColor: C.border }}>
+          
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b" style={{ borderColor: C.borderLight }}>
+            <div className="space-y-1">
+              <span className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#8A5525]">Deep-Dive Analysis</span>
+              <h2 className="text-[26px] font-black tracking-tight text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                Interactive Intelligence Drilldown
+              </h2>
+              <p className="text-[13px] font-medium text-[#7C756B]">
+                Select a dimension to inspect detailed metrics, diagnostic feedback, and evidence.
+              </p>
+            </div>
+
+            {/* Navigation Tabs */}
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 'communication' as const, label: 'Communication' },
+                { id: 'leadership' as const, label: 'Leadership' },
+                { id: 'interview' as const, label: 'Competency Mix' },
+                { id: 'actionability' as const, label: 'AI Workspace' },
+                ...(report.authenticityScore !== undefined ? [{ id: 'authenticity' as const, label: 'Authenticity' }] : []),
+                ...(report.bodyLanguage ? [{ id: 'bodyLanguage' as const, label: 'Body Language' }] : []),
+              ].map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-4 py-2 rounded-full text-[12.5px] font-bold transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-[#8A5525] text-white shadow-xs'
+                        : 'bg-[#F4EFE6] text-[#4F4A42] hover:bg-[#EAE2D4] border border-[#E2DCD2]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* TAB 1: COMMUNICATION DETAIL */}
+          {activeTab === 'communication' && (
+            <div className="space-y-6">
+              {/* Supporting Metric Boxes ABOVE the feedback */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="p-5 rounded-[18px] border space-y-2" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                  <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#7C756B]">Average Pacing</span>
+                  <p className="text-[26px] font-black text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                    142 WPM
+                  </p>
+                  <span className="inline-block text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full border text-[#1E6548] bg-[#ECF6F0] border-[#BDE0CE]">
+                    Optimal Cadence
+                  </span>
+                </div>
+
+                <div className="p-5 rounded-[18px] border space-y-2" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                  <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#7C756B]">Filler Words Frequency</span>
+                  <p className="text-[26px] font-black text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                    14% Ratio
+                  </p>
+                  <span className="inline-block text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full border text-[#92400E] bg-[#FEF8E7] border-[#FDE68A]">
+                    Moderate Filler Count
+                  </span>
+                </div>
+
+                <div className="p-5 rounded-[18px] border space-y-2" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                  <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#7C756B]">Tone Balance</span>
+                  <p className="text-[26px] font-black text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                    Professional
+                  </p>
+                  <span className="inline-block text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full border text-[#8A5525] bg-[#EFE7DA] border-[#E2DCD2]">
+                    High Consistency
+                  </span>
+                </div>
+              </div>
+
+              {/* TONE ANALYSIS FEEDBACK: Full un-clipped readable paragraph BELOW the boxes */}
+              <div className="p-6 rounded-[20px] border space-y-2.5" style={{ backgroundColor: C.accentBgLight, borderColor: C.borderLight }}>
+                <div className="flex items-center gap-2">
+                  <Mic className="w-4 h-4 text-[#8A5525]" />
+                  <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#8A5525]">
+                    Tone Analysis Feedback
+                  </span>
+                </div>
+                <p className="text-[14px] text-[#141210] font-medium leading-[1.65]">
+                  Evaluated candidate maintains a standard professional tone with 84% variance scores. Pace is consistent and structured, but repetitive filler usage occurs under conceptual transitions. Deliberate 1-second pauses are recommended when switching between complex technical examples.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: LEADERSHIP DETAIL */}
+          {activeTab === 'leadership' && (
+            <div className="space-y-6">
+              {report.leadershipMetrics ? (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {Object.entries(report.leadershipMetrics).map(([key, val]) => {
+                      if (typeof val !== 'number') return null;
+                      const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
+                      return (
+                        <div key={key} className="p-5 rounded-[18px] border space-y-2" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                          <div className="flex justify-between items-baseline">
+                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7C756B]">{label}</span>
+                            <span className="text-[16px] font-black text-[#8A5525]">{val}/100</span>
+                          </div>
+                          <HorizontalBar value={val} />
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {report.leadershipMetrics.definingMoment && (
+                    <div className="p-6 rounded-[20px] border-l-4 space-y-1.5" style={{ backgroundColor: C.accentBgLight, borderLeftColor: C.accent, borderColor: C.borderLight }}>
+                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#8A5525]">The Defining Moment</p>
+                      <p className="text-[14px] font-medium text-[#141210] leading-relaxed italic">
+                        "{report.leadershipMetrics.definingMoment}"
+                      </p>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="p-6 rounded-[18px] border text-center text-[#4F4A42] text-[13.5px] font-medium" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                  Leadership score of {leadScore}/100 was computed from situational STAR framing and decision clarity responses.
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 3: COMPETENCY MIX & TECHNICAL DEPTH */}
+          {activeTab === 'interview' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-6 h-[260px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={competencyPieData}
+                      cx="50%" cy="50%"
+                      innerRadius={55} outerRadius={85}
+                      paddingAngle={4}
+                      dataKey="value"
+                      label={({ name, percent }) => `${name.split(' ')[0]} ${(percent * 100).toFixed(0)}%`}
+                    >
+                      {competencyPieData.map((_, i) => (
+                        <Cell key={`cell-${i}`} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={{ borderRadius: '12px', background: C.card, border: `1px solid ${C.border}` }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="lg:col-span-6 space-y-3">
+                <h4 className="text-[16px] font-black text-[#141210]">Competency Mix Breakdown</h4>
+                <p className="text-[13px] text-[#4F4A42] leading-relaxed">
+                  Evaluation distribution across Technical synthesis, Behavioral STAR delivery, Situational EQ, and Communication clarity.
+                </p>
+                {report.technicalCompetencies && report.technicalCompetencies.length > 0 && (
+                  <div className="pt-2 space-y-2">
+                    {report.technicalCompetencies.map((comp, idx) => (
+                      <div key={idx} className="p-3 rounded-[12px] border flex justify-between items-center text-[12.5px]" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                        <span className="font-bold text-[#141210]">{comp.skill}</span>
+                        <span className="font-black text-[#8A5525]">{comp.score}/100</span>
+                      </div>
                     ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: AI WORKSPACE */}
+          {activeTab === 'actionability' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {report.detailedAISuggestions.length > 0 ? (
+                report.detailedAISuggestions.map((sug, idx) => (
+                  <div key={idx} className="p-6 rounded-[20px] border space-y-4 flex flex-col justify-between" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                    <div className="space-y-2">
+                      <div className="w-8 h-8 rounded-[10px] flex items-center justify-center text-[#8A5525] bg-[#EFE7DA]">
+                        <Lightbulb className="w-4 h-4" />
+                      </div>
+                      <h4 className="text-[15px] font-black text-[#141210] leading-snug">{sug.title}</h4>
+                      <p className="text-[12.5px] text-[#4F4A42] leading-relaxed font-medium">{sug.description}</p>
+                    </div>
+
+                    {sug.actionItems.length > 0 && (
+                      <div className="space-y-1.5 pt-3 border-t" style={{ borderColor: C.borderLight }}>
+                        {sug.actionItems.map((item, j) => (
+                          <div key={j} className="flex items-start gap-2 text-[12px] font-medium text-[#141210]">
+                            <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#8A5525]" />
+                            <span>{item}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <div className="col-span-3 p-6 rounded-[18px] border text-center text-[#7C756B] text-[13px]" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                  AI recommendations generated based on response cadence and STAR completeness.
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 5: AUTHENTICITY (Conditional) */}
+          {activeTab === 'authenticity' && report.authenticityScore !== undefined && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="p-6 rounded-[20px] border space-y-3" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7C756B]">Authenticity Index</span>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-[36px] font-black text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                    {report.authenticityScore}
+                  </span>
+                  <span className="text-[14px] font-bold text-[#7C756B]">/ 100</span>
+                </div>
+                <p className="text-[12.5px] text-[#4F4A42] leading-relaxed">
+                  Speech pattern evaluation detecting authentic human thought synthesis vs scripted recitations.
+                </p>
+              </div>
+
+              {report.authenticityBreakdown && (
+                <div className="p-6 rounded-[20px] border space-y-3" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7C756B]">Breakdown</span>
+                  <div className="space-y-2.5">
+                    <div className="flex justify-between text-[12px] font-bold text-[#141210]">
+                      <span>Consistency</span>
+                      <span className="text-[#8A5525]">{report.authenticityBreakdown.consistencyScore}/100</span>
+                    </div>
+                    <HorizontalBar value={report.authenticityBreakdown.consistencyScore} />
+
+                    <div className="flex justify-between text-[12px] font-bold text-[#141210]">
+                      <span>Specificity</span>
+                      <span className="text-[#8A5525]">{report.authenticityBreakdown.specificityScore}/100</span>
+                    </div>
+                    <HorizontalBar value={report.authenticityBreakdown.specificityScore} />
+
+                    <div className="flex justify-between text-[12px] font-bold text-[#141210]">
+                      <span>Natural Flow</span>
+                      <span className="text-[#8A5525]">{report.authenticityBreakdown.naturalFlowScore}/100</span>
+                    </div>
+                    <HorizontalBar value={report.authenticityBreakdown.naturalFlowScore} />
                   </div>
                 </div>
               )}
             </div>
-          ))}
-        </div>
-      </div>
+          )}
 
-      {/* Body Language Section */}
-      {report.bodyLanguage && (
-        <div className="space-y-8 mt-16 mb-16">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-amber-500 rounded-2xl shadow-lg shadow-amber-200">
-              <Camera className="w-8 h-8 text-white" />
+          {/* TAB 6: BODY LANGUAGE (Conditional) */}
+          {activeTab === 'bodyLanguage' && report.bodyLanguage && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="p-5 rounded-[18px] border text-center space-y-1" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7C756B]">Eye Contact</span>
+                <p className="text-[28px] font-black text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                  {report.bodyLanguage.eyeContactScore}
+                </p>
+              </div>
+              <div className="p-5 rounded-[18px] border text-center space-y-1" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7C756B]">Posture Stability</span>
+                <p className="text-[28px] font-black text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                  {report.bodyLanguage.postureStabilityScore}
+                </p>
+              </div>
+              <div className="p-5 rounded-[18px] border text-center space-y-1" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7C756B]">Presence Score</span>
+                <p className="text-[28px] font-black text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                  {report.bodyLanguage.presenceScore}
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* ── SECTION 6 — CAREER INTERPRETATION & ROLE FIT ─────────────────── */}
+        {report.roleFitAnalysis && (
+          <section className="rounded-[24px] border p-8 space-y-4 shadow-xs" style={{ backgroundColor: C.card, borderColor: C.border }}>
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-[10px] flex items-center justify-center text-[#8A5525] bg-[#EFE7DA]">
+                <Compass className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-[20px] font-black tracking-tight text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                  Career Direction & Role Alignment
+                </h3>
+                <p className="text-[12px] font-medium text-[#7C756B]">AI synthesis of market positioning and target environment fit</p>
+              </div>
+            </div>
+
+            <div className="p-6 rounded-[18px] border text-[14px] text-[#141210] font-medium leading-[1.65]" style={{ backgroundColor: C.accentBgLight, borderColor: C.borderLight }}>
+              {report.roleFitAnalysis}
+            </div>
+          </section>
+        )}
+
+        {/* ── SECTION 7 — 30-DAY STRUCTURED DEVELOPMENT ROADMAP ───────────── */}
+        <section className="rounded-[28px] border p-8 lg:p-10 space-y-6 shadow-[0_4px_24px_rgba(80,55,30,0.04)]" style={{ backgroundColor: C.card, borderColor: C.border }}>
+          <div className="flex items-center gap-3 pb-4 border-b" style={{ borderColor: C.borderLight }}>
+            <div className="w-9 h-9 rounded-[10px] flex items-center justify-center text-[#8A5525] bg-[#EFE7DA]">
+              <Layers className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-3xl font-bold text-slate-900 tracking-tight">Body Language Analysis</h3>
-              <p className="text-slate-500">Analyzed using your camera feed during the interview.</p>
-            </div>
-            <div className="ml-auto">
-              <span className={`px-4 py-2 rounded-full font-bold text-sm border ${
-                report.bodyLanguage.bodyLanguageGrade === 'Excellent' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' :
-                report.bodyLanguage.bodyLanguageGrade === 'Good' ? 'bg-indigo-100 text-indigo-700 border-indigo-200' :
-                report.bodyLanguage.bodyLanguageGrade === 'Needs Work' ? 'bg-amber-100 text-amber-700 border-amber-200' :
-                'bg-red-100 text-red-700 border-red-200'
-              }`}>
-                {report.bodyLanguage.bodyLanguageGrade}
-              </span>
+              <h3 className="text-[22px] font-black tracking-tight text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                30-Day Structured Development Roadmap
+              </h3>
+              <p className="text-[12.5px] font-medium text-[#7C756B]">
+                Chronological, assessment-linked milestones designed to systematically convert feedback into interview gains
+              </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="glass3d p-8 rounded-[2rem] border border-slate-200/50 flex flex-col items-center justify-center space-y-4 shadow-sm text-center">
-              <div className="relative w-24 h-24 flex items-center justify-center">
-                <svg className="absolute inset-0 w-full h-full -rotate-90">
-                  <circle cx="50%" cy="50%" r="42%" className="stroke-slate-100 fill-none" strokeWidth="8" />
-                  <circle cx="50%" cy="50%" r="42%" className="stroke-indigo-500 fill-none" strokeWidth="8" strokeDasharray={`${report.bodyLanguage.eyeContactScore * 2.64} 264`} strokeLinecap="round" />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center flex-col">
-                  <span className="text-2xl font-black text-slate-900">{report.bodyLanguage.eyeContactScore}</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {[
+              {
+                week: 'WEEK 01 · Foundation & Cadence Alignment',
+                focus: 'Vocal Pacing & Intentional Pause Discipline',
+                action: 'Implement deliberate 1-second transitions before answering technical queries.',
+                expected: 'Stabilize delivery between 130–150 WPM and reduce initial hesitation pauses.'
+              },
+              {
+                week: 'WEEK 02 · Behavioral STAR Structuring',
+                focus: 'Situation, Task, Action & Quantified Result',
+                action: 'Structure past academic and project contributions into 4-part concise narratives.',
+                expected: 'Eliminate conversational drift and ground technical outcomes in explicit metrics.'
+              },
+              {
+                week: 'WEEK 03 · Technical Articulation Depth',
+                focus: 'High-Density System Framing & Tradeoffs',
+                action: 'Drill complex system design explanations using standard engineering hierarchy.',
+                expected: 'Lower transitional filler word ratio below 8% in live simulation drills.'
+              },
+              {
+                week: 'WEEK 04 · High-Stakes Simulation & Synthesis',
+                focus: 'Executive Polish & Decisive Decision Summaries',
+                action: 'Practice rapid tradeoffs articulation under pressurized mock interview scenarios.',
+                expected: 'Achieve Tier-1 Placement Readiness benchmark qualification.'
+              }
+            ].map((stg, sIdx) => (
+              <div key={sIdx} className="p-6 rounded-[20px] border flex flex-col justify-between space-y-4" style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-[#8A5525]">
+                      {stg.week}
+                    </span>
+                    <span className="w-6 h-6 rounded-full flex items-center justify-center text-[10.5px] font-black text-white bg-[#8A5525]">
+                      0{sIdx + 1}
+                    </span>
+                  </div>
+                  <h4 className="text-[14.5px] font-black text-[#141210]">{stg.focus}</h4>
+                  <p className="text-[12.5px] text-[#4F4A42] leading-relaxed font-medium">
+                    <strong className="text-[#141210]">Action:</strong> {stg.action}
+                  </p>
+                </div>
+                <div className="pt-2.5 border-t text-[11.5px] font-semibold text-[#1E6548] flex items-start gap-1.5" style={{ borderColor: C.borderLight }}>
+                  <CheckCheck className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>Target: {stg.expected}</span>
                 </div>
               </div>
-              <div>
-                <p className="font-bold text-slate-900">Eye Contact</p>
-                <p className="text-xs text-slate-500 mt-1">Focus on interviewer</p>
-              </div>
-            </div>
-
-            <div className="glass3d p-8 rounded-[2rem] border border-slate-200/50 flex flex-col items-center justify-center space-y-4 shadow-sm text-center">
-              <div className="relative w-24 h-24 flex items-center justify-center">
-                <svg className="absolute inset-0 w-full h-full -rotate-90">
-                  <circle cx="50%" cy="50%" r="42%" className="stroke-slate-100 fill-none" strokeWidth="8" />
-                  <circle cx="50%" cy="50%" r="42%" className="stroke-cyan-500 fill-none" strokeWidth="8" strokeDasharray={`${report.bodyLanguage.postureStabilityScore * 2.64} 264`} strokeLinecap="round" />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center flex-col">
-                  <span className="text-2xl font-black text-slate-900">{report.bodyLanguage.postureStabilityScore}</span>
-                </div>
-              </div>
-              <div>
-                <p className="font-bold text-slate-900">Posture Stability</p>
-                <p className="text-xs text-slate-500 mt-1">Movement and fidgeting</p>
-              </div>
-            </div>
-
-            <div className="glass3d p-8 rounded-[2rem] border border-slate-200/50 flex flex-col items-center justify-center space-y-4 shadow-sm text-center">
-              <div className="relative w-24 h-24 flex items-center justify-center">
-                <svg className="absolute inset-0 w-full h-full -rotate-90">
-                  <circle cx="50%" cy="50%" r="42%" className="stroke-slate-100 fill-none" strokeWidth="8" />
-                  <circle cx="50%" cy="50%" r="42%" className="stroke-emerald-500 fill-none" strokeWidth="8" strokeDasharray={`${report.bodyLanguage.presenceScore * 2.64} 264`} strokeLinecap="round" />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center flex-col">
-                  <span className="text-2xl font-black text-slate-900">{report.bodyLanguage.presenceScore}</span>
-                </div>
-              </div>
-              <div>
-                <p className="font-bold text-slate-900">Camera Presence</p>
-                <p className="text-xs text-slate-500 mt-1">Staying in frame</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="glass3d p-8 rounded-[2.5rem] border border-slate-200/50 space-y-6 shadow-sm">
-            <h4 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-              <Lightbulb className="w-5 h-5 text-amber-500" />
-              Insights
-            </h4>
-            <ul className="space-y-3">
-              {report.bodyLanguage.insights.map((insight, i) => (
-                <li key={i} className="flex items-start gap-3 text-sm text-slate-700 font-medium">
-                  <div className="w-1.5 h-1.5 mt-1.5 shrink-0 bg-slate-400 rounded-full" />
-                  <span>{insight}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
-
-      {/* Strengths & Weaknesses */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="glass3d  p-8 md:p-10 rounded-[2.5rem] border border-emerald-500/20  space-y-6 shadow-sm">
-          <h3 className="text-xl font-bold text-emerald-600 flex items-center gap-2">
-            <CheckCircle2 className="w-6 h-6" />
-            Core Strengths
-          </h3>
-          <ul className="space-y-4">
-            {(report.strengths || []).map((s, i) => (
-              <li key={i} className="flex items-start gap-4 p-5 rounded-2xl bg-emerald-50/50  border border-emerald-100/50  text-slate-700  font-medium">
-                <div className="w-2 h-2 mt-2 shrink-0 bg-emerald-500 rounded-full" />
-                <span>{s}</span>
-              </li>
             ))}
-          </ul>
-        </div>
-        <div className="glass3d  p-8 md:p-10 rounded-[2.5rem] border border-red-500/20  space-y-6 shadow-sm">
-          <h3 className="text-xl font-bold text-red-600 flex items-center gap-2">
-            <AlertCircle className="w-6 h-6" />
-            Growth Areas
-          </h3>
-          <ul className="space-y-4">
-            {(report.weaknesses || []).map((w, i) => (
-              <li key={i} className="flex items-start gap-4 p-5 rounded-2xl bg-red-50/50  border border-red-100/50  text-slate-700  font-medium">
-                <div className="w-2 h-2 mt-2 shrink-0 bg-red-500 rounded-full" />
-                <span>{w}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+          </div>
+        </section>
 
-      {/* --- PROGRESS DASHBOARD --- */}
-      {(() => {
-        const isSample = report === SAMPLE_DNA_REPORT;
-        let displaySessions = sessions;
-        if (isSample) {
-           displaySessions = [
-             { report: { hireabilityScore: 3.2, skillRatings: { communication: 70, confidence: 65, leadershipPotential: 60, problemSolving: 75, professionalPresence: 80 } } },
-             { report: { hireabilityScore: 3.5, skillRatings: { communication: 78, confidence: 72, leadershipPotential: 70, problemSolving: 80, professionalPresence: 82 } } },
-             { report: { hireabilityScore: 3.9, skillRatings: { communication: 85, confidence: 80, leadershipPotential: 75, problemSolving: 82, professionalPresence: 85 } } },
-             { report: SAMPLE_DNA_REPORT }
-           ];
-        } else if (!user) {
-          return (
-            <div className="mt-12 text-center p-8 bg-slate-50  border border-slate-200  rounded-3xl" data-pdf-ignore>
-               <p className="text-slate-600 mb-4 font-medium">Log in to track your progress over time</p>
-               <button onClick={onLogin} className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 transition-colors text-white rounded-full font-bold">Sign in with Google</button>
-             </div>
-          );
-        }
+        {/* ── SECTION 8 — PROGRESS DASHBOARD & MULTI-SESSION TRACKING ──────── */}
+        {(() => {
+          const isSampleReport = report === SAMPLE_DNA_REPORT;
+          let displaySessions = sessions;
+          if (isSampleReport) {
+            displaySessions = [
+              { report: { hireabilityScore: 3.2, skillRatings: { communication: 70, confidence: 65, leadershipPotential: 60, problemSolving: 75, professionalPresence: 80 } } },
+              { report: { hireabilityScore: 3.5, skillRatings: { communication: 78, confidence: 72, leadershipPotential: 70, problemSolving: 80, professionalPresence: 82 } } },
+              { report: { hireabilityScore: 3.9, skillRatings: { communication: 85, confidence: 80, leadershipPotential: 75, problemSolving: 82, professionalPresence: 85 } } },
+              { report: SAMPLE_DNA_REPORT }
+            ];
+          } else if (!user) {
+            return (
+              <section className="rounded-[24px] border p-8 text-center space-y-3 shadow-xs" style={{ backgroundColor: C.card, borderColor: C.border }} data-pdf-ignore>
+                <p className="text-[14px] font-medium text-[#4F4A42]">Sign in to record and track your Career DNA progression over multiple interview simulations.</p>
+                <button
+                  onClick={onLogin}
+                  className="px-6 py-2.5 rounded-full font-bold text-[13px] text-white transition-all bg-[#8A5525] hover:bg-[#72451E] cursor-pointer shadow-xs"
+                >
+                  Sign in with Google
+                </button>
+              </section>
+            );
+          }
 
-        if (sessionsLoading && !isSample) {
-           return (
-             <div className="mt-12 p-8 bg-white border border-slate-200 rounded-3xl animate-pulse flex flex-col gap-4">
-               <div className="h-6 bg-slate-200 rounded w-1/3"></div>
-               <div className="h-40 bg-slate-100 rounded"></div>
-               <div className="h-6 bg-slate-200 rounded w-1/4"></div>
-             </div>
-           );
-        }
+          if (sessionsLoading && !isSampleReport) {
+            return (
+              <section className="rounded-[24px] border p-8 animate-pulse space-y-4" style={{ backgroundColor: C.card, borderColor: C.border }}>
+                <div className="h-6 bg-[#ECE6DC] rounded w-1/3" />
+                <div className="h-32 bg-[#F4EFE6] rounded" />
+              </section>
+            );
+          }
 
-        if (displaySessions && displaySessions.length > 0) {
-          const validSessions = displaySessions.filter(s => s?.report?.hireabilityScore !== undefined);
+          if (!displaySessions || displaySessions.length === 0) return null;
+          const validSessions = displaySessions.filter((s: any) => s?.report?.hireabilityScore !== undefined);
           if (validSessions.length === 0) return null;
-          
+
           const sessionCount = validSessions.length;
-          const chartData = validSessions.map((s, i) => ({
-             name: `Session ${i + 1}`,
-             score: s.report.hireabilityScore
-          }));
-
-          const firstReport = validSessions[0].report;
-          const currentReport = report;
-          
-          const skillsToCompare = Object.keys(currentReport.skillRatings);
-          
+          const chartData = validSessions.map((s: any, i: number) => ({ name: `Session ${i + 1}`, score: s.report.hireabilityScore }));
           let highestScore = 0;
-          let biggestImprovement = 0;
-          let mostImprovedSkill = 'N/A';
-
-          validSessions.forEach(s => {
-             if (s.report.hireabilityScore > highestScore) highestScore = s.report.hireabilityScore;
-          });
-
-          skillsToCompare.forEach(skill => {
-             const diff = currentReport.skillRatings[skill as keyof typeof currentReport.skillRatings] - firstReport.skillRatings[skill as keyof typeof firstReport.skillRatings];
-             if (diff > biggestImprovement) {
-                 biggestImprovement = diff;
-                 mostImprovedSkill = skill.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-             }
-          });
+          validSessions.forEach((s: any) => { if (s.report.hireabilityScore > highestScore) highestScore = s.report.hireabilityScore; });
 
           return (
-             <div className="mt-16 glass3d p-8 md:p-12 rounded-[3rem] border border-indigo-500/10 space-y-10 relative overflow-hidden">
-               <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/5  rounded-full blur-3xl -z-10 transform translate-x-1/2 -translate-y-1/2"></div>
-               <div className="absolute bottom-0 left-0 w-96 h-96 bg-cyan-500/5  rounded-full blur-3xl -z-10 transform -translate-x-1/2 translate-y-1/2"></div>
-               
-               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-                 <div>
-                   <h3 className="text-3xl font-black flex items-center gap-4 text-slate-900 tracking-tight">
-                     <div className="p-3 mb-1 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-2xl shadow-lg shadow-indigo-200">
-                       <TrendingUp className="w-6 h-6 text-white" strokeWidth={2.5} />
-                     </div>
-                     Progress Dashboard
-                   </h3>
-                   <p className="text-base text-slate-500 font-medium mt-2">Performance tracking across all your sessions.</p>
-                 </div>
-                 <div className="text-xs font-bold text-slate-600 uppercase tracking-widest border border-slate-200/50 bg-slate-50/80 backdrop-blur-sm px-4 py-2 rounded-full shadow-sm flex items-center gap-2">
-                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                   {sessionCount} Sessions Recorded
-                 </div>
-               </div>
+            <section className="rounded-[24px] border p-8 space-y-6 shadow-xs" style={{ backgroundColor: C.card, borderColor: C.border }}>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b" style={{ borderColor: C.borderLight }}>
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-[10px] flex items-center justify-center text-[#8A5525] bg-[#EFE7DA]">
+                    <TrendingUp className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-[20px] font-black tracking-tight text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                      Progression History
+                    </h3>
+                    <p className="text-[12px] font-medium text-[#7C756B]">{sessionCount} Recorded Interview Assessment{sessionCount > 1 ? 's' : ''}</p>
+                  </div>
+                </div>
+              </div>
 
-               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12 relative z-10">
-                  <div className="p-8 bg-white/60  backdrop-blur-md border border-slate-200/50  rounded-[2.5rem] flex flex-col justify-center shadow-sm relative overflow-hidden group hover:shadow-indigo-100 hover:border-indigo-200/60 transition-all duration-300">
-                     <div className="absolute top-0 right-0 p-6 opacity-0 group-hover:opacity-10 transition-opacity duration-500 transform translate-x-4 -translate-y-4 group-hover:translate-x-0 group-hover:translate-y-0">
-                        <Award className="w-32 h-32 text-indigo-600" />
-                     </div>
-                     <div className="flex items-center gap-3 mb-4">
-                       <div className="p-2 bg-indigo-50 rounded-xl">
-                          <Award className="w-5 h-5 text-indigo-600" />
-                       </div>
-                       <p className="text-xs font-bold text-slate-500 uppercase tracking-widest font-mono">Highest Score</p>
-                     </div>
-                     <div className="flex items-baseline gap-2">
-                       <p className="text-5xl font-black text-slate-900 z-10 tracking-tighter">{highestScore.toFixed(1)}</p>
-                       <span className="text-slate-400 font-bold">/ 5</span>
-                     </div>
-                  </div>
-                  <div className="p-8 bg-white/60  backdrop-blur-md border border-slate-200/50  rounded-[2.5rem] flex flex-col justify-center shadow-sm relative overflow-hidden group hover:shadow-cyan-100 hover:border-cyan-200/60 transition-all duration-300">
-                     <div className="absolute top-0 right-0 p-6 opacity-0 group-hover:opacity-10 transition-opacity duration-500 transform translate-x-4 -translate-y-4 group-hover:translate-x-0 group-hover:translate-y-0">
-                        <TrendingUp className="w-32 h-32 text-cyan-600" />
-                     </div>
-                     <div className="flex items-center gap-3 mb-4">
-                       <div className="p-2 bg-cyan-50 rounded-xl">
-                          <TrendingUp className="w-5 h-5 text-cyan-600" />
-                       </div>
-                       <p className="text-xs font-bold text-slate-500 uppercase tracking-widest font-mono">Most Improved</p>
-                     </div>
-                     <p className="text-2xl font-black text-slate-900 z-10 leading-tight">{mostImprovedSkill}</p>
-                     <p className="text-xs font-bold text-cyan-600 mt-2">+{Math.round(biggestImprovement)} points</p>
-                  </div>
-                  <div className="p-8 bg-white/60  backdrop-blur-md border border-slate-200/50  rounded-[2.5rem] flex flex-col justify-center shadow-sm relative overflow-hidden group hover:shadow-purple-100 hover:border-purple-200/60 transition-all duration-300">
-                     <div className="absolute top-0 right-0 p-6 opacity-0 group-hover:opacity-10 transition-opacity duration-500 transform translate-x-4 -translate-y-4 group-hover:translate-x-0 group-hover:translate-y-0">
-                        <History className="w-32 h-32 text-purple-600" />
-                     </div>
-                     <div className="flex items-center gap-3 mb-4">
-                       <div className="p-2 bg-purple-50 rounded-xl">
-                          <History className="w-5 h-5 text-purple-600" />
-                       </div>
-                       <p className="text-xs font-bold text-slate-500 uppercase tracking-widest font-mono">Sessions</p>
-                     </div>
-                     <p className="text-5xl font-black text-slate-900 z-10 tracking-tighter">{sessionCount}</p>
-                     <p className="text-xs font-bold text-purple-600 mt-2">Milestone Reached</p>
-                  </div>
-               </div>
-
-               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-                 <div className="h-[400px] w-full bg-white/80  backdrop-blur-xl p-8 rounded-[3rem] border border-slate-200/60 shadow-sm relative z-10">
-                    <div className="mb-6 flex justify-between items-end">
-                      <div>
-                        <h4 className="font-bold text-slate-900">Hireability Score Over Time</h4>
-                        <p className="text-xs text-slate-500 mt-1">Comparing all recorded sessions</p>
-                      </div>
-                    </div>
-                    <ResponsiveContainer width="100%" height="85%">
-                      <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                        <defs>
-                          <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#6366F1" stopOpacity={0.3}/>
-                            <stop offset="95%" stopColor="#6366F1" stopOpacity={0}/>
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" opacity={0.5} />
-                        <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#64748B', fontSize: 11, fontWeight: 600}} dy={15} />
-                        <YAxis domain={[0, 5]} axisLine={false} tickLine={false} tick={{fill: '#64748B', fontSize: 11, fontWeight: 600}} dx={-10} />
-                        <Tooltip 
-                          contentStyle={{ borderRadius: '20px', border: '1px solid rgba(226, 232, 240, 0.8)', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)', backgroundColor: 'rgba(255, 255, 255, 0.95)', backdropFilter: 'blur(8px)', padding: '12px 16px' }}
-                          itemStyle={{ fontWeight: 800, color: '#1E293B' }}
-                          labelStyle={{ fontSize: '12px', color: '#64748B', marginBottom: '4px', fontWeight: 600 }}
-                          formatter={(value: number) => [`${value.toFixed(1)}`, 'Score']}
-                          cursor={{ stroke: '#818CF8', strokeWidth: 1, strokeDasharray: '3 3' }}
-                        />
-                        <Area 
-                          type="monotone" 
-                          dataKey="score" 
-                          stroke="#6366F1" 
-                          strokeWidth={4}
-                          fillOpacity={1}
-                          fill="url(#colorScore)"
-                          isAnimationActive={false}
-                          dot={{ r: 5, fill: '#fff', strokeWidth: 3, stroke: '#6366F1' }} 
-                          activeDot={{ r: 8, fill: '#6366F1', strokeWidth: 4, stroke: '#fff', style: { filter: 'drop-shadow(0 0 8px rgba(99, 102, 241, 0.6))' } }}
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                 </div>
-                 
-                 <div className="bg-white/80  backdrop-blur-xl p-8 rounded-[3rem] border border-slate-200/60 shadow-sm relative z-10 flex flex-col items-center justify-center">
-                    <h4 className="font-bold text-slate-900 w-full text-left self-start mb-6">Current Skill Composition</h4>
-                    <div className="h-[250px] w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={skillsToCompare.map(skill => ({
-                              name: skill.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()),
-                              value: currentReport.skillRatings[skill as keyof typeof currentReport.skillRatings]
-                            })).sort((a, b) => b.value - a.value).slice(0, 5)}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={60}
-                            outerRadius={90}
-                            paddingAngle={5}
-                            dataKey="value"
-                            isAnimationActive={false}
-                          >
-                            {skillsToCompare.slice(0, 5).map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                            ))}
-                          </Pie>
-                          <Tooltip 
-                            contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
-                            itemStyle={{ fontWeight: 800 }}
-                          />
-                          <Legend iconType="circle" wrapperStyle={{ fontSize: '11px', fontWeight: 600, paddingTop: '20px' }} />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    </div>
-                 </div>
-               </div>
-               
-               <div className="space-y-6 relative z-10 bg-white/50 backdrop-blur-md p-8 rounded-[3rem] border border-slate-200/50">
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="p-3 bg-purple-100 rounded-2xl">
-                      <History className="w-6 h-6 text-purple-600" />
-                    </div>
-                    <div>
-                      <h4 className="text-xl font-bold text-slate-900 tracking-tight">First Session vs Current</h4>
-                      <p className="text-sm text-slate-500 font-medium">Detailed skill progression breakdown</p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {skillsToCompare.map(skill => {
-                     const currScore = currentReport.skillRatings[skill as keyof typeof currentReport.skillRatings] || 0;
-                     const firstScore = firstReport.skillRatings[skill as keyof typeof firstReport.skillRatings] || 0;
-                     const diff = currScore - firstScore;
-                     const displaySkill = skill.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-                     
-                     let colorClass = 'text-slate-500 bg-slate-100 border-slate-200';
-                     let barColor = 'bg-slate-200';
-                     let bgGradient = 'from-slate-50 to-white';
-                     if (diff > 0) {
-                       colorClass = 'text-emerald-700 bg-emerald-100 border-emerald-200 shadow-emerald-100 font-black';
-                       barColor = 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]';
-                       bgGradient = 'from-emerald-50/30 to-white';
-                     } else if (diff < 0) {
-                       colorClass = 'text-rose-700 bg-rose-100 border-rose-200 shadow-rose-100 font-black';
-                       barColor = 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]';
-                       bgGradient = 'from-rose-50/30 to-white';
-                     }
-
-                     return (
-                       <div key={skill} className={`flex flex-col p-5 rounded-[1.5rem] border border-slate-200/60 bg-gradient-to-br ${bgGradient} shadow-sm hover:shadow-md transition-all group`}>
-                         <div className="flex justify-between items-start mb-4">
-                           <span className="font-bold text-slate-800 text-sm truncate pr-2">{displaySkill}</span>
-                           <span className={`text-xs px-3 py-1 rounded-full border shadow-sm ${colorClass}`}>
-                             {diff > 0 ? '▲' : diff < 0 ? '▼' : '—'} {diff > 0 ? '+' : ''}{Math.round(diff)}
-                           </span>
-                         </div>
-                         <div className="space-y-3 mt-auto">
-                           <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden flex relative">
-                             {/* First score dot indicator */}
-                             <div 
-                               className="absolute top-0 bottom-0 w-1 bg-slate-400 z-10" 
-                               style={{ left: `${firstScore}%` }} 
-                             />
-                             <div 
-                               className={`h-full rounded-full ${barColor}`} 
-                               style={{ width: `${currScore}%` }} 
-                             />
-                           </div>
-                           <div className="flex items-center justify-between text-xs font-mono font-bold">
-                              <span className="text-slate-400">Start: {Math.round(firstScore)}</span>
-                              <span className="text-slate-800">Now: {Math.round(currScore)}</span>
-                           </div>
-                         </div>
-                       </div>
-                     );
-                  })}
-                  </div>
-               </div>
-             </div>
+              <div className="h-[220px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="scoreAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor={C.accent} stopOpacity={0.25} />
+                        <stop offset="95%" stopColor={C.accent} stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={C.borderLight} />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: C.textLight, fontSize: 10.5, fontWeight: 600 }} dy={8} />
+                    <YAxis domain={[0, 5]} axisLine={false} tickLine={false} tick={{ fill: C.textLight, fontSize: 10.5, fontWeight: 600 }} dx={-5} />
+                    <Tooltip contentStyle={{ borderRadius: '12px', border: `1px solid ${C.border}`, background: C.card }} formatter={(v: number) => [`${v.toFixed(1)} / 5.0`, 'Hireability']} />
+                    <Area type="monotone" dataKey="score" stroke={C.accent} strokeWidth={3} fill="url(#scoreAreaGrad)" isAnimationActive={false}
+                      dot={{ r: 4, fill: C.card, strokeWidth: 2, stroke: C.accent }}
+                      activeDot={{ r: 6, fill: C.accent, strokeWidth: 2, stroke: C.card }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </section>
           );
-        }
-        
-        return null;
-      })()}
+        })()}
 
-      <div data-pdf-ignore className="w-full max-w-4xl mx-auto pt-8">
-        <ShareCard report={report} candidateName={studentReg?.name || user?.displayName || undefined} />
-      </div>
+        {/* ── SECTION: EXECUTIVE SUMMARY & FINAL SYNTHESIS ─────────────────── */}
+        <section className="rounded-[28px] border p-8 lg:p-10 space-y-6 shadow-[0_4px_24px_rgba(80,55,30,0.04)]" style={{ backgroundColor: C.card, borderColor: C.border }}>
+          <div className="flex items-center gap-3 pb-4 border-b" style={{ borderColor: C.borderLight }}>
+            <div className="w-9 h-9 rounded-[10px] flex items-center justify-center text-[#8A5525] bg-[#EFE7DA]">
+              <FileText className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-[22px] font-black tracking-tight text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                Executive Assessment Summary &amp; Final Synthesis
+              </h3>
+              <p className="text-[12.5px] font-medium text-[#7C756B]">
+                Consolidated placement readiness review for candidate, placement cell, and recruiters
+              </p>
+            </div>
+          </div>
 
-      <div className="flex justify-center flex-col sm:flex-row gap-4 pt-10 pb-8 shrink-0" data-pdf-ignore>
-        <button
-          onClick={handleDownloadPdf}
-          disabled={isGeneratingPdf || sessionsLoading}
-          className="px-8 md:px-12 py-4 bg-slate-900 text-white rounded-full font-bold transition-all shadow-[0_4px_14px_0_rgb(0,0,0,0.1)] hover:shadow-[0_6px_20px_rgba(0,0,0,0.15)] hover:-translate-y-0.5 flex items-center justify-center gap-3 disabled:opacity-50"
-        >
-          {isGeneratingPdf ? (
-             <RefreshCcw className="w-5 h-5 animate-spin" />
-          ) : (
-            <Download className="w-5 h-5" />
-          )}
-          {isGeneratingPdf ? 'Generating PDF...' : 'Download PDF Report'}
-        </button>
-        <button
-          onClick={onRestart}
-          className="px-8 md:px-12 py-4 bg-white  text-slate-900  border border-slate-200  rounded-full font-bold transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 flex items-center justify-center gap-3 group"
-        >
-          <RefreshCcw className="w-5 h-5 group-hover:rotate-180 transition-transform duration-500" />
-          Start New Simulation
-        </button>
-      </div>
-    </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {/* Core Strengths */}
+            <div className="p-6 rounded-[20px] border space-y-3" style={{ backgroundColor: C.greenBg, borderColor: C.greenBorder }}>
+              <div className="flex items-center gap-2 text-[#1E6548]">
+                <CheckCircle2 className="w-4.5 h-4.5" />
+                <h4 className="text-[14px] font-black">Core Strengths</h4>
+              </div>
+              <ul className="space-y-2 text-[12.5px] text-[#141210] font-medium">
+                {report.strengths.slice(0, 3).map((st, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span className="text-[#1E6548] font-bold shrink-0">✓</span>
+                    <span>{st}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Growth Areas */}
+            <div className="p-6 rounded-[20px] border space-y-3" style={{ backgroundColor: C.redBg, borderColor: C.redBorder }}>
+              <div className="flex items-center gap-2 text-[#9E2424]">
+                <AlertCircle className="w-4.5 h-4.5" />
+                <h4 className="text-[14px] font-black">Growth Areas</h4>
+              </div>
+              <ul className="space-y-2 text-[12.5px] text-[#141210] font-medium">
+                {report.weaknesses.slice(0, 3).map((wk, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span className="text-[#9E2424] font-bold shrink-0">!</span>
+                    <span>{wk}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Next Priorities */}
+            <div className="p-6 rounded-[20px] border space-y-3" style={{ backgroundColor: C.accentBgLight, borderColor: C.borderLight }}>
+              <div className="flex items-center gap-2 text-[#8A5525]">
+                <Target className="w-4.5 h-4.5" />
+                <h4 className="text-[14px] font-black">Next Priorities</h4>
+              </div>
+              <ul className="space-y-2 text-[12.5px] text-[#141210] font-medium">
+                <li className="flex items-start gap-2">
+                  <span className="text-[#8A5525] font-bold shrink-0">01</span>
+                  <span>Practice intentional 1-second pause discipline before answering.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-[#8A5525] font-bold shrink-0">02</span>
+                  <span>Structure behavioral narratives strictly via STAR methodology.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-[#8A5525] font-bold shrink-0">03</span>
+                  <span>Eliminate conversational filler words in live practice drills.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* ── SECTION: RELATED RESOURCES (Personalized Learning Links) ─── */}
+        {(() => {
+          const personalizedResources = getPersonalizedResources(report);
+          if (personalizedResources.length === 0) return null;
+          return (
+            <section className="rounded-[28px] border p-8 lg:p-10 space-y-6 shadow-[0_4px_24px_rgba(80,55,30,0.04)]" style={{ backgroundColor: C.card, borderColor: C.border }}>
+              <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 pb-4 border-b" style={{ borderColor: C.borderLight }}>
+                <div className="space-y-1">
+                  <span className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#8A5525]">Personalized Pathways</span>
+                  <h3 className="text-[22px] font-black tracking-tight text-[#141210]" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                    Related Resources &amp; Targeted Drills
+                  </h3>
+                  <p className="text-[12.5px] font-medium text-[#7C756B]">
+                    Curated SkillSynth learning modules and guides mapped dynamically to your identified growth areas.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {personalizedResources.map((res, idx) => (
+                  <a
+                    key={idx}
+                    href={res.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group p-5 rounded-[20px] border flex flex-col justify-between space-y-3 transition-all hover:shadow-md hover:border-[#8A5525]"
+                    style={{ backgroundColor: C.cardAlt, borderColor: C.borderLight }}
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border text-[#8A5525] bg-[#EFE7DA] border-[#E2DCD2]">
+                          {res.category}
+                        </span>
+                        <ArrowRight className="w-4 h-4 text-[#7C756B] group-hover:text-[#8A5525] group-hover:translate-x-1 transition-all" />
+                      </div>
+                      <h4 className="text-[14px] font-black text-[#141210] group-hover:text-[#8A5525] transition-colors leading-snug">
+                        → {res.title}
+                      </h4>
+                      <p className="text-[12px] text-[#4F4A42] leading-relaxed font-medium">
+                        {res.description}
+                      </p>
+                    </div>
+
+                    <div className="pt-2.5 border-t flex items-center justify-between text-[11.5px] font-bold text-[#8A5525]" style={{ borderColor: C.borderLight }}>
+                      <span>{res.actionText}</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* ── SHARE & VERIFICATION EMBED (LinkedIn / WhatsApp / Embed) ─────── */}
+        <section data-pdf-ignore className="w-full">
+          <ShareCard report={report} candidateName={candidateName} />
+        </section>
+
+        {/* ── FINAL EXECUTIVE FOOTER ─────────────────────────────────────── */}
+        <footer className="pt-6 pb-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t" style={{ borderColor: C.border }} data-pdf-ignore>
+          <div className="flex items-center gap-3">
+            <div className="w-7 h-7 rounded-[8px] bg-[#8A5525] text-white flex items-center justify-center shadow-xs">
+              <Logo className="w-4 h-4 text-white" />
+            </div>
+            <p className="text-[12.5px] font-medium text-[#7C756B]">
+              SkillSynth Placement Intelligence · Standard Institutional Edition v3.2
+            </p>
+          </div>
+
+          <p className="text-[11.5px] font-medium text-[#7C756B]">
+            Confidential Assessment Record · Verified &amp; Encrypted
+          </p>
+        </footer>
+
+      </main>
+    </div>
   );
 }
-

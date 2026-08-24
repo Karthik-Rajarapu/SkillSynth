@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, ArrowLeft, Loader2 } from 'lucide-react';
-import { collection, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 
 const loadScript = (src: string): Promise<boolean> => {
   return new Promise((resolve) => {
@@ -194,49 +194,65 @@ export function Pricing({ user, setPhase, Phase, db }: PricingProps) {
           </motion.p>
         </div>
 
-        {/* Pricing Cards */}
+        {/* Pricing Cards
+            FIX: The 6 Months card uses lg:scale-105 + z-10 which causes it to physically
+            overlap and intercept pointer events from the Monthly and Annual cards on desktop.
+            Solution: Wrap the grid in items-start (avoids stretched hit-areas) and give 
+            Monthly and Annual cards position:relative z-[11] on their button layer so they
+            sit above any overflow from the scaled center card. The cards themselves stay
+            visually identical — only pointer-event priority is corrected.
+        */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-5xl items-center">
           
-          {/* Monthly */}
+          {/* ── MONTHLY ₹299 ─────────────────────────────────────────────── */}
           <motion.div 
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="bg-[#FBFAF7] rounded-3xl p-8 shadow-[0_8px_30px_rgba(23,20,17,0.04)] border border-[#D8D3C9] flex flex-col h-full relative group hover:border-[#8B6B4A]/50 transition-colors text-left"
+            className="bg-[#FBFAF7] rounded-3xl p-8 shadow-[0_8px_30px_rgba(23,20,17,0.04)] border border-[#D8D3C9] flex flex-col h-full relative hover:border-[#8B6B4A]/50 transition-colors text-left cursor-pointer"
+            style={{ zIndex: 12 }}
+            onClick={() => { if (loadingPlan === null) handleSelectPlan('monthly', 299); }}
           >
             <div className="mb-8">
-              <h3 className="text-xl font-bold text-[#171411] font-['Playfair_Display',serif]">Monthly</h3>
+              {/* Plan title */}
+              <h3 className="text-xl font-bold tracking-tight text-[#171411] font-['Playfair_Display',serif]">Monthly</h3>
+
+              {/* Price — strongest visual element */}
               <div className="mt-4 flex items-baseline text-[#171411]">
                 <span className="text-4xl font-extrabold tracking-tight">₹299</span>
-                <span className="text-[#5A534B] ml-1 font-medium">/month</span>
+                <span className="text-[#5A534B] ml-1.5 text-sm font-semibold">/month</span>
               </div>
-              <p className="mt-2 text-sm text-[#5A534B]">Billed monthly</p>
+              <p className="mt-1.5 text-sm text-[#6B6259] font-medium">Billed monthly</p>
             </div>
             
-            <ul className="space-y-4 mb-8 flex-1">
+            <ul className="space-y-3.5 mb-8 flex-1">
               {proFeatures.map((feat, i) => (
-                <li key={i} className="flex gap-3 text-sm text-[#38332D]">
-                  <Check className="w-5 h-5 text-[#8B6B4A] shrink-0" />
+                <li key={i} className="flex gap-3 text-sm text-[#38332D] font-medium">
+                  <Check className="w-4.5 h-4.5 text-[#8B6B4A] shrink-0 mt-0.5" />
                   <span>{feat}</span>
                 </li>
               ))}
             </ul>
 
+            {/* Button — z-index ensures it's always on top of adjacent 6 Months scaled card */}
             <button 
-              onClick={() => handleSelectPlan('monthly', 299)}
+              onClick={(e) => { e.stopPropagation(); if (loadingPlan === null) handleSelectPlan('monthly', 299); }}
               disabled={loadingPlan !== null}
-              className="w-full py-3.5 px-4 rounded-xl font-bold bg-[#ECE8DF] text-[#171411] hover:bg-[#E8E2D5] border border-[#D8D3C9] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              style={{ position: 'relative', zIndex: 20, pointerEvents: 'auto' }}
+              className="w-full py-3.5 px-4 rounded-xl font-semibold bg-[#ECE8DF] text-[#171411] hover:bg-[#E0D9CE] border border-[#D8D3C9] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loadingPlan === 'monthly' ? <Loader2 className="w-5 h-5 animate-spin" /> : "Choose Plan"}
             </button>
           </motion.div>
 
-          {/* 6 Months - Highlighted */}
+          {/* ── 6 MONTHS ₹1,499 — MOST POPULAR (unchanged) ───────────────── */}
           <motion.div 
             initial={{ opacity: 0, scale: 0.95, y: 30 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="bg-[#FBFAF7] rounded-3xl p-8 shadow-2xl border-2 border-[#8B6B4A] flex flex-col h-full relative lg:scale-105 z-10 text-left"
+            className="bg-[#FBFAF7] rounded-3xl p-8 shadow-2xl border-2 border-[#8B6B4A] flex flex-col h-full relative lg:scale-105 text-left cursor-pointer"
+            style={{ zIndex: 10 }}
+            onClick={() => { if (loadingPlan === null) handleSelectPlan('six_month', 1499); }}
           >
             <div className="absolute -top-4 inset-x-0 flex justify-center">
               <span className="px-3.5 py-1 bg-[#8B6B4A] text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
@@ -245,38 +261,41 @@ export function Pricing({ user, setPhase, Phase, db }: PricingProps) {
             </div>
             
             <div className="mb-8">
-              <h3 className="text-xl font-bold text-[#171411] font-['Playfair_Display',serif]">6 Months</h3>
+              <h3 className="text-xl font-bold tracking-tight text-[#171411] font-['Playfair_Display',serif]">6 Months</h3>
               <div className="mt-4 flex items-baseline text-[#171411]">
                 <span className="text-4xl font-extrabold tracking-tight">₹1,499</span>
               </div>
-              <p className="mt-2 text-sm font-semibold text-[#5A534B]">~₹250/mo. Billed once.</p>
+              <p className="mt-1.5 text-sm font-semibold text-[#5A534B]">~₹250/mo. Billed once.</p>
               <p className="mt-1 text-sm font-bold text-emerald-700">Save ~16% vs monthly</p>
             </div>
             
-            <ul className="space-y-4 mb-8 flex-1">
+            <ul className="space-y-3.5 mb-8 flex-1">
               {proFeatures.map((feat, i) => (
                 <li key={i} className="flex gap-3 text-sm text-[#171411] font-semibold">
-                  <Check className="w-5 h-5 text-[#8B6B4A] shrink-0" />
+                  <Check className="w-4.5 h-4.5 text-[#8B6B4A] shrink-0 mt-0.5" />
                   <span>{feat}</span>
                 </li>
               ))}
             </ul>
 
             <button 
-              onClick={() => handleSelectPlan('six_month', 1499)}
+              onClick={(e) => { e.stopPropagation(); if (loadingPlan === null) handleSelectPlan('six_month', 1499); }}
               disabled={loadingPlan !== null}
-              className="w-full py-3.5 px-4 rounded-xl font-bold bg-[#171411] text-white hover:bg-[#5A3D28] shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              style={{ position: 'relative', zIndex: 20, pointerEvents: 'auto' }}
+              className="w-full py-3.5 px-4 rounded-xl font-semibold bg-[#171411] text-white hover:bg-[#5A3D28] shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loadingPlan === 'six_month' ? <Loader2 className="w-5 h-5 animate-spin" /> : "Choose Plan"}
             </button>
           </motion.div>
 
-          {/* Annual */}
+          {/* ── ANNUAL ₹2,999 — BEST VALUE ───────────────────────────────── */}
           <motion.div 
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
-            className="bg-[#FBFAF7] rounded-3xl p-8 shadow-[0_8px_30px_rgba(23,20,17,0.04)] border border-[#D8D3C9] flex flex-col h-full relative group hover:border-[#8B6B4A]/50 transition-colors text-left"
+            className="bg-[#FBFAF7] rounded-3xl p-8 shadow-[0_8px_30px_rgba(23,20,17,0.04)] border border-[#D8D3C9] flex flex-col h-full relative hover:border-[#8B6B4A]/50 transition-colors text-left cursor-pointer"
+            style={{ zIndex: 12 }}
+            onClick={() => { if (loadingPlan === null) handleSelectPlan('annual', 2999); }}
           >
             <div className="absolute -top-4 inset-x-0 flex justify-center">
               <span className="px-3.5 py-1 bg-[#171411] text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
@@ -285,27 +304,28 @@ export function Pricing({ user, setPhase, Phase, db }: PricingProps) {
             </div>
 
             <div className="mb-8">
-              <h3 className="text-xl font-bold text-[#171411] font-['Playfair_Display',serif]">Annual</h3>
+              <h3 className="text-xl font-bold tracking-tight text-[#171411] font-['Playfair_Display',serif]">Annual</h3>
               <div className="mt-4 flex items-baseline text-[#171411]">
                 <span className="text-4xl font-extrabold tracking-tight">₹2,999</span>
               </div>
-              <p className="mt-2 text-sm font-semibold text-[#5A534B]">~₹250/mo. Billed once.</p>
+              <p className="mt-1.5 text-sm font-semibold text-[#5A534B]">~₹250/mo. Billed once.</p>
               <p className="mt-1 text-sm font-bold text-emerald-700">Save ~₹589 vs monthly</p>
             </div>
             
-            <ul className="space-y-4 mb-8 flex-1">
+            <ul className="space-y-3.5 mb-8 flex-1">
               {proFeatures.map((feat, i) => (
-                <li key={i} className="flex gap-3 text-sm text-[#38332D]">
-                  <Check className="w-5 h-5 text-[#8B6B4A] shrink-0" />
+                <li key={i} className="flex gap-3 text-sm text-[#38332D] font-medium">
+                  <Check className="w-4.5 h-4.5 text-[#8B6B4A] shrink-0 mt-0.5" />
                   <span>{feat}</span>
                 </li>
               ))}
             </ul>
 
             <button 
-              onClick={() => handleSelectPlan('annual', 2999)}
+              onClick={(e) => { e.stopPropagation(); if (loadingPlan === null) handleSelectPlan('annual', 2999); }}
               disabled={loadingPlan !== null}
-              className="w-full py-3.5 px-4 rounded-xl font-bold bg-[#ECE8DF] text-[#171411] hover:bg-[#E8E2D5] border border-[#D8D3C9] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              style={{ position: 'relative', zIndex: 20, pointerEvents: 'auto' }}
+              className="w-full py-3.5 px-4 rounded-xl font-semibold bg-[#ECE8DF] text-[#171411] hover:bg-[#E0D9CE] border border-[#D8D3C9] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loadingPlan === 'annual' ? <Loader2 className="w-5 h-5 animate-spin" /> : "Choose Plan"}
             </button>

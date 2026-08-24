@@ -2291,7 +2291,7 @@ function LandingPage({ onStart, onStartJam, user, authLoading, onLogin, onLogout
 
       {/* Hero Section - Production-Grade SaaS Layout & Editorial Proportions */}
       <section 
-        className="relative pt-[96px] sm:pt-[104px] lg:pt-[112px] pb-3 sm:pb-4 lg:pb-5 overflow-hidden bg-[#F7F4ED] transition-colors duration-500 antialiased"
+        className="relative pt-[58px] sm:pt-[64px] lg:pt-[70px] pb-3 sm:pb-4 lg:pb-5 overflow-hidden bg-[#F7F4ED] transition-colors duration-500 antialiased"
       >
         {/* Soft Organic Background Shapes */}
         <div 
@@ -2788,10 +2788,10 @@ function LandingPage({ onStart, onStartJam, user, authLoading, onLogin, onLogout
           </div>
 
           {/* ── Main Grid: Left Nav + Right Panel ── */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
 
             {/* ── Left Navigation ── */}
-            <div className="lg:col-span-4 flex flex-row lg:flex-col overflow-x-auto lg:overflow-visible gap-2.5 pb-3 lg:pb-0 scrollbar-none">
+            <div className="lg:col-span-4 flex flex-row lg:flex-col overflow-x-auto lg:overflow-visible gap-2.5 pb-3 lg:pb-0 scrollbar-none h-full">
               {[
                 { id: 'analytics_preview', title: 'HD Portal View', emoji: '', desc: 'Interactive Admin Platform' },
                 { id: 'analytics',         title: 'Placement Readiness',    emoji: '',    desc: 'Interactive department overview' },
@@ -2804,7 +2804,7 @@ function LandingPage({ onStart, onStartJam, user, authLoading, onLogin, onLogout
                   <button
                     key={tab.id}
                     onClick={() => setActiveCollegeTab(tab.id as any)}
-                    className={`w-full p-3.5 sm:p-4 rounded-[18px] text-left border shrink-0 lg:shrink transition-all duration-300 cursor-pointer ${
+                    className={`w-full lg:flex-1 p-3.5 sm:p-4 rounded-[18px] text-left border shrink-0 lg:shrink-0 transition-all duration-300 cursor-pointer flex flex-col justify-center ${
                       isActive 
                         ? 'bg-[#E8E2D5] text-[#111111] border-[#8A5525] shadow-xs' 
                         : 'bg-[#FBFAF7] hover:bg-[#F2ECE1] hover:border-[#8A5525]/40 text-[#111111] border-[#D8D3C9]'
