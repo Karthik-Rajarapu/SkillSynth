@@ -1007,6 +1007,14 @@ function MainApp() {
     }
   };
 
+  const handleExitJam = () => {
+    setPhase(Phase.LANDING);
+    setIsJamMode(false);
+    setSetupStep(1);
+    setJamTopic(null);
+    setJamReport(null);
+  };
+
   return (
     <div className={`min-h-[100dvh] w-full flex flex-col items-center justify-center p-4 md:p-8 overflow-x-hidden transition-colors duration-700 bg-[#F7F4ED] text-[#17191D] ${
       phase === Phase.INTERVIEW 
@@ -1014,7 +1022,7 @@ function MainApp() {
         : ''
     }`}>
       <AnimatePresence>
-        {phase !== Phase.LANDING && phase !== Phase.LOADING_REPORT && (
+        {phase !== Phase.LANDING && phase !== Phase.LOADING_REPORT && !(phase === Phase.CONTEXT && isJamMode) && (
           <motion.button
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -1158,6 +1166,7 @@ function MainApp() {
               step={setupStep}
               setStep={setSetupStep}
               isJamMode={isJamMode}
+              onExit={handleExitJam}
             />
           </div>
         )}
@@ -3768,22 +3777,24 @@ function LandingPage({ onStart, onStartJam, user, authLoading, onLogin, onLogout
   );
 }
 
-function ContextCollection({ 
-  context, 
-  setContext, 
+function ContextCollection({
+  context,
+  setContext,
   onComplete,
   isProcessing,
   step,
   setStep,
-  isJamMode
-}: { 
-  context: CandidateContext, 
+  isJamMode,
+  onExit
+}: {
+  context: CandidateContext,
   setContext: (c: CandidateContext) => void,
   onComplete: () => void,
   isProcessing: boolean,
   step: number,
   setStep: (s: number | ((prev: number) => number)) => void,
-  isJamMode: boolean
+  isJamMode: boolean,
+  onExit: () => void
 }) {
   const [customSpecializations, setCustomSpecializations] = useState<string[]>([]);
   const [dreamInput, setDreamInput] = useState('');
@@ -3933,12 +3944,12 @@ function ContextCollection({
   };
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0, x: 20 }}
       animate={{ opacity: 1, x: 0 }}
-      className="w-full max-w-xl mx-auto space-y-8"
+      className="w-full max-w-xl lg:max-w-2xl mx-auto space-y-5"
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
         <div className="flex items-center justify-between text-[11px] font-sans font-semibold text-slate-400 uppercase tracking-widest px-2">
           <span>Simulation Configuration Track</span>
           <span className="text-indigo-650 ">Step {step} of {steps.length}</span>
@@ -3991,13 +4002,13 @@ function ContextCollection({
         </div>
       </div>
 
-      <div className="glass3d p-10 rounded-[2rem] space-y-8 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-3">
-            <div className="w-12 h-12 flex items-center justify-center bg-slate-100  text-slate-600  rounded-2xl shadow-sm border border-slate-200/50 ">
+      <div className="glass3d p-6 sm:p-7 rounded-[2rem] space-y-5 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="space-y-2">
+            <div className="w-10 h-10 flex items-center justify-center bg-slate-100 text-slate-600 rounded-2xl shadow-sm border border-slate-200/50">
               {currentStepData.icon}
             </div>
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900  leading-snug">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 leading-snug">
               {currentStepData.question}
             </h2>
           </div>
@@ -4007,15 +4018,15 @@ function ContextCollection({
           <div className="space-y-6 text-left p-6 sm:p-8 rounded-[1.5rem] bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/20 shadow-xs">
             <div className="flex items-center gap-2 mb-2">
               <Sparkles className="w-5 h-5 text-amber-500 animate-pulse" />
-              <h3 className="text-sm font-bold text-amber-700  uppercase tracking-wider">AI Dream Matcher</h3>
+              <h3 className="text-sm font-bold text-amber-700 uppercase tracking-wider">AI Dream Matcher</h3>
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ">Describe your custom target career dream</label>
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Describe your custom target career dream</label>
               <textarea
                 value={dreamInput}
                 onChange={(e) => setDreamInput(e.target.value)}
                 placeholder="e.g., I want to build carbon capture automation, or design conversational AI models for child speech therapy..."
-                className="w-full h-24 px-4 py-3 rounded-2xl border border-slate-200  bg-white/80  text-slate-800  placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400 font-sans text-sm leading-relaxed"
+                className="w-full h-24 px-4 py-3 rounded-2xl border border-slate-200 bg-white/80 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400 font-sans text-sm leading-relaxed"
               />
               <p className="text-[11px] text-slate-400 leading-normal">
                 Our dynamic <strong className="text-amber-500 font-semibold">Career Dream API</strong> uses advanced generative analysis to detect your exact target goal and synthesize tailored specialization metrics dynamically.
@@ -4032,11 +4043,11 @@ function ContextCollection({
                 animate={{ opacity: 1, scale: 1 }} 
                 className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/20 space-y-2"
               >
-                <div className="flex items-center gap-2 text-amber-600 ">
+                <div className="flex items-center gap-2 text-amber-600">
                   <Sparkles className="w-3.5 h-3.5 animate-spin" />
                   <span className="text-[10px] font-bold uppercase tracking-wider">Dream Path Synthesized!</span>
                 </div>
-                <h4 className="text-lg font-bold text-slate-800 ">{dreamFeedback.goal}</h4>
+                <h4 className="text-lg font-bold text-slate-800">{dreamFeedback.goal}</h4>
                 <p className="text-xs text-slate-500 leading-relaxed">{dreamFeedback.desc}</p>
               </motion.div>
             )}
@@ -4062,40 +4073,40 @@ function ContextCollection({
         )}
 
         {step > 1 && (
-          <div className="grid grid-cols-1 gap-3 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
             {currentStepData.options.map((option) => {
               const isSelected = context[currentStepData.id as keyof CandidateContext] === option;
               return (
                 <button
                   key={option}
                   onClick={() => handleOptionSelect(option)}
-                  className={`flex items-center justify-between px-6 py-4 rounded-2xl border transition-all text-left group relative overflow-hidden ${
-                    isSelected 
-                      ? "border-indigo-650 bg-indigo-600   text-white  shadow-md scale-[1.01]" 
-                      : "border-slate-200/60  bg-white/50  hover:bg-white  hover:border-slate-300  hover:shadow-sm"
+                  className={`flex items-center justify-between px-4 py-3 rounded-xl border transition-all text-left group relative ${
+                    isSelected
+                      ? "border-indigo-650 bg-indigo-600 text-white shadow-md scale-[1.01]"
+                      : "border-slate-200/60 bg-white/50 hover:bg-white hover:border-slate-300 hover:shadow-sm"
                   }`}
                 >
                   {isSelected && (
-                    <span className="absolute left-0 top-0 bottom-0 w-1 bg-indigo-400" />
+                    <span className="absolute left-0 top-0 bottom-0 w-1 bg-indigo-400 rounded-l-xl" />
                   )}
 
-                  <div className="flex items-center gap-3">
-                    <span className={`w-4 h-4 rounded-full border flex items-center justify-center transition-all ${
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className={`shrink-0 w-3.5 h-3.5 rounded-full border flex items-center justify-center transition-all ${
                       isSelected
-                        ? 'border-white  bg-white '
-                        : 'border-slate-300  bg-transparent'
+                        ? 'border-white bg-white'
+                        : 'border-slate-300 bg-transparent'
                     }`}>
                       {isSelected && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-605 " />
+                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-605" />
                       )}
                     </span>
-                    <span className={`font-semibold text-sm transition-colors ${
-                      isSelected ? "text-white " : "text-slate-700  group-hover:text-slate-900 "
+                    <span className={`font-semibold text-xs sm:text-sm leading-snug transition-colors ${
+                      isSelected ? "text-white" : "text-slate-700 group-hover:text-slate-900"
                     }`}>{option}</span>
                   </div>
 
-                  <ChevronRight className={`w-4 h-4 transition-transform group-hover:translate-x-1 ${
-                    isSelected ? "text-white/85 " : "text-slate-400 group-hover:text-slate-650 "
+                  <ChevronRight className={`w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-1 ${
+                    isSelected ? "text-white/85" : "text-slate-400 group-hover:text-slate-650"
                   }`} />
                 </button>
               );
@@ -4107,7 +4118,7 @@ function ContextCollection({
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex justify-center pt-8 border-t border-slate-100  mt-8"
+            className="flex justify-center pt-8 border-t border-slate-100 mt-8"
           >
             <button
                onClick={() => { if (isJamMode && !context.interviewType) { setContext({ ...context, interviewType: "JAM (Just A Minute)" }); } onComplete(); }}
@@ -4121,14 +4132,27 @@ function ContextCollection({
         )}
       </div>
 
-      {step > 1 && (
-        <button 
-          onClick={() => setStep(step - 1)}
-          className="text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors uppercase tracking-widest flex items-center justify-center gap-2 mx-auto mt-6 px-4 py-2 rounded-full hover:bg-slate-100 "
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Previous Step
-        </button>
+      {(step > 1 || isJamMode) && (
+        <div className="flex items-center justify-center gap-3 mt-6">
+          {step > 1 && (
+            <button
+              onClick={() => setStep(step - 1)}
+              className="text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors uppercase tracking-widest flex items-center justify-center gap-2 px-4 py-2 rounded-full hover:bg-slate-100"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back
+            </button>
+          )}
+          {isJamMode && (
+            <button
+              onClick={onExit}
+              className="text-xs font-semibold text-slate-400 hover:text-rose-500 transition-colors uppercase tracking-widest flex items-center justify-center gap-2 px-4 py-2 rounded-full hover:bg-slate-100"
+            >
+              <X className="w-3.5 h-3.5" />
+              Exit JAM
+            </button>
+          )}
+        </div>
       )}
     </motion.div>
   );
