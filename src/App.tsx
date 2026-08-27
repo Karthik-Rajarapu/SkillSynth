@@ -57,9 +57,12 @@ import { SAMPLE_DNA_REPORT } from './services/sampleReport';
 import { useAudioRecorder } from './hooks/useAudioRecorder';
 import { useBodyLanguageAnalyzer } from './hooks/useBodyLanguageAnalyzer';
 import { Logo } from './components/Logo';
+import { useThemeStore } from './store/useThemeStore';
+import { useAuthStore } from './store/useAuthStore';
+import { useInitAuth } from './hooks/useInitAuth';
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Boxes } from '@/components/ui/background-boxes';
-import { auth, googleProvider, signInWithPopup, signOut, onAuthStateChanged, db, collection, addDoc, serverTimestamp, query, orderBy, getDocs, where, updateDoc, doc, setDoc, getDoc } from './firebase';
+import { auth, googleProvider, signInWithPopup, db, collection, addDoc, serverTimestamp, query, orderBy, getDocs, where, updateDoc, doc, setDoc, getDoc } from './firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { StudentRegistration } from './components/StudentRegistration';
 // Lazy-loaded: DailyDrill is one of the heaviest components and isn't needed on
@@ -80,21 +83,8 @@ const TpoDashboard = React.lazy(() => import('./components/TpoDashboard').then(m
 const ReportPage = React.lazy(() => import('./components/ReportPage'));
 
 function MainApp() {
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('theme');
-        if (saved === 'dark' || saved === 'light') return saved;
-      } catch (e) {
-        // Ignored
-      }
-      const systemPreference = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      return systemPreference;
-    }
-    return 'light';
-  });
-
-  
+  const theme = useThemeStore((state) => state.theme);
+  const toggleTheme = useThemeStore((state) => state.toggleTheme);
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -103,15 +93,16 @@ function MainApp() {
     } else {
       root.classList.remove('dark');
     }
-    try {
-      localStorage.setItem('theme', theme);
-    } catch (e) {
-      // Ignored
-    }
   }, [theme]);
 
   const [phase, setPhase] = useState<Phase>(Phase.LANDING);
-  const [user, setUser] = useState<FirebaseUser | null>(null);
+  useInitAuth();
+  const user = useAuthStore((state) => state.user);
+  const authLoading = useAuthStore((state) => state.authLoading);
+  const authError = useAuthStore((state) => state.authError);
+  const setAuthError = useAuthStore((state) => state.setAuthError);
+  const login = useAuthStore((state) => state.login);
+  const logout = useAuthStore((state) => state.logout);
   const [pendingAction, setPendingAction] = useState<'start' | 'sample' | 'jam' | null>(null);
   const [checkingEligibility, setCheckingEligibility] = useState<boolean>(false);
   const [userPlan, setUserPlan] = useState<string | null>(null);
@@ -124,7 +115,6 @@ function MainApp() {
       return null;
     }
   });
-  const [authLoading, setAuthLoading] = useState(true);
   const [context, setContext] = useState<CandidateContext>({
     goal: '',
     specialization: '',
@@ -210,7 +200,6 @@ function MainApp() {
   const hasSavedStudentReport = useRef(false);
   const hasSavedReportLocal = useRef(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
   const [dbPermissionError, setDbPermissionError] = useState<boolean>(false);
   const [questionCount, setQuestionCount] = useState(0);
   const [currentQuestion, setCurrentQuestion] = useState('');
@@ -377,91 +366,6 @@ function MainApp() {
   const [cameraRetryTrigger, setCameraRetryTrigger] = useState(0);
 
   const { startAnalysis, stopAnalysis, liveMetrics, isSupported } = useBodyLanguageAnalyzer(videoRef as React.RefObject<HTMLVideoElement>);
-
-  // Reusable trigger login function
-  const triggerLogin = () => {
-    signInWithPopup(auth, googleProvider).catch((error: any) => {
-      if (error.code === 'auth/unauthorized-domain') {
-        setAuthError('auth/unauthorized-domain');
-      } else if (error.code === 'auth/popup-closed-by-user' || error.code === 'auth/cancelled-popup-request') {
-        console.log('Popup blocked or closed, falling back to redirect...');
-        import('firebase/auth').then(({ signInWithRedirect }) => {
-          signInWithRedirect(auth, googleProvider).catch((error2: any) => {
-            if (error2.code === 'auth/unauthorized-domain') {
-              setAuthError('auth/unauthorized-domain');
-            } else {
-              console.warn("Auth redirection skipped: ", error2);
-            }
-          });
-        }).catch(err => {
-          console.error("Failed to load firebase/auth", err);
-        });
-      } else {
-        console.warn("Auth popup closed: ", error);
-        setAuthError(error.code || error.message || 'unknown');
-      }
-    });
-  };
-
-  useEffect(() => {
-    const handleDailyLogin = async (currentUser: FirebaseUser) => {
-      try {
-        const today = new Date();
-        const todayDate = today.toLocaleDateString('en-CA'); // Local YYYY-MM-DD
-        const yesterday = new Date(today);
-        yesterday.setDate(yesterday.getDate() - 1);
-        const yesterdayDate = yesterday.toLocaleDateString('en-CA');
-        
-        const userRef = doc(db, "users", currentUser.uid);
-        const snap = await getDoc(userRef);
-        
-        if (snap.exists()) {
-          const data = snap.data().gamificationStats || {};
-          const lastLoginDate = data.lastLoginDate;
-          
-          if (lastLoginDate !== todayDate) {
-            let nextStreak = data.currentStreak || 0;
-            if (lastLoginDate === yesterdayDate) {
-              nextStreak += 1;
-            } else {
-              nextStreak = 1;
-            }
-            
-            await setDoc(userRef, {
-              gamificationStats: {
-                currentStreak: nextStreak,
-                longestStreak: Math.max(nextStreak, data.longestStreak || 0),
-                lastLoginDate: todayDate,
-                totalCompleted: data.totalCompleted || 0,
-                badges: data.badges || []
-              }
-            }, { merge: true });
-          }
-        } else {
-          await setDoc(userRef, {
-            gamificationStats: {
-              currentStreak: 1,
-              longestStreak: 1,
-              lastLoginDate: todayDate,
-              totalCompleted: 0,
-              badges: []
-            }
-          }, { merge: true });
-        }
-      } catch (err) {
-        console.error("Failed to update daily login streak:", err);
-      }
-    };
-
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setAuthLoading(false);
-      if (currentUser) {
-        handleDailyLogin(currentUser);
-      }
-    });
-    return () => unsubscribe();
-  }, []);
 
   // Global Auth Guard: Force redirect to landing page if an unauthenticated visitor tries to reach a protected phase
   useEffect(() => {
@@ -1065,12 +969,12 @@ function MainApp() {
 
       <AnimatePresence mode="wait">
         {phase === Phase.LANDING && (
-          <LandingPage 
+          <LandingPage
             onStart={() => {
               setIsJamMode(false);
               if (!user) {
                 setPendingAction('start');
-                triggerLogin();
+                login();
               } else {
                 checkInterviewEligibilityAndStart(user);
               }
@@ -1078,17 +982,13 @@ function MainApp() {
             onStartJam={() => {
               if (!user) {
                 setPendingAction('jam');
-                triggerLogin();
+                login();
               } else {
                 startJamFlow(user);
               }
             }}
             setPhase={setPhase}
-            user={user}
-            authLoading={authLoading}
             dbPermissionError={dbPermissionError}
-            onLogin={triggerLogin}
-            onLogout={() => signOut(auth).catch(console.error)}
             onViewSampleReport={() => {
               // The sample DNA report is a static, read-only demo — no sign-in required.
               setReport(SAMPLE_DNA_REPORT);
@@ -1415,10 +1315,9 @@ function MainApp() {
         {phase === Phase.REPORT && report && (
           <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white"><RefreshCcw className="w-8 h-8 animate-spin" /></div>}>
             <ErrorBoundary>
-              <ReportPage 
-                report={report} 
+              <ReportPage
+                report={report}
                 onRestart={() => window.location.reload()}
-                user={user}
                 sessions={sessions}
                 sessionsLoading={sessionsLoading}
                 onLogin={() => signInWithPopup(auth, googleProvider).catch((error: any) => {
@@ -1468,7 +1367,7 @@ function MainApp() {
 
         {phase === Phase.PRICING && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="w-full">
-            <Pricing user={user} setPhase={setPhase} Phase={Phase} db={db} />
+            <Pricing setPhase={setPhase} Phase={Phase} db={db} />
           </motion.div>
         )}
 
@@ -1487,7 +1386,7 @@ function MainApp() {
       {/* Floating Theme Toggle in a corner (Bottom-Right) */}
       <div className="fixed bottom-6 right-6 z-[100]">
         <button
-          onClick={() => setTheme(prev => prev === 'light' ? 'dark' : 'light')}
+          onClick={() => toggleTheme()}
           className="p-3.5 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 rounded-full border border-slate-200 dark:border-slate-700 shadow-lg hover:shadow-xl hover:scale-110 active:scale-95 transition-all flex items-center justify-center cursor-pointer group"
           title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
           aria-label="Toggle theme"
@@ -1622,17 +1521,17 @@ function MainApp() {
   );
 }
 
-function LandingPage({ onStart, onStartJam, user, authLoading, onLogin, onLogout, onViewSampleReport, dbPermissionError, setPhase }: { 
+function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionError, setPhase }: {
   onStart: () => void;
   onStartJam: () => void;
-  user: FirebaseUser | null;
-  authLoading: boolean;
-  onLogin: () => void;
-  onLogout: () => void;
   onViewSampleReport: () => void;
   dbPermissionError?: boolean;
   setPhase: (phase: Phase) => void;
 }) {
+  const user = useAuthStore((state) => state.user);
+  const authLoading = useAuthStore((state) => state.authLoading);
+  const onLogin = useAuthStore((state) => state.login);
+  const onLogout = useAuthStore((state) => state.logout);
   const [activeHubTab, setActiveHubTab] = useState<'drill' | 'sample'>('drill');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showDemoModal, setShowDemoModal] = useState(false);
@@ -2698,7 +2597,7 @@ function LandingPage({ onStart, onStartJam, user, authLoading, onLogin, onLogout
                 {/* Main Daily Drill render */}
                 <div className="xl:col-span-3">
                   <React.Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center"><RefreshCcw className="w-6 h-6 animate-spin text-indigo-400" /></div>}>
-                    <DailyDrill user={user} dbPermissionError={dbPermissionError} onLogin={onLogin} />
+                    <DailyDrill dbPermissionError={dbPermissionError} />
                   </React.Suspense>
                 </div>
               </div>

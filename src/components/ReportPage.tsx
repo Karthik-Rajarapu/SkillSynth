@@ -9,21 +9,21 @@ import {
   Database, Flag, CheckCircle, BarChart3, Sparkles, Activity, Mic, Lightbulb, Check, ExternalLink, Camera, History
 } from 'lucide-react';
 import { SAMPLE_DNA_REPORT } from '../services/sampleReport';
-import type { User as FirebaseUser } from 'firebase/auth';
 import { SkillSynthReport } from '../types';
 import { ShareCard } from './ShareCard';
 import { Logo } from './Logo';
+import { useAuthStore } from '../store/useAuthStore';
 
-export default function ReportPage({ report: rawReport, onRestart, user, sessions, sessionsLoading, onLogin, studentReg, dbPermissionError }: { 
-  report: SkillSynthReport; 
-  onRestart: () => void; 
-  user?: FirebaseUser | null;
+export default function ReportPage({ report: rawReport, onRestart, sessions, sessionsLoading, onLogin, studentReg, dbPermissionError }: {
+  report: SkillSynthReport;
+  onRestart: () => void;
   sessions?: any[];
   sessionsLoading?: boolean;
   onLogin?: () => void;
   studentReg?: { name: string; collegeName: string; rollNumber: string } | null;
   dbPermissionError?: boolean;
 }) {
+  const user = useAuthStore((state) => state.user);
   // Normalize the incoming report so a partial or malformed AI response can never
   // white-screen the page. Spread rawReport first to preserve any extra/optional
   // fields (leadershipMetrics, softSkillsSummary, bodyLanguage, ...), then force
