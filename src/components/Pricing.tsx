@@ -27,6 +27,13 @@ interface PricingProps {
 
 export function Pricing({ user, setPhase, Phase, db }: PricingProps) {
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<string>('six_month');
+  const [hoveredPlan, setHoveredPlan] = useState<string | null>(null);
+
+  const activePlan = hoveredPlan || selectedPlan;
+  const isMonthlyActive = activePlan === 'monthly';
+  const isSixMonthActive = activePlan === 'six_month';
+  const isAnnualActive = activePlan === 'annual';
 
   useEffect(() => {
     if (!user) {
@@ -202,16 +209,25 @@ export function Pricing({ user, setPhase, Phase, db }: PricingProps) {
             sit above any overflow from the scaled center card. The cards themselves stay
             visually identical — only pointer-event priority is corrected.
         */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-5xl items-center">
+        <div 
+          className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-5xl items-center"
+          onMouseLeave={() => setHoveredPlan(null)}
+        >
           
           {/* ── MONTHLY ₹299 ─────────────────────────────────────────────── */}
           <motion.div 
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="bg-[#FBFAF7] rounded-3xl p-8 shadow-[0_8px_30px_rgba(23,20,17,0.04)] border border-[#D8D3C9] flex flex-col h-full relative hover:border-[#8B6B4A]/50 transition-colors text-left cursor-pointer"
+            className={`bg-[#FBFAF7] rounded-3xl p-8 flex flex-col h-full relative text-left cursor-pointer transition-all duration-300 ease-out ${
+              isMonthlyActive
+                ? 'shadow-2xl border-2 border-[#8B6B4A] -translate-y-1.5'
+                : 'shadow-[0_8px_30px_rgba(23,20,17,0.04)] border border-[#D8D3C9] hover:border-[#8B6B4A]/50 translate-y-0'
+            }`}
             style={{ zIndex: 12 }}
-            onClick={() => { if (loadingPlan === null) handleSelectPlan('monthly', 299); }}
+            onMouseEnter={() => setHoveredPlan('monthly')}
+            onMouseLeave={() => setHoveredPlan(null)}
+            onClick={() => { setSelectedPlan('monthly'); if (loadingPlan === null) handleSelectPlan('monthly', 299); }}
           >
             <div className="mb-8">
               {/* Plan title */}
@@ -222,12 +238,12 @@ export function Pricing({ user, setPhase, Phase, db }: PricingProps) {
                 <span className="text-4xl font-extrabold tracking-tight">₹299</span>
                 <span className="text-[#5A534B] ml-1.5 text-sm font-semibold">/month</span>
               </div>
-              <p className="mt-1.5 text-sm text-[#6B6259] font-medium">Billed monthly</p>
+              <p className="mt-1.5 text-sm font-semibold text-[#5A534B]">Billed monthly</p>
             </div>
             
             <ul className="space-y-3.5 mb-8 flex-1">
               {proFeatures.map((feat, i) => (
-                <li key={i} className="flex gap-3 text-sm text-[#38332D] font-medium">
+                <li key={i} className="flex gap-3 text-sm text-[#171411] font-semibold">
                   <Check className="w-4.5 h-4.5 text-[#8B6B4A] shrink-0 mt-0.5" />
                   <span>{feat}</span>
                 </li>
@@ -236,10 +252,14 @@ export function Pricing({ user, setPhase, Phase, db }: PricingProps) {
 
             {/* Button — z-index ensures it's always on top of adjacent 6 Months scaled card */}
             <button 
-              onClick={(e) => { e.stopPropagation(); if (loadingPlan === null) handleSelectPlan('monthly', 299); }}
+              onClick={(e) => { e.stopPropagation(); setSelectedPlan('monthly'); if (loadingPlan === null) handleSelectPlan('monthly', 299); }}
               disabled={loadingPlan !== null}
               style={{ position: 'relative', zIndex: 20, pointerEvents: 'auto' }}
-              className="w-full py-3.5 px-4 rounded-xl font-semibold bg-[#ECE8DF] text-[#171411] hover:bg-[#E0D9CE] border border-[#D8D3C9] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+              className={`w-full py-3.5 px-4 rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+                isMonthlyActive
+                  ? 'bg-[#171411] text-white hover:bg-[#5A3D28] shadow-md'
+                  : 'bg-[#ECE8DF] text-[#171411] hover:bg-[#E0D9CE] border border-[#D8D3C9]'
+              }`}
             >
               {loadingPlan === 'monthly' ? <Loader2 className="w-5 h-5 animate-spin" /> : "Choose Plan"}
             </button>
@@ -250,9 +270,15 @@ export function Pricing({ user, setPhase, Phase, db }: PricingProps) {
             initial={{ opacity: 0, scale: 0.95, y: 30 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="bg-[#FBFAF7] rounded-3xl p-8 shadow-2xl border-2 border-[#8B6B4A] flex flex-col h-full relative lg:scale-105 text-left cursor-pointer"
+            className={`bg-[#FBFAF7] rounded-3xl p-8 flex flex-col h-full relative lg:scale-105 text-left cursor-pointer transition-all duration-300 ease-out ${
+              isSixMonthActive
+                ? 'shadow-2xl border-2 border-[#8B6B4A] -translate-y-1.5'
+                : 'shadow-[0_8px_30px_rgba(23,20,17,0.04)] border border-[#D8D3C9] hover:border-[#8B6B4A]/50 translate-y-0'
+            }`}
             style={{ zIndex: 10 }}
-            onClick={() => { if (loadingPlan === null) handleSelectPlan('six_month', 1499); }}
+            onMouseEnter={() => setHoveredPlan('six_month')}
+            onMouseLeave={() => setHoveredPlan(null)}
+            onClick={() => { setSelectedPlan('six_month'); if (loadingPlan === null) handleSelectPlan('six_month', 1499); }}
           >
             <div className="absolute -top-4 inset-x-0 flex justify-center">
               <span className="px-3.5 py-1 bg-[#8B6B4A] text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
@@ -279,10 +305,14 @@ export function Pricing({ user, setPhase, Phase, db }: PricingProps) {
             </ul>
 
             <button 
-              onClick={(e) => { e.stopPropagation(); if (loadingPlan === null) handleSelectPlan('six_month', 1499); }}
+              onClick={(e) => { e.stopPropagation(); setSelectedPlan('six_month'); if (loadingPlan === null) handleSelectPlan('six_month', 1499); }}
               disabled={loadingPlan !== null}
               style={{ position: 'relative', zIndex: 20, pointerEvents: 'auto' }}
-              className="w-full py-3.5 px-4 rounded-xl font-semibold bg-[#171411] text-white hover:bg-[#5A3D28] shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+              className={`w-full py-3.5 px-4 rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+                isSixMonthActive
+                  ? 'bg-[#171411] text-white hover:bg-[#5A3D28] shadow-md'
+                  : 'bg-[#ECE8DF] text-[#171411] hover:bg-[#E0D9CE] border border-[#D8D3C9]'
+              }`}
             >
               {loadingPlan === 'six_month' ? <Loader2 className="w-5 h-5 animate-spin" /> : "Choose Plan"}
             </button>
@@ -293,9 +323,15 @@ export function Pricing({ user, setPhase, Phase, db }: PricingProps) {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
-            className="bg-[#FBFAF7] rounded-3xl p-8 shadow-[0_8px_30px_rgba(23,20,17,0.04)] border border-[#D8D3C9] flex flex-col h-full relative hover:border-[#8B6B4A]/50 transition-colors text-left cursor-pointer"
+            className={`bg-[#FBFAF7] rounded-3xl p-8 flex flex-col h-full relative text-left cursor-pointer transition-all duration-300 ease-out ${
+              isAnnualActive
+                ? 'shadow-2xl border-2 border-[#8B6B4A] -translate-y-1.5'
+                : 'shadow-[0_8px_30px_rgba(23,20,17,0.04)] border border-[#D8D3C9] hover:border-[#8B6B4A]/50 translate-y-0'
+            }`}
             style={{ zIndex: 12 }}
-            onClick={() => { if (loadingPlan === null) handleSelectPlan('annual', 2999); }}
+            onMouseEnter={() => setHoveredPlan('annual')}
+            onMouseLeave={() => setHoveredPlan(null)}
+            onClick={() => { setSelectedPlan('annual'); if (loadingPlan === null) handleSelectPlan('annual', 2999); }}
           >
             <div className="absolute -top-4 inset-x-0 flex justify-center">
               <span className="px-3.5 py-1 bg-[#171411] text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-sm">
@@ -314,7 +350,7 @@ export function Pricing({ user, setPhase, Phase, db }: PricingProps) {
             
             <ul className="space-y-3.5 mb-8 flex-1">
               {proFeatures.map((feat, i) => (
-                <li key={i} className="flex gap-3 text-sm text-[#38332D] font-medium">
+                <li key={i} className="flex gap-3 text-sm text-[#171411] font-semibold">
                   <Check className="w-4.5 h-4.5 text-[#8B6B4A] shrink-0 mt-0.5" />
                   <span>{feat}</span>
                 </li>
@@ -322,10 +358,14 @@ export function Pricing({ user, setPhase, Phase, db }: PricingProps) {
             </ul>
 
             <button 
-              onClick={(e) => { e.stopPropagation(); if (loadingPlan === null) handleSelectPlan('annual', 2999); }}
+              onClick={(e) => { e.stopPropagation(); setSelectedPlan('annual'); if (loadingPlan === null) handleSelectPlan('annual', 2999); }}
               disabled={loadingPlan !== null}
               style={{ position: 'relative', zIndex: 20, pointerEvents: 'auto' }}
-              className="w-full py-3.5 px-4 rounded-xl font-semibold bg-[#ECE8DF] text-[#171411] hover:bg-[#E0D9CE] border border-[#D8D3C9] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+              className={`w-full py-3.5 px-4 rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+                isAnnualActive
+                  ? 'bg-[#171411] text-white hover:bg-[#5A3D28] shadow-md'
+                  : 'bg-[#ECE8DF] text-[#171411] hover:bg-[#E0D9CE] border border-[#D8D3C9]'
+              }`}
             >
               {loadingPlan === 'annual' ? <Loader2 className="w-5 h-5 animate-spin" /> : "Choose Plan"}
             </button>
