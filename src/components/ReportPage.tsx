@@ -13,10 +13,10 @@ import {
   Layers, Lock
 } from 'lucide-react';
 import { SAMPLE_DNA_REPORT } from '../services/sampleReport';
-import type { User as FirebaseUser } from 'firebase/auth';
 import { SkillSynthReport } from '../types';
 import { ShareCard } from './ShareCard';
 import { Logo } from './Logo';
+import { useAuthStore } from '../store/useAuthStore';
 
 // ─── Design Tokens (Warm Earthy Luxury Palette) ───────────────────────────────
 const C = {
@@ -290,7 +290,6 @@ function HorizontalBar({ value, color = C.accent }: { value: number; color?: str
 export default function ReportPage({
   report: rawReport,
   onRestart,
-  user,
   sessions,
   sessionsLoading,
   onLogin,
@@ -299,13 +298,13 @@ export default function ReportPage({
 }: {
   report: SkillSynthReport;
   onRestart: () => void;
-  user?: FirebaseUser | null;
   sessions?: any[];
   sessionsLoading?: boolean;
   onLogin?: () => void;
   studentReg?: { name: string; collegeName: string; rollNumber: string } | null;
   dbPermissionError?: boolean;
 }) {
+  const user = useAuthStore((state) => state.user);
   // Normalize incoming report safely
   const report: SkillSynthReport = {
     ...rawReport,
