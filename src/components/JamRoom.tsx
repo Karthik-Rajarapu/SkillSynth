@@ -107,7 +107,7 @@ export function JamRoom({ context, jamTopic, onComplete }: JamRoomProps) {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] bg-slate-50 dark:bg-slate-900 rounded-xl p-8 border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden">
+    <div className="flex flex-col items-center justify-center min-h-[60vh] bg-slate-50  rounded-xl p-8 border border-slate-200  shadow-sm relative overflow-hidden">
       <video ref={localVideoRef} autoPlay playsInline muted className="hidden" />
       
       {isEvaluating ? (
@@ -116,9 +116,9 @@ export function JamRoom({ context, jamTopic, onComplete }: JamRoomProps) {
           animate={{ opacity: 1 }}
           className="flex flex-col items-center justify-center space-y-6"
         >
-          <Loader2 className="w-12 h-12 text-blue-600 dark:text-blue-400 animate-spin" />
-          <h2 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">Analyzing your JAM Session...</h2>
-          <p className="text-slate-500 dark:text-slate-400 text-center max-w-md">
+          <Loader2 className="w-12 h-12 text-blue-600  animate-spin" />
+          <h2 className="text-2xl font-semibold text-slate-900 ">Analyzing your JAM Session...</h2>
+          <p className="text-slate-500  text-center max-w-md">
             Evaluating your fluency, coherence, relevance, and presence using our multimodal DNA engine.
           </p>
         </motion.div>
@@ -129,20 +129,20 @@ export function JamRoom({ context, jamTopic, onComplete }: JamRoomProps) {
           className="w-full max-w-3xl flex flex-col items-center space-y-8"
         >
           <div className="text-center space-y-4">
-            <h3 className="text-sm font-bold tracking-widest text-blue-600 dark:text-blue-400 uppercase">
+            <h3 className="text-sm font-bold tracking-widest text-blue-600  uppercase">
               {isPrepPhase ? "Preparation Round" : "Speaking Round"}
             </h3>
-            <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
+            <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900  tracking-tight leading-tight">
               {jamTopic.topic}
             </h1>
-            <p className="text-lg text-slate-600 dark:text-slate-300 italic">
+            <p className="text-lg text-slate-600  italic">
               Hint: {jamTopic.framingHint}
             </p>
           </div>
 
-          <div className="flex flex-col items-center justify-center p-8 bg-white dark:bg-slate-800 rounded-full shadow-lg border-4 border-slate-100 dark:border-slate-700 w-48 h-48 relative">
+          <div className="flex flex-col items-center justify-center p-8 bg-white  rounded-full shadow-lg border-4 border-slate-100  w-48 h-48 relative">
             <Clock className={`absolute top-6 w-6 h-6 ${isPrepPhase ? 'text-amber-500' : 'text-red-500'}`} />
-            <span className={`text-6xl font-black ${isPrepPhase ? 'text-slate-800 dark:text-slate-100' : 'text-red-600 dark:text-red-400'}`}>
+            <span className={`text-6xl font-black ${isPrepPhase ? 'text-slate-800 ' : 'text-red-600 '}`}>
               {isPrepPhase ? prepTimeLeft : speakTimeLeft}
             </span>
             <span className="text-sm font-medium text-slate-500 mt-2 uppercase tracking-wide">Seconds Left</span>
@@ -156,7 +156,7 @@ export function JamRoom({ context, jamTopic, onComplete }: JamRoomProps) {
               Skip Prep & Start Speaking
             </button>
           ) : (
-            <div className="flex items-center space-x-3 text-red-500 font-semibold bg-red-50 dark:bg-red-500/10 px-6 py-3 rounded-full">
+            <div className="flex items-center space-x-3 text-red-500 font-semibold bg-red-50  px-6 py-3 rounded-full">
               <Mic className="w-5 h-5 animate-pulse" />
               <span>Recording live... speak clearly!</span>
             </div>
