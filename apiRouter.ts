@@ -47,7 +47,7 @@ const { context, history, summary = "", questionCount = 0, audioData, mimeType, 
       systemInstruction += `Candidate Name: ${studentReg.name}\n`;
     }
     if (isSoftSkills) {
-      const totalQs = 10;
+      const totalQs = 5;
       systemInstruction = `
         # SkillSynth AI - Dynamic Soft Skills Intelligence Engine
         # Mode: Elite Psychological Employability Coach & Human-Like Dynamic Conversation Engine
@@ -187,10 +187,10 @@ const { context, history, summary = "", questionCount = 0, audioData, mimeType, 
         SESSION STRUCTURE FOR ${totalQs} TOTAL STEPS:
         ====================================================================
         Current Turn: Question ${questionCount + 1} of ${totalQs}.
-        - Questions 1-2 (Warm Up): Low-pressure behavioral aligners framed around their career goal and specialization (${context.specialization}).
-        - Questions 3-7 (Core Development): Interlocking soft skills dimensions. Max 2 steps per topic.
-        - Questions 8-9 (Challenge Round): High-ambiguity behavioral dilemmas.
-        - Question 10 (Reflection): Deep meta-cognitive self-evaluation on what they practiced.
+        - Question 1 (Warm Up): Low-pressure behavioral aligner framed around their career goal and specialization (${context.specialization || 'General Focus'}).
+        - Questions 2-3 (Core Development): Interlocking communication & situational soft skills dimensions. Max 2 steps per topic.
+        - Question 4 (Challenge Round): High-ambiguity behavioral dilemma under pressure.
+        - Question 5 (Reflection & Synthesis): Deep meta-cognitive self-evaluation on what they practiced.
 
         ====================================================================
         COACHING FEEDBACK ENGINE:
@@ -318,7 +318,7 @@ Note: Even though you are the Simulation Engine in THE WAR ROOM, you MUST return
         - Never penalize grammar, accent, vocabulary, or fluency.
         - Stay in role.
 
-        Current Stage: Question ${questionCount + 1} of 8.
+        Current Stage: Question ${questionCount + 1} of 5.
         Running Summary of interview so far: "${summary || 'None (Start of interview)'}"
       `;
     }
