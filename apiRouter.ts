@@ -656,6 +656,58 @@ apiRouter.post("/jam/evaluate", async (req, res) => {
 });
 
 
+apiRouter.post("/create-order", async (req, res) => {
+  try {
+    const { amount, currency = "INR" } = req.body;
+    if (!amount) {
+      return res.status(400).json({ error: "Amount is required" });
+    }
+    const key_id = process.env.RAZORPAY_KEY_ID || process.env.VITE_RAZORPAY_KEY_ID || "rzp_test_T5OZaRctdZzNVn";
+    const key_secret = process.env.RAZORPAY_KEY_SECRET || "Awoeo0CqoB6F6LhUg7rWNjQE";
+    const razorpay = new Razorpay({ key_id, key_secret });
+
+    const options = {
+      amount: Math.round(Number(amount)),
+      currency,
+      receipt: `rcpt_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+    };
+    const order = await razorpay.orders.create(options);
+    res.json({
+      order_id: order.id,
+      amount: order.amount,
+      currency: order.currency,
+    });
+  } catch (error: any) {
+    console.error("Error creating Razorpay order:", error);
+    res.status(500).json({ error: error.message || "Failed to create order" });
+  }
+});
+
+apiRouter.post("/verify-payment", async (req, res) => {
+  try {
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return res.status(400).json({ error: "Missing payment verification parameters" });
+    }
+    const secret = process.env.RAZORPAY_KEY_SECRET || "Awoeo0CqoB6F6LhUg7rWNjQE";
+    const body = `${razorpay_order_id}|${razorpay_payment_id}`;
+    const expectedSignature = crypto
+      .createHmac("sha256", secret)
+      .update(body)
+      .digest("hex");
+
+    const isVerified = expectedSignature === razorpay_signature;
+    if (isVerified) {
+      res.json({ verified: true });
+    } else {
+      res.status(400).json({ verified: false, error: "Invalid payment signature" });
+    }
+  } catch (error: any) {
+    console.error("Error verifying payment:", error);
+    res.status(500).json({ error: error.message || "Failed to verify payment" });
+  }
+});
+
 import { handler as reportEnqueueHandler } from './netlify/functions/report-enqueue';
 import { handler as reportGenerateHandler } from './netlify/functions/report-generate-background';
 

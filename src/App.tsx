@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useScroll, useTransform, useSpring, useMotionValue, useReducedMotion } from 'motion/react';
 import { 
   User, 
   Briefcase, 
@@ -32,7 +32,6 @@ import {
   LogOut,
   Download,
   Sun,
-  Moon,
   History,
   Camera,
   Flag,
@@ -71,11 +70,12 @@ const DailyDrill = React.lazy(() => import('./components/DailyDrill').then(m => 
 import { PrivacyPolicy, TermsOfService, RefundPolicy, ContactUs, ShippingPolicy } from './components/LegalPages';
 import { Pricing } from './components/Pricing';
 import { ShareCard } from './components/ShareCard';
+import { CareerDNASection } from './components/CareerDNASection';
+import { UpcomingFeatures } from './components/UpcomingFeatures';
 import { jsPDF } from 'jspdf';
 import { toPng } from 'html-to-image';
-import heroImage from './assets/images/skillsynth_hero_1779014507575.png';
 import careerTailoringImage from './assets/images/career_tailoring_1781930938604.jpg';
-import aiMockInterviewHero from './assets/images/ai_mock_interview_hero_1782154468159.jpg';
+import heroStudentImage from './assets/images/hero-student.jpg';
 import collegePlacementDashboard from './assets/images/college_placement_dashboard_1782154485459.jpg';
 
 import { Routes, Route, Link } from 'react-router-dom';
@@ -83,17 +83,7 @@ const TpoDashboard = React.lazy(() => import('./components/TpoDashboard').then(m
 const ReportPage = React.lazy(() => import('./components/ReportPage'));
 
 function MainApp() {
-  const theme = useThemeStore((state) => state.theme);
-  const toggleTheme = useThemeStore((state) => state.toggleTheme);
-
-  useEffect(() => {
-    const root = window.document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-  }, [theme]);
+  const shouldReduceMotion = useReducedMotion();
 
   const [phase, setPhase] = useState<Phase>(Phase.LANDING);
   useInitAuth();
@@ -948,10 +938,10 @@ function MainApp() {
   };
 
   return (
-    <div className={`min-h-[100dvh] flex flex-col items-center justify-center p-4 md:p-8 overflow-x-hidden transition-colors duration-700 ${
+    <div className={`min-h-[100dvh] w-full flex flex-col items-center justify-center p-4 md:p-8 overflow-x-hidden transition-colors duration-700 bg-[#F7F4ED] text-[#17191D] ${
       phase === Phase.INTERVIEW 
-        ? 'lg:h-screen lg:overflow-hidden bg-slate-50 dark:bg-slate-950' 
-        : 'bg-slate-50 dark:bg-slate-950'
+        ? 'lg:h-screen lg:overflow-hidden' 
+        : ''
     }`}>
       <AnimatePresence>
         {phase !== Phase.LANDING && phase !== Phase.LOADING_REPORT && !(phase === Phase.CONTEXT && isJamMode) && (
@@ -960,7 +950,7 @@ function MainApp() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
             onClick={handleBack}
-            className="fixed top-8 left-8 z-[60] p-3 bg-white dark:bg-slate-900 rounded-full border border-slate-100 dark:border-slate-800 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-all text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 group"
+            className="fixed top-8 left-8 z-[60] p-3 bg-white  rounded-full border border-slate-100  shadow-sm hover:bg-slate-50  transition-all text-slate-600  hover:text-indigo-600  group"
           >
             <ArrowLeft className="w-5 h-5 transition-transform group-hover:-translate-x-1" />
           </motion.button>
@@ -1006,10 +996,10 @@ function MainApp() {
                     <div className="w-12 h-12 bg-red-500/20 rounded-full flex items-center justify-center mx-auto">
                       <AlertCircle className="w-6 h-6 text-red-500" />
                     </div>
-                    <p className="text-sm font-medium text-slate-700 dark:text-red-200">{cameraError}</p>
+                    <p className="text-sm font-medium text-slate-700 ">{cameraError}</p>
                     <button 
                       onClick={() => setCameraRetryTrigger(prev => prev + 1)}
-                      className="px-4 py-2 bg-slate-200 hover:bg-slate-300 dark:bg-white/10 dark:hover:bg-white/20 text-slate-900 dark:text-white rounded-lg text-sm font-medium transition-colors"
+                      className="px-4 py-2 bg-slate-200 hover:bg-slate-300   text-slate-900  rounded-lg text-sm font-medium transition-colors"
                     >
                       Retry Camera
                     </button>
@@ -1034,12 +1024,12 @@ function MainApp() {
                 <motion.div 
                   initial={{ opacity: 0, y: 15 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="space-y-5 p-6 rounded-[2rem] border border-slate-200/40 dark:border-slate-800/80 bg-white/30 dark:bg-slate-900/40 shadow-xs"
+                  className="space-y-5 p-6 rounded-[2rem] border border-slate-200/40  bg-white/30  shadow-xs"
                 >
                   <div className="relative flex py-2 items-center">
-                    <div className="flex-grow border-t border-slate-200/60 dark:border-slate-800/60 font-medium"></div>
-                    <span className="flex-shrink mx-4 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Or Select a Standard Role</span>
-                    <div className="flex-grow border-t border-slate-200/60 dark:border-slate-800/60 font-medium"></div>
+                    <div className="flex-grow border-t border-slate-200/60  font-medium"></div>
+                    <span className="flex-shrink mx-4 text-[10px] font-bold uppercase tracking-widest text-slate-400 ">Or Select a Standard Role</span>
+                    <div className="flex-grow border-t border-slate-200/60  font-medium"></div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-1">
                     {["Software Engineer", "Data Analyst", "Product Manager", "MBA / Business", "Sales / Marketing", "General Placement"].map((option) => {
@@ -1053,8 +1043,8 @@ function MainApp() {
                           }}
                           className={`flex items-center justify-between px-5 py-3.5 rounded-2xl border transition-all text-left group relative overflow-hidden ${
                             isSelected 
-                              ? "border-indigo-650 bg-indigo-600 dark:bg-white dark:border-white text-white dark:text-slate-900 shadow-md scale-[1.01]" 
-                              : "border-slate-200/60 dark:border-slate-800/65 bg-white/40 dark:bg-slate-900/30 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-705 hover:shadow-xs"
+                              ? "border-indigo-650 bg-indigo-600   text-white  shadow-md scale-[1.01]" 
+                              : "border-slate-200/60  bg-white/40  hover:bg-white  hover:border-slate-300  hover:shadow-xs"
                           }`}
                         >
                           {isSelected && (
@@ -1064,20 +1054,20 @@ function MainApp() {
                           <div className="flex items-center gap-2.5">
                             <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center transition-all ${
                               isSelected
-                                ? 'border-white dark:border-indigo-600 bg-white dark:bg-indigo-600'
-                                : 'border-slate-300 dark:border-slate-700 bg-transparent'
+                                ? 'border-white  bg-white '
+                                : 'border-slate-300  bg-transparent'
                             }`}>
                               {isSelected && (
-                                <span className="w-1 h-1 rounded-full bg-indigo-605 dark:bg-white" />
+                                <span className="w-1 h-1 rounded-full bg-indigo-605 " />
                               )}
                             </span>
                             <span className={`font-semibold text-xs transition-colors ${
-                              isSelected ? "text-white dark:text-slate-900" : "text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white"
+                              isSelected ? "text-white " : "text-slate-700  group-hover:text-slate-900 "
                             }`}>{option}</span>
                           </div>
 
                           <ChevronRight className={`w-3.5 h-3.5 transition-transform group-hover:translate-x-1 ${
-                            isSelected ? "text-white/85 dark:text-slate-900/80" : "text-slate-400 group-hover:text-slate-650 dark:group-hover:text-slate-300"
+                            isSelected ? "text-white/85 " : "text-slate-400 group-hover:text-slate-650 "
                           }`} />
                         </button>
                       );
@@ -1374,31 +1364,16 @@ function MainApp() {
       </AnimatePresence>
 
       {checkingEligibility && (
-        <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
-          <div className="text-center space-y-4 p-8 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800 max-w-sm mx-auto">
-            <Loader2 className="w-12 h-12 animate-spin text-indigo-600 dark:text-indigo-400 mx-auto" />
-            <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">Verifying Account Status</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-medium">Checking your subscription plans and previous interview assessment limits...</p>
+        <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-white/80  backdrop-blur-md">
+          <div className="text-center space-y-4 p-8 bg-white  rounded-3xl shadow-2xl border border-slate-100  max-w-sm mx-auto">
+            <Loader2 className="w-12 h-12 animate-spin text-indigo-600  mx-auto" />
+            <h3 className="text-lg font-extrabold text-slate-900 ">Verifying Account Status</h3>
+            <p className="text-xs text-slate-500  leading-relaxed font-medium">Checking your subscription plans and previous interview assessment limits...</p>
           </div>
         </div>
       )}
 
       {/* Floating Theme Toggle in a corner (Bottom-Right) */}
-      <div className="fixed bottom-6 right-6 z-[100]">
-        <button
-          onClick={() => toggleTheme()}
-          className="p-3.5 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 rounded-full border border-slate-200 dark:border-slate-700 shadow-lg hover:shadow-xl hover:scale-110 active:scale-95 transition-all flex items-center justify-center cursor-pointer group"
-          title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-          aria-label="Toggle theme"
-          id="theme-toggle-btn"
-        >
-          {theme === 'light' ? (
-            <Moon className="w-5 h-5 text-slate-700 group-hover:text-indigo-600 transition-colors" />
-          ) : (
-            <Sun className="w-5 h-5 text-amber-500 group-hover:text-amber-400 transition-colors" />
-          )}
-        </button>
-      </div>
 
       {authError && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[1000] flex items-center justify-center p-4">
@@ -1406,42 +1381,42 @@ function MainApp() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl relative overflow-hidden text-left"
+            className="bg-white  border border-slate-200  rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl relative overflow-hidden text-left"
           >
-            <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/10 dark:bg-indigo-500/5 rounded-full blur-2xl pointer-events-none" />
+            <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/10  rounded-full blur-2xl pointer-events-none" />
             <div className="space-y-6 relative z-10">
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-xl flex items-center justify-center shrink-0 shadow-sm">
+                <div className="w-12 h-12 bg-indigo-50  text-indigo-600  rounded-xl flex items-center justify-center shrink-0 shadow-sm">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m0-10.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.75c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.75h-.152c-3.196 0-6.1-1.249-8.25-3.286Zm0 13.036h.008v.008H12v-.008Z" />
                   </svg>
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">Authorized Domain Required</h3>
+                  <h3 className="text-xl font-bold text-slate-900 ">Authorized Domain Required</h3>
                   <p className="text-xs text-orange-500 font-semibold uppercase tracking-wider font-mono">Firebase ID: {authError}</p>
                 </div>
               </div>
 
-              <div className="space-y-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <div className="space-y-4 text-sm text-slate-600  leading-relaxed">
                 <p>
                   Your current deployment is running on a secure domain that isn't authorized in your Firebase project <strong>skilsynth</strong> yet.
                 </p>
                 
-                <div className="bg-slate-50 dark:bg-slate-950 rounded-2xl p-4 border border-slate-100 dark:border-slate-800 space-y-3">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wider">How to enable login:</span>
-                  <ol className="list-decimal pl-4 text-xs space-y-1.5 text-slate-500 dark:text-slate-400">
+                <div className="bg-slate-50  rounded-2xl p-4 border border-slate-100  space-y-3">
+                  <span className="text-[10px] uppercase font-bold text-slate-400  tracking-wider">How to enable login:</span>
+                  <ol className="list-decimal pl-4 text-xs space-y-1.5 text-slate-500 ">
                     <li>Open your <strong>Firebase Console</strong> for project <code>skilsynth</code>.</li>
                     <li>Go to <strong>Authentication</strong> &rarr; <strong>Settings</strong> tab.</li>
                     <li>Find the <strong>Authorized domains</strong> section.</li>
                     <li>Click <strong>Add domain</strong> and paste our app URL:</li>
                   </ol>
-                  <div className="flex items-center gap-2 bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800">
-                    <span className="text-xs font-mono select-all text-indigo-600 dark:text-indigo-400 break-all">{window.location.hostname}</span>
+                  <div className="flex items-center gap-2 bg-white  px-3 py-2 rounded-lg border border-slate-200 ">
+                    <span className="text-xs font-mono select-all text-indigo-600  break-all">{window.location.hostname}</span>
                     <button 
                       onClick={() => {
                         navigator.clipboard.writeText(window.location.hostname);
                       }} 
-                      className="text-[10px] font-semibold text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 ml-auto flex items-center justify-center gap-1 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 px-2 py-1 rounded"
+                      className="text-[10px] font-semibold text-slate-500 hover:text-indigo-600  ml-auto flex items-center justify-center gap-1 cursor-pointer hover:bg-slate-50  px-2 py-1 rounded"
                     >
                       Copy
                     </button>
@@ -1456,7 +1431,7 @@ function MainApp() {
               <div className="pt-2">
                 <button
                   onClick={() => setAuthError(null)}
-                  className="w-full py-3 bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition-colors shadow-md cursor-pointer text-center"
+                  className="w-full py-3 bg-slate-900 hover:bg-slate-800   text-white rounded-xl text-sm font-semibold transition-colors shadow-md cursor-pointer text-center"
                 >
                   Close and Continue
                 </button>
@@ -1481,17 +1456,17 @@ function MainApp() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-8 shadow-2xl border border-slate-200 dark:border-slate-800 text-center space-y-6"
+              className="relative w-full max-w-md bg-white  rounded-3xl p-8 shadow-2xl border border-slate-200  text-center space-y-6"
             >
-              <div className="w-16 h-16 bg-indigo-50 dark:bg-indigo-900/30 rounded-2xl flex items-center justify-center mx-auto text-indigo-600 shadow-sm border border-indigo-100 dark:border-indigo-800/50">
+              <div className="w-16 h-16 bg-indigo-50  rounded-2xl flex items-center justify-center mx-auto text-indigo-600 shadow-sm border border-indigo-100 ">
                 <Star className="w-8 h-8 fill-indigo-600 text-indigo-600" />
               </div>
               
               <div className="space-y-2">
-                <h3 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                <h3 className="text-2xl font-black text-slate-900  tracking-tight">
                   Free Limit Reached
                 </h3>
-                <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed max-w-sm mx-auto">
+                <p className="text-slate-500  text-sm leading-relaxed max-w-sm mx-auto">
                   You have completed your free mock interview assessment! To take another interview and unlock continuous AI coaching and premium reports, upgrade to Pro.
                 </p>
               </div>
@@ -1499,7 +1474,7 @@ function MainApp() {
               <div className="grid grid-cols-2 gap-3 pt-4">
                 <button
                   onClick={() => setShowProUpgradeModal(false)}
-                  className="px-4 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold transition-colors cursor-pointer"
+                  className="px-4 py-3 bg-slate-100 hover:bg-slate-200   text-slate-700  rounded-xl font-bold transition-colors cursor-pointer"
                 >
                   Close
                 </button>
@@ -1508,7 +1483,7 @@ function MainApp() {
                     setShowProUpgradeModal(false);
                     setPhase(Phase.PRICING);
                   }}
-                  className="px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition-all shadow-md shadow-indigo-200 dark:shadow-none hover:-translate-y-0.5 cursor-pointer"
+                  className="px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition-all shadow-md shadow-indigo-200  hover:-translate-y-0.5 cursor-pointer"
                 >
                   Upgrade to Pro
                 </button>
@@ -1521,6 +1496,92 @@ function MainApp() {
   );
 }
 
+// Scorecard Metric Progress Bars - React State Mount-Triggered Left-to-Right Fill Animation
+const ScorecardMetricBars: React.FC = () => {
+  const [scorecardAnimated, setScorecardAnimated] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setScorecardAnimated(true);
+    }, 200);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <div className="space-y-2 sm:space-y-2.5 lg:space-y-3.5 font-['Inter',sans-serif]">
+      <div>
+        <div className="flex justify-between items-center text-[13px] sm:text-[13.5px] mb-1 font-['Inter',sans-serif]">
+          <span className="font-extrabold text-[#111111]" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}>Communication Quality</span>
+          <span className="font-extrabold text-[#111111]" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}>84%</span>
+        </div>
+        <div className="h-1.5 sm:h-2 w-full bg-[#E8E0D3] rounded-full overflow-hidden p-0.5">
+          <div 
+            style={{ 
+              width: scorecardAnimated ? '84%' : '0%',
+              transition: 'width 2200ms cubic-bezier(0.22, 1, 0.36, 1)',
+              transitionDelay: '0ms',
+              willChange: 'width'
+            }}
+            className="h-full bg-[#8A5525] rounded-full shadow-xs" 
+          />
+        </div>
+      </div>
+      <div>
+        <div className="flex justify-between items-center text-[13px] sm:text-[13.5px] mb-1 font-['Inter',sans-serif]">
+          <span className="font-extrabold text-[#111111]" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}>Leadership Capability</span>
+          <span className="font-extrabold text-[#111111]" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}>89%</span>
+        </div>
+        <div className="h-1.5 sm:h-2 w-full bg-[#E8E0D3] rounded-full overflow-hidden p-0.5">
+          <div 
+            style={{ 
+              width: scorecardAnimated ? '89%' : '0%',
+              transition: 'width 2200ms cubic-bezier(0.22, 1, 0.36, 1)',
+              transitionDelay: '350ms',
+              willChange: 'width'
+            }}
+            className="h-full bg-[#8A5525] rounded-full shadow-xs" 
+          />
+        </div>
+      </div>
+      <div>
+        <div className="flex justify-between items-center text-[13px] sm:text-[13.5px] mb-1 font-['Inter',sans-serif]">
+          <span className="font-extrabold text-[#111111]" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}>Interview Readiness</span>
+          <span className="font-extrabold text-[#111111]" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}>78%</span>
+        </div>
+        <div className="h-1.5 sm:h-2 w-full bg-[#E8E0D3] rounded-full overflow-hidden p-0.5">
+          <div 
+            style={{ 
+              width: scorecardAnimated ? '78%' : '0%',
+              transition: 'width 2200ms cubic-bezier(0.22, 1, 0.36, 1)',
+              transitionDelay: '700ms',
+              willChange: 'width'
+            }}
+            className="h-full bg-[#8A5525] rounded-full shadow-xs" 
+          />
+        </div>
+      </div>
+      <div>
+        <div className="flex justify-between items-center text-[13px] sm:text-[13.5px] mb-1 font-['Inter',sans-serif]">
+          <span className="font-extrabold text-[#111111]" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}>Technical Proficiency</span>
+          <span className="font-extrabold text-[#111111]" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}>82%</span>
+        </div>
+        <div className="h-1.5 sm:h-2 w-full bg-[#E8E0D3] rounded-full overflow-hidden p-0.5">
+          <div 
+            style={{ 
+              width: scorecardAnimated ? '82%' : '0%',
+              transition: 'width 2200ms cubic-bezier(0.22, 1, 0.36, 1)',
+              transitionDelay: '1050ms',
+              willChange: 'width'
+            }}
+            className="h-full bg-[#8A5525] rounded-full shadow-xs" 
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
 function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionError, setPhase }: {
   onStart: () => void;
   onStartJam: () => void;
@@ -1528,6 +1589,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
   dbPermissionError?: boolean;
   setPhase: (phase: Phase) => void;
 }) {
+  const shouldReduceMotion = useReducedMotion();
   const user = useAuthStore((state) => state.user);
   const authLoading = useAuthStore((state) => state.authLoading);
   const onLogin = useAuthStore((state) => state.login);
@@ -1584,10 +1646,10 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
   };
 
   const studentsMockData = [
-    { name: "Ananya Sharma", dept: "CSE", score: 86, gap: "Vocal filler words ('uh', 'like')", status: 'Placement Ready' },
+    { name: "Ananya Sharma", dept: "CSE", score: 86, gap: "Vocal filler words ('uh', 'um')", status: 'Placement Ready' },
     { name: "Kabir Patel", dept: "ECE", score: 71, gap: "Dynamic Situational EQ", status: 'Needs Support' },
-    { name: "Divya Naidu", dept: "CSE", score: 92, gap: "Volume Modulation balance", status: 'Super Ready (Placed)' },
-    { name: "Harsh Vardhan", dept: "MECH", score: 63, gap: "STAR method structuring", status: 'Needs Practice' },
+    { name: "Divya Naidu", dept: "CSE", score: 92, gap: "Volume Modulation", status: 'Super Ready (Placed)' },
+    { name: "Harsh Vardhan", dept: "MECH", score: 63, gap: "STAR method structure", status: 'Needs Practice' },
     { name: "Sneha Reddy", dept: "CSE", score: 78, gap: "Speech pacing (too fast)", status: 'Placement Ready' }
   ];
 
@@ -1616,98 +1678,472 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
       { name: "Speech Clarity & Filler Elimination", val: 89, status: "Advanced" },
       { name: "Pacing & Modulation control", val: 91, status: "Advanced" },
       { name: "Situational EQ under pressure", val: 85, status: "Good" },
-      { name: "Career Alignment & Self Pitching", val: 73, status: "Moderate" }
     ]
   };
 
+  // Phase 3: Upward Count-Up Metric Number Component
+  const CountUpNumber = ({ target, duration = 1.2 }: { target: number; duration?: number }) => {
+    const [num, setNum] = useState(0);
+    const [hasAnimated, setHasAnimated] = useState(false);
+
+    return (
+      <motion.span
+        onViewportEnter={() => {
+          if (hasAnimated) return;
+          setHasAnimated(true);
+          let start = 0;
+          const end = target;
+          const totalFrames = Math.round(duration * 60);
+          let frame = 0;
+          const timer = setInterval(() => {
+            frame++;
+            const progress = frame / totalFrames;
+            const easeOut = 1 - Math.pow(1 - progress, 3);
+            setNum(Math.round(end * easeOut));
+            if (frame >= totalFrames) {
+              clearInterval(timer);
+              setNum(end);
+            }
+          }, 1000 / 60);
+        }}
+        viewport={{ once: true }}
+      >
+        {hasAnimated ? num : 0}
+      </motion.span>
+    );
+  };
+
+  // Global Light / Dark Theme State with persistence
+  // Phase 1: Navigation & Hero 3D Parallax Motion Hooks
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isNavbarVisible, setIsNavbarVisible] = useState(true);
+  // Phase 2: How It Works — Hover pause via native mouseenter/mouseleave on the actual card element
+  const [hoveredStepIndex, setHoveredStepIndex] = useState<number | null>(null);
+  const stepCardRef0 = useRef<HTMLDivElement>(null);
+  const stepCardRef1 = useRef<HTMLDivElement>(null);
+  const stepCardRef2 = useRef<HTMLDivElement>(null);
+  const stepCardRef3 = useRef<HTMLDivElement>(null);
+  const stepCardRefs = [stepCardRef0, stepCardRef1, stepCardRef2, stepCardRef3];
+
+  // Testimonials — Hover pause via native mouseenter/mouseleave on the actual card element
+  const [hoveredTestimonialIndex, setHoveredTestimonialIndex] = useState<number | null>(null);
+  const testCardRef0 = useRef<HTMLDivElement>(null);
+  const testCardRef1 = useRef<HTMLDivElement>(null);
+  const testCardRef2 = useRef<HTMLDivElement>(null);
+  const testCardRef3 = useRef<HTMLDivElement>(null);
+  const testCardRef4 = useRef<HTMLDivElement>(null);
+  const testCardRef5 = useRef<HTMLDivElement>(null);
+  const testimonialCardRefs = [testCardRef0, testCardRef1, testCardRef2, testCardRef3, testCardRef4, testCardRef5];
+
+  // Boolean refs read by the rAF loop — no React re-render overhead on every frame
+  const isCardHoveredRef = useRef(false);
+  const isTestimonialHoveredRef = useRef(false);
+
+  // Attach native mouseenter/mouseleave DIRECTLY to each card's DOM node.
+  // The hitbox is exactly the card element — parent containers are NOT involved.
+  useEffect(() => {
+    const cleanups: (() => void)[] = [];
+
+    stepCardRefs.forEach((ref, idx) => {
+      const el = ref.current;
+      if (!el) return;
+      const onEnter = () => { isCardHoveredRef.current = true;  setHoveredStepIndex(idx); };
+      const onLeave = () => { isCardHoveredRef.current = false; setHoveredStepIndex(null); };
+      el.addEventListener('mouseenter', onEnter);
+      el.addEventListener('mouseleave', onLeave);
+      cleanups.push(() => {
+        el.removeEventListener('mouseenter', onEnter);
+        el.removeEventListener('mouseleave', onLeave);
+      });
+    });
+
+    return () => cleanups.forEach((fn) => fn());
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const cleanups: (() => void)[] = [];
+
+    testimonialCardRefs.forEach((ref, idx) => {
+      const el = ref.current;
+      if (!el) return;
+      const onEnter = () => { isTestimonialHoveredRef.current = true;  setHoveredTestimonialIndex(idx); };
+      const onLeave = () => { isTestimonialHoveredRef.current = false; setHoveredTestimonialIndex(null); };
+      el.addEventListener('mouseenter', onEnter);
+      el.addEventListener('mouseleave', onLeave);
+      cleanups.push(() => {
+        el.removeEventListener('mouseenter', onEnter);
+        el.removeEventListener('mouseleave', onLeave);
+      });
+    });
+
+    return () => cleanups.forEach((fn) => fn());
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Phase 2: 3D Elliptical Orbit Cover Flow Engine (ONE Shared Progress MotionValue)
+  const sharedProgress = useMotionValue(0);
+  const progressRef = useRef(0);
+
+  useEffect(() => {
+    let animFrameId: number;
+    let lastTime = performance.now();
+
+    const loop = (now: number) => {
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+
+      // Pauses ONLY when the cursor is inside the actual card element boundary
+      if (!isCardHoveredRef.current) {
+        progressRef.current = (progressRef.current + dt * (1 / 26)) % 1;
+        sharedProgress.set(progressRef.current);
+      }
+
+      animFrameId = requestAnimationFrame(loop);
+    };
+
+    animFrameId = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(animFrameId);
+  }, [sharedProgress]);
+
+  // Card 01-04 3D Orbital Trajectory Transforms (90-degree phase separation)
+  const cardTransforms = [0, 1, 2, 3].map((idx) => {
+    const phaseOffset = idx * (Math.PI / 2);
+    
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const x = useTransform(sharedProgress, (t) => {
+      const theta = 2 * Math.PI * t + phaseOffset;
+      return Math.sin(theta) * 310;
+    });
+
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const z = useTransform(sharedProgress, (t) => {
+      const theta = 2 * Math.PI * t + phaseOffset;
+      return Math.cos(theta) * 125;
+    });
+
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const rotateY = useTransform(sharedProgress, (t) => {
+      const theta = 2 * Math.PI * t + phaseOffset;
+      return -Math.sin(theta) * 12;
+    });
+
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const scale = useTransform(sharedProgress, (t) => {
+      const theta = 2 * Math.PI * t + phaseOffset;
+      const zVal = Math.cos(theta) * 125;
+      return 0.88 + 0.12 * ((zVal + 125) / 250);
+    });
+
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const opacity = useTransform(sharedProgress, (t) => {
+      const theta = 2 * Math.PI * t + phaseOffset;
+      const zVal = Math.cos(theta) * 125;
+      return 0.65 + 0.35 * ((zVal + 125) / 250);
+    });
+
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const zIndex = useTransform(sharedProgress, (t) => {
+      const theta = 2 * Math.PI * t + phaseOffset;
+      const zVal = Math.cos(theta) * 125;
+      return Math.round(zVal + 200);
+    });
+
+    return { x, z, rotateY, scale, opacity, zIndex };
+  });
+
+  // Success Stories / Testimonials: Phase-2 Style 3D Elliptical Orbit Cover Flow Engine (6 Cards)
+  const testimonialProgress = useMotionValue(0);
+  const testimonialProgressRef = useRef(0);
+
+  useEffect(() => {
+    let animFrameId: number;
+    let lastTime = performance.now();
+
+    const loop = (now: number) => {
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+
+      // Pauses ONLY when the cursor is inside the actual testimonial card element boundary
+      if (!isTestimonialHoveredRef.current) {
+        testimonialProgressRef.current = (testimonialProgressRef.current + dt * (1 / 22)) % 1;
+        testimonialProgress.set(testimonialProgressRef.current);
+      }
+
+      animFrameId = requestAnimationFrame(loop);
+    };
+
+    animFrameId = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(animFrameId);
+  }, [testimonialProgress]);
+
+  // 6 Testimonial Cards 3D Orbital Trajectory Transforms (60-degree phase separation)
+  const testimonialCardTransforms = [0, 1, 2, 3, 4, 5].map((idx) => {
+    const phaseOffset = idx * (Math.PI / 3);
+
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const x = useTransform(testimonialProgress, (t) => {
+      const theta = 2 * Math.PI * t + phaseOffset;
+      return Math.sin(theta) * 370;
+    });
+
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const z = useTransform(testimonialProgress, (t) => {
+      const theta = 2 * Math.PI * t + phaseOffset;
+      return Math.cos(theta) * 160;
+    });
+
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const rotateY = useTransform(testimonialProgress, (t) => {
+      const theta = 2 * Math.PI * t + phaseOffset;
+      return -Math.sin(theta) * 26;
+    });
+
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const scale = useTransform(testimonialProgress, (t) => {
+      const theta = 2 * Math.PI * t + phaseOffset;
+      const zVal = Math.cos(theta) * 160;
+      return 0.84 + 0.16 * ((zVal + 160) / 320);
+    });
+
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const opacity = useTransform(testimonialProgress, (t) => {
+      const theta = 2 * Math.PI * t + phaseOffset;
+      const zVal = Math.cos(theta) * 160;
+      return 0.45 + 0.55 * ((zVal + 160) / 320);
+    });
+
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const zIndex = useTransform(testimonialProgress, (t) => {
+      const theta = 2 * Math.PI * t + phaseOffset;
+      const zVal = Math.cos(theta) * 160;
+      return Math.round(zVal + 200);
+    });
+
+    return { x, z, rotateY, scale, opacity, zIndex };
+  });
+
+  // Phase 3: Career DNA Report 3D Perspective Mouse Tracking (Restrained Apple-Style 0 Blur)
+  const rawReportMouseX = useMotionValue(0);
+  const rawReportMouseY = useMotionValue(0);
+  const reportSpringConfig = { damping: 50, stiffness: 50, mass: 1 };
+  const reportMouseX = useSpring(rawReportMouseX, reportSpringConfig);
+  const reportMouseY = useSpring(rawReportMouseY, reportSpringConfig);
+
+  // Baseline viewing angle: Y = -8deg, X = 2deg. Mouse tilt max ±3deg Y, ±2deg X.
+  const monitorTiltX = useTransform(reportMouseY, [-0.5, 0.5], [4, 0]);      // 2deg baseline ± 2deg
+  const monitorTiltY = useTransform(reportMouseX, [-0.5, 0.5], [-11, -5]);   // -8deg baseline ± 3deg
+  const monitorShiftX = useTransform(reportMouseX, [-0.5, 0.5], [4, -4]);
+  const monitorShiftY = useTransform(reportMouseY, [-0.5, 0.5], [3, -3]);
+
+  // Differential Z-Space Holographic Scorecard Parallax
+  const floatingShiftX = useTransform(reportMouseX, [-0.5, 0.5], [10, -10]);
+  const floatingShiftY = useTransform(reportMouseY, [-0.5, 0.5], [8, -8]);
+
+  const handleReportMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    rawReportMouseX.set(x);
+    rawReportMouseY.set(y);
+  };
+
+  const handleReportMouseLeave = () => {
+    rawReportMouseX.set(0);
+    rawReportMouseY.set(0);
+  };
+
+  useEffect(() => {
+    let lastScrollY = window.scrollY;
+
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+
+      setIsScrolled(currentScrollY > 10);
+
+      // Always show navbar at the very top of the page
+      if (currentScrollY <= 0) {
+        setIsNavbarVisible(true);
+        lastScrollY = 0;
+        return;
+      }
+
+      const diff = currentScrollY - lastScrollY;
+
+      // Scrolling DOWN: detect small 10px delta -> hide immediately
+      if (diff > 10) {
+        setIsNavbarVisible(false);
+        lastScrollY = currentScrollY;
+      } 
+      // Scrolling UP: detect small 10px delta -> show immediately
+      else if (diff < -10) {
+        setIsNavbarVisible(true);
+        lastScrollY = currentScrollY;
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const heroRef = useRef<HTMLElement>(null);
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"]
+  });
+  const heroOpacity = useTransform(heroScrollProgress, [0, 0.8, 1], [1, 0.9, 0]);
+  const heroScale = useTransform(heroScrollProgress, [0, 1], [1, 0.96]);
+  const heroY = useTransform(heroScrollProgress, [0, 1], [0, 50]);
+
+  // Controlled, ultra-subtle physics mouse tracking for premium Apple/Stripe depth
+  const rawMouseX = useMotionValue(0);
+  const rawMouseY = useMotionValue(0);
+
+  const springConfig = { damping: 50, stiffness: 50, mass: 1 };
+  const mouseX = useSpring(rawMouseX, springConfig);
+  const mouseY = useSpring(rawMouseY, springConfig);
+
+  // Background light glows move ultra-slowly (ambient depth)
+  const bgX1 = useTransform(mouseX, [-0.5, 0.5], [-8, 8]);
+  const bgY1 = useTransform(mouseY, [-0.5, 0.5], [-8, 8]);
+  const bgX2 = useTransform(mouseX, [-0.5, 0.5], [6, -6]);
+  const bgY2 = useTransform(mouseY, [-0.5, 0.5], [6, -6]);
+
+  // Left Editorial Column moves only ~3px (extremely restrained)
+  const heroContentX = useTransform(mouseX, [-0.5, 0.5], [-3.5, 3.5]);
+  const heroContentY = useTransform(mouseY, [-0.5, 0.5], [-2.5, 2.5]);
+
+  // Right Laptop Dashboard tilts only 2 degrees and moves ~4px
+  const laptopTiltX = useTransform(mouseY, [-0.5, 0.5], [2, -2]);
+  const laptopTiltY = useTransform(mouseX, [-0.5, 0.5], [-2.5, 2.5]);
+  const laptopX = useTransform(mouseX, [-0.5, 0.5], [4, -4]);
+  const laptopY = useTransform(mouseY, [-0.5, 0.5], [3, -3]);
+
+  const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    rawMouseX.set(x);
+    rawMouseY.set(y);
+  };
+
+  const handleHeroMouseLeave = () => {
+    rawMouseX.set(0);
+    rawMouseY.set(0);
+  };
+
   return (
-    <div className="w-full min-h-screen bg-slate-50 dark:bg-slate-950 selection:bg-indigo-900/30 dark:selection:bg-indigo-500/30 font-sans antialiased text-slate-950 dark:text-slate-50 transition-colors duration-700">
+    <div className="w-full min-h-screen bg-[#F7F4ED] text-[#111111] font-['Inter',sans-serif] selection:bg-[#8A5525] selection:text-white relative transition-colors duration-500">
       
       {/* Navigation Header */}
-      <div className="fixed top-0 w-full z-50 p-4 pointer-events-none">
-        <div className="max-w-6xl mx-auto flex flex-col gap-2">
-          <nav className="w-full px-6 h-16 flex items-center justify-between glass rounded-full border border-slate-200/50 dark:border-slate-800/60 shadow-sm pointer-events-auto bg-white/70 dark:bg-slate-900/70 backdrop-blur-md">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 flex items-center justify-center bg-black dark:bg-white text-white dark:text-black rounded-xl shadow-md">
-                <Logo className="w-6 h-6 text-white dark:text-black" />
-              </div>
-              <span className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">SkillSynth</span>
+      <div 
+        style={{
+          transform: isNavbarVisible ? 'translateY(0)' : 'translateY(-110%)',
+          transition: 'transform 250ms ease',
+          willChange: 'transform'
+        }}
+        className="fixed top-3 sm:top-3.5 left-0 right-0 z-50 pointer-events-none px-4 sm:px-6 lg:px-8 flex justify-center font-['Inter',sans-serif]"
+      >
+        <div className="w-full max-w-[1280px] xl:max-w-[1320px] flex flex-col gap-2">
+          <nav 
+            className={`w-full grid grid-cols-2 md:grid-cols-[1fr_auto_1fr] items-center rounded-[24px] border border-[rgba(80,55,30,0.14)] pointer-events-auto bg-[#F1EBDD]/95 backdrop-blur-md transition-all duration-500 ease-out ${
+              isScrolled 
+                ? 'h-[58px] sm:h-[60px] px-4 sm:px-5 shadow-[0_10px_30px_rgba(60,40,20,0.08)] border-[rgba(80,55,30,0.2)]' 
+                : 'h-[62px] sm:h-[65px] lg:h-[66px] px-4 sm:px-5 lg:px-6 shadow-[0_6px_24px_rgba(60,40,20,0.05)]'
+            }`}
+          >
+            {/* LEFT GROUP: Logo & Wordmark */}
+            <div className="justify-self-start flex items-center">
+              <a href="#" className="flex items-center gap-3 sm:gap-3.5 group">
+                <motion.div 
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.96 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className="w-10 h-10 lg:w-10.5 lg:h-10.5 flex items-center justify-center bg-[#8A5525] text-white rounded-[12px] shadow-xs shrink-0"
+                >
+                  <Logo className="w-5.5 h-5.5 text-white" />
+                </motion.div>
+                <span className="text-[22px] sm:text-[24px] lg:text-[25px] font-bold tracking-tight text-[#111111] leading-none whitespace-nowrap font-['Inter',sans-serif]">
+                  SkillSynth
+                </span>
+              </a>
             </div>
             
-            <div className="hidden md:flex items-center gap-7">
-              <a href="#how-it-works" className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">How It Works</a>
-              <a href="#report-showcase" className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Employability DNA</a>
-              <a href="#for-colleges" className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors bg-indigo-50/50 dark:bg-indigo-900/30 px-3 py-1 rounded-full text-indigo-700 dark:text-indigo-300">For Colleges</a>
-              <button onClick={() => user ? setPhase(Phase.PRICING) : onLogin()} className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Pricing</button>
+            {/* CENTER GROUP: Navigation Links — exact 48px gap, 64px from brand, 72px from profile */}
+            <div className="justify-self-center hidden md:flex items-center" style={{ gap: '48px', marginLeft: '64px', marginRight: '72px' }}>
               <a 
-                href="https://www.instagram.com/skillsynth.co?igsh=MTlncTM2Mm94c3ozMA==" 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className="text-sm font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 transition-colors flex items-center gap-1"
-                title="Follow SkillSynth on Instagram"
+                href="#how-it-works" 
+                className="nav-link-earthy text-[14.5px] lg:text-[15px] font-bold text-[#111111] hover:text-[#8A5525] py-1 tracking-normal leading-none transition-colors whitespace-nowrap"
+                style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111111' }}
               >
-                <Instagram className="w-4 h-4 text-rose-500 dark:text-rose-400 animate-pulse" />
-                <span className="hidden lg:inline">Instagram</span>
+                How It Works
               </a>
               <a 
-                href="https://chat.whatsapp.com/Dm8joWhRlhK2ip3J6DMLwv" 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors flex items-center gap-1"
-                title="Join our WhatsApp Community"
+                href="#career-dna" 
+                className="nav-link-earthy text-[14.5px] lg:text-[15px] font-bold text-[#111111] hover:text-[#8A5525] py-1 tracking-normal leading-none transition-colors whitespace-nowrap"
+                style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111111' }}
               >
-                <MessageCircle className="w-4 h-4 text-emerald-500 dark:text-emerald-400 animate-pulse" />
-  
-                <span className="hidden lg:inline">WhatsApp</span>
+                Career DNA
               </a>
+              <a 
+                href="#practice-hub" 
+                className="nav-link-earthy text-[14.5px] lg:text-[15px] font-bold text-[#111111] hover:text-[#8A5525] py-1 tracking-normal leading-none transition-colors whitespace-nowrap"
+                style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111111' }}
+              >
+                Practice Hub
+              </a>
+              <a 
+                href="#for-colleges" 
+                className="nav-link-earthy text-[14.5px] lg:text-[15px] font-bold text-[#111111] hover:text-[#8A5525] py-1 tracking-normal leading-none transition-colors whitespace-nowrap"
+                style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111111' }}
+              >
+                For Institutions
+              </a>
+              <button 
+                onClick={() => user ? setPhase(Phase.PRICING) : onLogin()} 
+                className="nav-link-earthy text-[14.5px] lg:text-[15px] font-bold text-[#111111] hover:text-[#8A5525] py-1 tracking-normal leading-none transition-colors cursor-pointer whitespace-nowrap"
+                style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111111' }}
+              >
+                Pricing
+              </button>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-4">
-              <div className="hidden sm:flex items-center gap-3">
-                {!authLoading && !user && (
-                  <>
-                    <button onClick={onLogin} className="text-sm font-bold text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-3 py-2">Log in</button>
-                    <button 
-                      onClick={onStart}
-                      className="px-5 py-2.5 bg-indigo-600 dark:bg-indigo-500 text-white rounded-full font-bold text-sm hover:bg-indigo-700 dark:hover:bg-indigo-600 transition-all shadow-md shadow-indigo-200 dark:shadow-none hover:-translate-y-0.5"
-                    >
-                      Take Assessment
-                    </button>
-                  </>
-                )}
-                {!authLoading && user && (
-                  <>
-                    <div className="flex items-center gap-3 bg-slate-100/80 dark:bg-slate-800/80 px-4 py-1.5 rounded-full border border-slate-200/60 dark:border-slate-700/60">
-                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 hidden lg:block max-w-[120px] truncate">{user.displayName || user.email}</span>
-                      {user.photoURL && <img src={user.photoURL} alt="Profile" className="w-6 h-6 rounded-full border border-white dark:border-slate-800" />}
-                      <button onClick={onLogout} className="p-1 rounded-full text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 transition-colors" title="Log out">
-                        <LogOut className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {/* Mobile compact */}
-              <div className="flex sm:hidden items-center gap-2">
+            {/* RIGHT GROUP: Login Action (105-115px x 42-45px) */}
+            <div className="justify-self-end flex items-center gap-3">
+              <div className="hidden md:flex items-center">
                 {!authLoading && !user && (
                   <button 
-                    onClick={onLogin}
-                    className="px-3 py-1.5 bg-indigo-600 text-white rounded-full font-bold text-xs shadow-xs"
+                    onClick={onLogin} 
+                    className="w-[102px] sm:w-[110px] lg:w-[115px] h-[42px] sm:h-[44px] rounded-[12px] lg:rounded-[13px] bg-[#8A5525] text-white hover:bg-[#72451E] text-[14px] sm:text-[14.5px] font-bold transition-all cursor-pointer whitespace-nowrap shadow-xs hover:shadow-sm leading-none flex items-center justify-center font-['Inter',sans-serif]"
+                    style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}
                   >
-                    Log In
+                    Log in
                   </button>
+                )}
+                {!authLoading && user && (
+                  <div className="h-[42px] sm:h-[44px] px-3.5 rounded-[12px] lg:rounded-[13px] bg-[#E8E0D3] border border-[rgba(80,55,30,0.14)] flex items-center gap-2.5 text-[#111111] shadow-xs">
+                    <span className="text-[13px] font-semibold max-w-[120px] truncate">{user.displayName || user.email}</span>
+                    {user.photoURL && <img src={user.photoURL} alt="Profile" className="w-5.5 h-5.5 rounded-full border border-[rgba(80,55,30,0.14)]" />}
+                    <button 
+                       onClick={onLogout} 
+                      className="p-1 rounded-lg text-[#8A5525] hover:text-rose-600 transition-colors cursor-pointer" 
+                      title="Log out"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 )}
               </div>
 
-              {/* Hamburger menu */}
-              <button 
+              {/* Mobile Hamburger menu button */}
+              <motion.button 
+                whileTap={{ scale: 0.92 }}
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="p-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 md:hidden flex items-center justify-center cursor-pointer pointer-events-auto"
+                className="w-9 h-9 rounded-full border border-[rgba(80,55,30,0.14)] bg-[#E8E0D3] text-[#111111] hover:bg-[#8A5525] hover:text-white transition-all md:hidden flex items-center justify-center cursor-pointer pointer-events-auto shadow-xs"
                 aria-label="Toggle menu"
               >
-                {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-              </button>
+                {isMobileMenuOpen ? <X className="w-4.5 h-4.5" /> : <Menu className="w-4.5 h-4.5" />}
+              </motion.button>
             </div>
           </nav>
 
@@ -1715,73 +2151,62 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
           <AnimatePresence>
             {isMobileMenuOpen && (
               <motion.div 
-                initial={{ opacity: 0, scale: 0.95, y: -10 }}
+                initial={{ opacity: 0, scale: 0.96, y: -10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: -10 }}
-                className="w-full bg-white dark:bg-slate-900 backdrop-blur-md rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800/80 shadow-xl pointer-events-auto md:hidden flex flex-col gap-4 z-40"
+                exit={{ opacity: 0, scale: 0.96, y: -10 }}
+                transition={{ duration: 0.25, ease: "easeOut" }}
+                className="w-full bg-[#F1EBDD] backdrop-blur-md rounded-[24px] p-6 border border-[rgba(80,55,30,0.14)] shadow-xl pointer-events-auto md:hidden flex flex-col gap-4 z-40"
               >
-                <div className="flex flex-col gap-2 font-semibold text-slate-700 dark:text-slate-300">
-                  <a href="#how-it-works" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-xl text-sm hover:bg-indigo-50/50 dark:hover:bg-indigo-900/30 hover:text-indigo-600 dark:hover:text-indigo-400">How It Works</a>
-                  <a href="#report-showcase" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-xl text-sm hover:bg-indigo-50/50 dark:hover:bg-indigo-900/30 hover:text-indigo-600 dark:hover:text-indigo-400">DNA Report</a>
-                  <a href="#for-colleges" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-xl text-sm hover:bg-indigo-50/50 dark:hover:bg-indigo-900/30 hover:text-indigo-600 dark:hover:text-indigo-400 text-indigo-600 dark:text-indigo-400">For Colleges</a>
+                <div className="flex justify-between items-center pb-2 border-b border-[rgba(80,55,30,0.14)]">
+                  <div className="flex items-center gap-3">
+                    <Logo className="w-6 h-6 text-[#8A5525]" />
+                    <span className="text-xl font-semibold text-[#111111] font-['Inter',sans-serif]">SkillSynth</span>
+                  </div>
+                  <button 
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="p-1 rounded-full text-[#8A5525] hover:bg-[#E8E0D3]"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                <div className="flex flex-col gap-3 py-2 font-['Inter',sans-serif]">
+                  <a 
+                    href="#how-it-works" 
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="text-base font-medium text-[#111111] hover:text-[#8A5525] py-1.5 border-b border-[rgba(80,55,30,0.14)]"
+                  >
+                    How It Works
+                  </a>
+                  <a 
+                    href="#career-dna" 
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="text-base font-medium text-[#111111] hover:text-[#8A5525] py-1.5 border-b border-[rgba(80,55,30,0.14)]"
+                  >
+                    Career DNA
+                  </a>
+                  <a 
+                    href="#practice-hub" 
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="text-base font-medium text-[#111111] hover:text-[#8A5525] py-1.5 border-b border-[rgba(80,55,30,0.14)]"
+                  >
+                    Practice Hub
+                  </a>
+                  <a 
+                    href="#for-colleges" 
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="text-base font-medium text-[#111111] hover:text-[#8A5525] py-1.5 border-b border-[rgba(80,55,30,0.14)]"
+                  >
+                    For Institutions
+                  </a>
                   <button 
                     onClick={() => {
                       setIsMobileMenuOpen(false);
-                      if (user) { setPhase(Phase.PRICING); } else { onLogin(); }
+                      user ? setPhase(Phase.PRICING) : onLogin();
                     }}
-                    className="p-2.5 rounded-xl text-sm text-left hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-700 dark:text-slate-300"
+                    className="text-base font-medium text-left text-[#111111] hover:text-[#8A5525] py-1.5"
                   >
-                    Pricing Plans
+                    Pricing
                   </button>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <a 
-                      href="https://www.instagram.com/skillsynth.co?igsh=MTlncTM2Mm94c3ozMA==" 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
-                      onClick={() => setIsMobileMenuOpen(false)} 
-                      className="p-2.5 rounded-xl text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50/50 dark:hover:bg-rose-900/30 flex items-center gap-2 flex-1"
-                    >
-                      <Instagram className="w-4 h-4 text-rose-500 dark:text-rose-400" />
-                      <span>Instagram</span>
-                    </a>
-                    <a 
-                      href="https://chat.whatsapp.com/Dm8joWhRlhK2ip3J6DMLwv" 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
-                      onClick={() => setIsMobileMenuOpen(false)} 
-                      className="p-2.5 rounded-xl text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50/50 dark:hover:bg-emerald-900/30 flex items-center gap-2 flex-1"
-                    >
-                      <MessageCircle className="w-4 h-4 text-emerald-500 dark:text-emerald-400 animate-pulse" />
-                      <span>WhatsApp</span>
-                    </a>
-                  </div>
-                </div>
-
-                <div className="h-[1px] bg-slate-100 dark:bg-slate-800 my-1"></div>
-
-                <div className="flex flex-col gap-2.5">
-                  {!authLoading && !user && (
-                    <button 
-                      onClick={() => { setIsMobileMenuOpen(false); onStart(); }}
-                      className="w-full py-3 bg-indigo-600 dark:bg-indigo-500 text-white rounded-xl font-bold text-sm text-center shadow-md active:bg-indigo-700 dark:active:bg-indigo-600"
-                    >
-                      Take Assessment Free
-                    </button>
-                  )}
-                  {!authLoading && user && (
-                    <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl flex items-center justify-between">
-                      <div className="flex items-center gap-2 overflow-hidden">
-                        {user.photoURL && <img src={user.photoURL} alt="Profile" className="w-6 h-6 rounded-full" />}
-                        <span className="text-xs text-slate-600 font-bold truncate">{user.displayName || user.email}</span>
-                      </div>
-                      <button 
-                        onClick={() => { setIsMobileMenuOpen(false); onLogout(); }} 
-                        className="text-xs font-bold text-red-500 hover:bg-red-50 px-2 py-1.5 rounded-lg"
-                      >
-                        Log Out
-                      </button>
-                    </div>
-                  )}
                 </div>
               </motion.div>
             )}
@@ -1789,673 +2214,830 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
         </div>
       </div>
 
-      {/* Hero Section */}
-      <section className="relative pt-36 pb-20 md:pb-28 overflow-hidden bg-white/40 dark:bg-slate-900/40">
-        {/* Background Gradients */}
-        <div className="absolute inset-0 bg-[radial-gradient(130%_120%_at_50%_10%),rgba(243,244,246,0.3)_0%,rgba(255,255,255,0.95)_100%] dark:bg-[radial-gradient(130%_120%_at_50%_10%),rgba(15,23,42,0.3)_0%,rgba(2,6,23,0.95)_100%] z-0"></div>
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-indigo-400/10 dark:bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute bottom-12 left-1/4 w-[500px] h-[500px] bg-purple-300/10 dark:bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      {/* Hero Section - Production-Grade SaaS Layout & Editorial Proportions */}
+      <section 
+        className="relative pt-[58px] sm:pt-[64px] lg:pt-[70px] pb-3 sm:pb-4 lg:pb-5 overflow-hidden bg-[#F7F4ED] transition-colors duration-500 antialiased"
+      >
+        {/* Soft Organic Background Shapes */}
+        <div 
+          className="absolute top-4 left-1/2 -translate-x-1/2 w-[92%] max-w-[1200px] h-[500px] bg-gradient-to-b from-[#E8E0D3]/50 via-[#F1EBDD]/20 to-transparent rounded-full blur-3xl pointer-events-none -z-0" 
+        />
+        <div 
+          className="absolute -top-20 right-10 w-[320px] h-[320px] bg-[#E8E0D3]/30 rounded-full blur-3xl pointer-events-none -z-0" 
+        />
 
-        <div className="relative z-10 max-w-6xl mx-auto px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+        <div className="relative z-10 max-w-[1280px] xl:max-w-[1320px] mx-auto px-6 sm:px-8 lg:px-10 xl:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.02fr_0.98fr] gap-6 lg:gap-8 xl:gap-10 items-stretch">
             
-            {/* Left Column: Text Engine */}
-            <div className="lg:col-span-7 text-center lg:text-left space-y-6">
+            {/* Left Column: ~51% Text Engine & Editorial Content */}
+            <div className="flex flex-col items-start text-left">
               
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-100 dark:border-indigo-800 text-indigo-700 dark:text-indigo-400 text-xs font-bold uppercase tracking-wider mb-2">
-                <Sparkles className="w-3.5 h-3.5 animate-pulse" />
-                Next Generation Employability Intelligence
-              </div>
-
-              <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 leading-[1.1]">
-                Know Your Employability <br className="hidden sm:inline" />
-                <span className="text-indigo-600 dark:text-indigo-400 bg-clip-text">Before Placements Do.</span>
+              {/* Editorial 5-Line Heading - Playfair Display Extrabold matching Reference */}
+              <h1 
+                className="text-[42px] sm:text-[50px] md:text-[56px] lg:text-[62px] xl:text-[68px] 2xl:text-[72px] font-extrabold tracking-tight text-[#111111] leading-[0.96] font-playfair text-left select-none"
+                style={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 800, color: '#111111' }}
+              >
+                <span>Know Your</span><br />
+                <span>Employability</span><br />
+                <span className="text-[#8A5525]" style={{ fontWeight: 800 }}>Before</span><br />
+                <span className="text-[#8A5525]" style={{ fontWeight: 800 }}>Placements</span><br />
+                <span>Do.</span>
               </h1>
 
-              <p className="text-base sm:text-lg md:text-xl text-slate-500 dark:text-slate-400 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-normal">
+              {/* Description Paragraph: Noticeably thicker Inter font-weight 700 */}
+              <p 
+                className="text-[17px] sm:text-[19px] lg:text-[20px] xl:text-[21px] font-bold text-[#111827] max-w-[750px] leading-[1.3] tracking-[-0.2px] font-inter text-left mt-3.5 sm:mt-4"
+                style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827', lineHeight: 1.3 }}
+              >
                 SkillSynth helps students discover strengths, identify skill gaps, and improve interview readiness through AI-powered assessments.
               </p>
 
-              <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center lg:justify-start gap-4 pt-4">
-                <button 
-                  onClick={onStart}
-                  className="w-full sm:w-auto px-8 py-4 bg-indigo-600 dark:bg-indigo-500 text-white rounded-full font-bold text-lg hover:bg-indigo-700 dark:hover:bg-indigo-600 transition-all shadow-lg shadow-indigo-100 dark:shadow-none hover:-translate-y-0.5 active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  Take Assessment
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-                <button 
-                  onClick={onStartJam}
-                  className="w-full sm:w-auto px-8 py-4 bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 hover:border-indigo-600 dark:hover:border-indigo-500 hover:text-indigo-700 dark:hover:text-indigo-300 rounded-full font-bold text-lg hover:bg-indigo-50/40 dark:hover:bg-slate-800 transition-all hover:-translate-y-0.5 active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Activity className="w-5 h-5" />
-                  Practice JAM
-                </button>
-                <button 
-                  onClick={onViewSampleReport}
-                  className="w-full sm:w-auto px-8 py-4 bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 hover:border-indigo-600 dark:hover:border-indigo-500 hover:text-indigo-700 dark:hover:text-indigo-300 rounded-full font-bold text-lg hover:bg-indigo-50/40 dark:hover:bg-slate-800 transition-all hover:-translate-y-0.5 active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  View Sample DNA Report
-                </button>
-                <a 
-                  href="https://chat.whatsapp.com/Dm8joWhRlhK2ip3J6DMLwv" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-full font-bold text-lg hover:from-emerald-400 hover:to-teal-400 transition-all shadow-lg shadow-emerald-500/10 hover:shadow-emerald-500/20 hover:-translate-y-0.5 active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <MessageCircle className="w-4 h-4 text-emerald-500 dark:text-emerald-400 animate-pulse" />
-                  Join Community
-                </a>
-                <button 
-                  onClick={() => setShowDemoModal(true)}
-                  className="w-full sm:w-auto px-8 py-4 bg-slate-900 dark:bg-slate-800 text-white rounded-full font-bold text-lg hover:bg-slate-800 dark:hover:bg-slate-700 transition-all shadow-md hover:-translate-y-0.5 active:scale-95 flex items-center justify-center gap-2 cursor-pointer border border-transparent dark:border-slate-700"
-                >
-                  Book College Demo
-                </button>
+              {/* CTA Button Group - Structured 3-Row Grid with High Prominence font-weight: 800 */}
+              <div className="w-full flex flex-col items-start gap-2.5 sm:gap-3 mt-4 sm:mt-5 font-['Inter',sans-serif]">
+                {/* ROW 1: [ Take Assessment ] [ Practice JAM ] */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+                  {/* Primary CTA: Take Assessment */}
+                  <motion.button 
+                    whileHover={{ y: -2, scale: 1.015 }}
+                    whileTap={{ scale: 0.98 }}
+                    transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                    onClick={onStart}
+                    className="min-h-[48px] h-[48px] sm:h-[50px] px-7 sm:px-8 bg-[#111111] text-white rounded-[13px] font-extrabold text-[16.5px] sm:text-[17px] hover:bg-[#262626] transition-all duration-300 shadow-[0_6px_20px_rgba(17,17,17,0.22)] hover:shadow-[0_10px_28px_rgba(17,17,17,0.3)] flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto group font-['Inter',sans-serif]"
+                    style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800 }}
+                  >
+                    <span>Take Assessment</span>
+                    <ChevronRight className="w-4.5 h-4.5 text-white/90 transition-transform duration-300 group-hover:translate-x-1" />
+                  </motion.button>
+
+                  {/* Secondary CTA 1: Practice JAM */}
+                  <motion.button 
+                    whileHover={{ y: -1.5, scale: 1.01 }}
+                    whileTap={{ scale: 0.98 }}
+                    transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                    onClick={onStartJam}
+                    className="min-h-[46px] h-[46px] sm:h-[48px] px-5 sm:px-6 bg-[#F1EBDD] border border-[rgba(80,55,30,0.18)] text-[#111111] hover:text-[#8A5525] hover:bg-[#E8E0D3] rounded-[13px] font-extrabold text-[15px] sm:text-[15.5px] transition-all duration-300 shadow-2xs hover:shadow-xs flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto font-['Inter',sans-serif]"
+                    style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}
+                  >
+                    <span>Practice JAM</span>
+                  </motion.button>
+                </div>
+
+                {/* ROW 2: [ View Sample DNA Report ] [ Join Community ] */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+                  {/* Secondary CTA 2: View Sample DNA Report */}
+                  <motion.button 
+                    whileHover={{ y: -1.5, scale: 1.01 }}
+                    whileTap={{ scale: 0.98 }}
+                    transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                    onClick={onViewSampleReport}
+                    className="min-h-[46px] h-[46px] sm:h-[48px] px-5 sm:px-6 bg-[#F1EBDD] border border-[rgba(80,55,30,0.18)] text-[#111111] hover:text-[#8A5525] hover:bg-[#E8E0D3] rounded-[13px] font-extrabold text-[15px] sm:text-[15.5px] transition-all duration-300 shadow-2xs hover:shadow-xs flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto font-['Inter',sans-serif]"
+                    style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}
+                  >
+                    <span>View Sample DNA Report</span>
+                  </motion.button>
+
+                  {/* Secondary CTA 3: Join Community */}
+                  <motion.a 
+                    whileHover={{ y: -1.5, scale: 1.01 }}
+                    whileTap={{ scale: 0.98 }}
+                    transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                    href="https://chat.whatsapp.com/Dm8joWhRlhK2ip3J6DMLwv" 
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    className="min-h-[46px] h-[46px] sm:h-[48px] px-5 sm:px-6 bg-[#F1EBDD] border border-[rgba(80,55,30,0.18)] text-[#111111] hover:text-[#8A5525] hover:bg-[#E8E0D3] rounded-[13px] font-extrabold text-[15px] sm:text-[15.5px] transition-all duration-300 shadow-2xs hover:shadow-xs flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto font-['Inter',sans-serif]"
+                    style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}
+                  >
+                    <span>Join Community</span>
+                  </motion.a>
+                </div>
+
+                {/* ROW 3: [ Book College Demo ] */}
+                <div className="flex items-center w-full sm:w-auto">
+                  <motion.button 
+                    whileHover={{ y: -1.5, scale: 1.01 }}
+                    whileTap={{ scale: 0.98 }}
+                    transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                    onClick={() => setShowDemoModal(true)}
+                    className="min-h-[46px] h-[46px] sm:h-[48px] px-5 sm:px-6 bg-[#F1EBDD] border border-[rgba(80,55,30,0.18)] text-[#111111] hover:text-[#8A5525] hover:bg-[#E8E0D3] rounded-[13px] font-extrabold text-[15px] sm:text-[15.5px] transition-all duration-300 shadow-2xs hover:shadow-xs flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap w-full sm:w-auto font-['Inter',sans-serif]"
+                    style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}
+                  >
+                    <span>Book College Demo</span>
+                  </motion.button>
+                </div>
               </div>
 
-              {/* Social Proof above the fold */}
-              <div className="pt-10 border-t border-slate-100/80 dark:border-slate-800">
-                <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-4">Empowering Campus Readiness</p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-center lg:text-left">
-                  <div className="space-y-1">
-                    <p className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white">500+</p>
-                    <p className="text-[11px] font-medium text-slate-400">Students Assessed</p>
+              {/* Statistics Section: Credibility Strip (2x2 Grid with Balanced Spacing) */}
+              <div className="pt-3 sm:pt-3.5 mt-3 sm:mt-3.5 border-t border-[rgba(80,55,30,0.14)] font-['Inter',sans-serif] w-full">
+                
+                {/* Secondary Section Label: font-weight 800, tracking-0.1em */}
+                <p 
+                  className="text-[11.5px] sm:text-[12px] font-extrabold text-[#8A5525] uppercase tracking-[0.1em] leading-[1.2] mb-2 text-left font-['Inter',sans-serif]"
+                  style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
+                >
+                  EMPOWERING CAMPUS READINESS
+                </p>
+
+                {/* 2-Column x 2-Row Grid: Balanced natural height */}
+                <div className="grid grid-cols-2 gap-x-8 sm:gap-x-12 lg:gap-x-14 xl:gap-x-16 gap-y-2.5 sm:gap-y-3 w-full max-w-[520px] lg:max-w-[560px] text-left items-start font-['Inter',sans-serif]">
+                  
+                  {/* Row 1, Col 1: 500+ Students Assessed (font-weight 900 / 800) */}
+                  <div className="flex flex-col items-start space-y-0.5 group cursor-default">
+                    <p 
+                      className="text-[22px] sm:text-[25px] lg:text-[27px] font-black text-[#111111] font-playfair tracking-tight group-hover:text-[#8A5525] transition-colors leading-none whitespace-nowrap"
+                      style={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 900, color: '#111111' }}
+                    >
+                      500+
+                    </p>
+                    <p 
+                      className="text-[11.5px] sm:text-[12.5px] font-extrabold text-[#111111] leading-snug font-['Inter',sans-serif]"
+                      style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}
+                    >
+                      Students Assessed
+                    </p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white">Multiple</p>
-                    <p className="text-[11px] font-medium text-slate-400">College Collaborations</p>
+
+                  {/* Row 1, Col 2: Multiple College Collaborations (font-weight 900 / 800) */}
+                  <div className="flex flex-col items-start space-y-0.5 group cursor-default">
+                    <p 
+                      className="text-[22px] sm:text-[25px] lg:text-[27px] font-black text-[#111111] font-playfair tracking-tight group-hover:text-[#8A5525] transition-colors leading-none whitespace-nowrap"
+                      style={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 900, color: '#111111' }}
+                    >
+                      Multiple
+                    </p>
+                    <p 
+                      className="text-[11.5px] sm:text-[12.5px] font-extrabold text-[#111111] leading-snug font-['Inter',sans-serif]"
+                      style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}
+                    >
+                      College Collaborations
+                    </p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-1xl md:text-3xl font-extrabold text-slate-900 dark:text-white">100% Real</p>
-                    <p className="text-[11px] font-medium text-slate-400">Student Testimonials</p>
+
+                  {/* Row 2, Col 1: 100% Real Student Testimonials (font-weight 900 / 800) */}
+                  <div className="flex flex-col items-start space-y-0.5 group cursor-default">
+                    <p 
+                      className="text-[22px] sm:text-[25px] lg:text-[27px] font-black text-[#111111] font-playfair tracking-tight group-hover:text-[#8A5525] transition-colors leading-none whitespace-nowrap"
+                      style={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 900, color: '#111111' }}
+                    >
+                      100% Real
+                    </p>
+                    <p 
+                      className="text-[11.5px] sm:text-[12.5px] font-extrabold text-[#111111] leading-snug font-['Inter',sans-serif]"
+                      style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}
+                    >
+                      Student Testimonials
+                    </p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white">DNA Engine</p>
-                    <p className="text-[11px] font-medium text-slate-400">Employability Reports</p>
+
+                  {/* Row 2, Col 2: DNA Engine Employability Reports (font-weight 900 / 800) */}
+                  <div className="flex flex-col items-start space-y-0.5 group cursor-default">
+                    <p 
+                      className="text-[22px] sm:text-[25px] lg:text-[27px] font-black text-[#111111] font-playfair tracking-tight group-hover:text-[#8A5525] transition-colors leading-none whitespace-nowrap"
+                      style={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 900, color: '#111111' }}
+                    >
+                      DNA Engine
+                    </p>
+                    <p 
+                      className="text-[11.5px] sm:text-[12.5px] font-extrabold text-[#111111] leading-snug font-['Inter',sans-serif]"
+                      style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}
+                    >
+                      Employability Reports
+                    </p>
                   </div>
+
                 </div>
               </div>
 
             </div>
 
-            {/* Right Column: Interactive Quick Card Preview & Photorealistic AI Interface */}
-            <div className="lg:col-span-5 relative w-full max-w-md mx-auto space-y-6">
-              <div className="absolute inset-0 bg-indigo-100 dark:bg-indigo-900/30 rounded-3xl blur-2xl opacity-40 transform rotate-6 scale-95 pointer-events-none"></div>
+            {/* Right Column: ~50% Spacious Visual Composition with Student Photo & Scorecard */}
+            <div className="relative w-full max-w-[480px] lg:max-w-none mx-auto lg:mx-0 font-['Inter',sans-serif] space-y-3.5 sm:space-y-4 lg:space-y-0 lg:flex lg:flex-col lg:justify-between lg:h-full lg:gap-4">
               
-              {/* Photorealistic AI feature showcase */}
-              <div className="relative group overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 shadow-md">
+              {/* Hero Student Photo with Rounded Frame */}
+              <div className="relative overflow-hidden rounded-[20px] border border-[rgba(80,55,30,0.14)] bg-[#F1EBDD] shadow-[0_8px_30px_rgba(60,40,20,0.06)]">
                 <img 
-                  src={aiMockInterviewHero} 
-                  alt="SkillSynth Mock Interview assessment screen" 
-                  className="w-full aspect-[16/10] object-cover rounded-3xl group-hover:scale-102 transition-transform duration-500 ease-out"
-                  referrerPolicy="no-referrer"
+                  src={heroStudentImage} 
+                  alt="SkillSynth student mock interview practice" 
+                  className="w-full aspect-[16/9] object-cover object-center rounded-[20px]"
                 />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent p-4 text-left">
-                  <div className="flex items-center gap-1.5 text-white text-[10px] font-black uppercase tracking-widest">
-                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse"></span>
-                    Student Practice Portal
-                  </div>
-                </div>
               </div>
 
-              <div className="relative bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xl p-6 space-y-6">
+              {/* Bottom Section: Employability Scorecard Card */}
+              <div className="relative bg-[#F1EBDD] rounded-[20px] border border-[rgba(80,55,30,0.14)] p-4 sm:p-4.5 lg:p-5 space-y-2.5 sm:space-y-3 lg:space-y-0 lg:flex-1 lg:flex lg:flex-col lg:justify-between shadow-[0_8px_30px_rgba(60,40,20,0.06)] font-['Inter',sans-serif]">
                 
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></div>
-                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Employability Scorecard</span>
-                  </div>
-                  <span className="text-xs font-bold bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 px-2 py-0.5 rounded-md">Ver 3.2</span>
+                <div className="flex items-center gap-2">
+                  <div className="w-2.5 h-2.5 rounded-full bg-[#8A5525]"></div>
+                  <span 
+                    className="text-[11px] sm:text-[11.5px] font-extrabold text-[#8A5525] uppercase tracking-[0.1em] font-['Inter',sans-serif]"
+                    style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
+                  >
+                    EMPLOYABILITY SCORECARD
+                  </span>
                 </div>
 
-                <div className="flex items-center gap-4 bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl border border-slate-100 dark:border-slate-700">
-                  <div className="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400 text-lg font-bold">
+                <div className="flex items-center gap-3 sm:gap-3.5 bg-[#E8E0D3] p-2.5 sm:p-3 rounded-[14px] border border-[rgba(80,55,30,0.12)] shadow-2xs">
+                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-[12px] bg-[#8A5525] text-white flex items-center justify-center text-[20px] sm:text-[22px] font-black font-playfair shadow-sm shadow-[#8A5525]/20 shrink-0" style={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 900 }}>
                     84
                   </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">Interactive Sample Profile</h4>
-                    <p className="text-xs text-slate-400">CS Department • Tier-2 Institute</p>
+                  <div className="min-w-0 text-left">
+                    <h4 
+                      className="text-[14px] sm:text-[15px] font-extrabold text-[#111111] truncate font-['Inter',sans-serif]"
+                      style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}
+                    >
+                      Interactive Sample Profile
+                    </h4>
+                    <p 
+                      className="text-[12px] sm:text-[12.5px] font-extrabold text-[#8A5525] truncate mt-0.5 font-['Inter',sans-serif]"
+                      style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800 }}
+                    >
+                      CS Department • Tier-2 Institute
+                    </p>
                   </div>
                 </div>
 
-                <div className="space-y-3">
-                  <div>
-                    <div className="flex justify-between text-xs font-semibold mb-1">
-                      <span className="text-slate-600 dark:text-slate-400">Communication Quality</span>
-                      <span className="text-slate-900 dark:text-slate-100">84%</span>
-                    </div>
-                    <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full" style={{ width: '84%' }} />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-xs font-semibold mb-1">
-                      <span className="text-slate-600 dark:text-slate-400">Leadership Capability</span>
-                      <span className="text-slate-900 dark:text-slate-100">89%</span>
-                    </div>
-                    <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full" style={{ width: '89%' }} />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-xs font-semibold mb-1">
-                      <span className="text-slate-600 dark:text-slate-400">Interview Readiness</span>
-                      <span className="text-slate-900 dark:text-slate-100">78%</span>
-                    </div>
-                    <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full" style={{ width: '78%' }} />
-                    </div>
-                  </div>
-                </div>
+                <ScorecardMetricBars />
 
-                <div className="bg-amber-50 dark:bg-amber-900/20 rounded-2xl p-3 border border-amber-100 dark:border-amber-900/50 flex items-start gap-2.5">
-                  <span className="text-base text-amber-500">💡</span>
-                  <div className="space-y-0.5 text-left">
-                    <p className="text-[11px] font-bold text-amber-900">Primary Placement Gap Detected</p>
-                    <p className="text-[11px] text-amber-800 leading-snug">Vocal filler pace exceeds standard benchmark. Complete Filler word drill below to resolve.</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <button 
+                <div className="flex flex-col gap-2 pt-0.5">
+                  <motion.button 
+                    whileHover={{ y: -1, scale: 1.01 }}
+                    whileTap={{ scale: 0.98 }}
                     onClick={onViewSampleReport}
-                    className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-center text-xs font-black tracking-wide uppercase transition-colors shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full h-[38px] sm:h-[40px] bg-[#E8E0D3] hover:bg-[#DFD6C7] text-[#111111] rounded-[12px] border border-[rgba(80,55,30,0.14)] text-center text-[12.5px] sm:text-[13px] font-extrabold transition-all flex items-center justify-center gap-2 cursor-pointer font-['Inter',sans-serif] shadow-2xs"
+                    style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}
                   >
-                    View Full Sample DNA Report 👉
-                  </button>
-                  <button 
+                    <span>View Full DNA Report</span>
+                    <ChevronRight className="w-4 h-4 text-[#111111]" />
+                  </motion.button>
+
+                  <motion.button 
+                    whileHover={{ y: -1, scale: 1.01 }}
+                    whileTap={{ scale: 0.98 }}
                     onClick={onStart}
-                    className="w-full py-2 bg-transparent hover:bg-slate-50 text-slate-700 hover:text-slate-900 rounded-xl text-center text-[11px] font-bold uppercase transition-colors border border-slate-200"
+                    className="w-full h-[36px] sm:h-[38px] bg-transparent hover:bg-[#E8E0D3]/60 text-[#111111] rounded-[12px] border border-[rgba(80,55,30,0.22)] text-center text-[11.5px] sm:text-[12px] font-extrabold tracking-wider uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer font-['Inter',sans-serif]"
+                    style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111' }}
                   >
-                    Verify My Own Employability
-                  </button>
+                    <span>VERIFY MY OWN EMPLOYABILITY</span>
+                  </motion.button>
                 </div>
 
               </div>
+
             </div>
 
           </div>
         </div>
       </section>
 
-      {/* How it Works Section */}
-      <section id="how-it-works" className="py-20 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-            <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">Four steps to professional certainty</h2>
-            <p className="text-slate-500 dark:text-slate-400 text-sm md:text-base">Our non-intrusive evaluation pipeline helps you benchmark and improve soft skills instantly.</p>
+      {/* How it Works Section - Phase 2 Refined Editorial & Kinetic Layout */}
+      <section 
+        id="how-it-works" 
+        className="pt-6 sm:pt-8 lg:pt-10 pb-12 sm:pb-16 lg:pb-20 bg-[#F4F1EA] border-t border-[#D8D3C9] relative overflow-hidden perspective-1000 transition-colors duration-500 antialiased"
+      >
+        <div className="max-w-[1280px] xl:max-w-[1320px] mx-auto px-6 sm:px-8 lg:px-10 xl:px-12 relative z-10">
+          
+          {/* Section Header */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            className="text-center max-w-3xl mx-auto mb-10 sm:mb-14 space-y-2.5"
+          >
+            {/* Eyebrow matching Hero small section labels */}
+            <div 
+              className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#E8E2D5] border border-[rgba(80,55,30,0.18)] text-[#8A5525] text-[11.5px] sm:text-[12px] font-extrabold uppercase tracking-[0.1em] shadow-2xs cursor-default font-['Inter',sans-serif] mb-2"
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
+            >
+              <span>HOW IT WORKS</span>
+            </div>
+
+            {/* Heading matching Hero font with comfortable line-height */}
+            <h2 
+              className="text-[32px] sm:text-[38px] md:text-[44px] lg:text-[48px] font-extrabold tracking-tight text-[#111111] leading-[1.15] font-playfair text-center"
+              style={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 800, color: '#111111', lineHeight: 1.15 }}
+            >
+              <span>Four steps to </span><br className="hidden sm:inline" />
+              <span className="text-[#8A5525]" style={{ fontWeight: 800, color: '#8A5525' }}>professional certainty</span>
+            </h2>
+
+            {/* Description matching Hero body typography with clean breathable rhythm */}
+            <p 
+              className="text-[15.5px] sm:text-[16.5px] lg:text-[17px] font-bold text-[#111827] max-w-[620px] mx-auto leading-[1.45] tracking-[-0.1px] font-inter text-center mt-3"
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827', lineHeight: 1.45 }}
+            >
+              Our non-intrusive evaluation pipeline helps you benchmark and improve soft skills instantly.
+            </p>
+          </motion.div>
+
+          {/* Desktop & Tablet: 4 Cards Stage - 3D Elliptical Orbit Cover Flow */}
+          <div className="hidden md:flex relative w-full h-[370px] max-w-[1120px] mx-auto items-center justify-center perspective-1200 preserve-3d">
+            {[
+              { 
+                num: "01", 
+                title: "Take Assessment", 
+                desc: "Spend 3 minutes on natural-language voice and cognitive scenario questions tailored dynamically."
+              },
+              { 
+                num: "02", 
+                title: "Get Report", 
+                desc: "Gain instant visual metrics mapping back to core corporate employer parameters."
+              },
+              { 
+                num: "03", 
+                title: "Discover Gaps", 
+                desc: "Uncover speech filler ratios, star-structuring alignment, situational EQ, and confidence levels."
+              },
+              { 
+                num: "04", 
+                title: "Follow Plan", 
+                desc: "Utilize precise daily micro-drills with real-time timers to systematically fix weaknesses."
+              }
+            ].map((step, idx) => {
+              const isHovered = hoveredStepIndex === idx;
+              const transform = cardTransforms[idx];
+              
+              return (
+                <motion.div 
+                  key={idx}
+                  style={{
+                    x: transform.x,
+                    z: transform.z,
+                    rotateY: transform.rotateY,
+                    scale: transform.scale,
+                    opacity: transform.opacity,
+                    zIndex: transform.zIndex,
+                  }}
+                  className="absolute w-[280px] lg:w-[300px] h-[335px] sm:h-[345px] preserve-3d gpu-accelerated pointer-events-none"
+                >
+                  <div
+                    ref={stepCardRefs[idx]}
+                    className={`pointer-events-auto bg-[#FBFAF7] p-6 lg:p-7 rounded-[20px] border h-full flex flex-col justify-between transition-all duration-300 ease-out preserve-3d cursor-pointer ${
+                      isHovered 
+                        ? 'border-[#8B6B4A] shadow-[0_18px_42px_rgba(23,20,17,0.08)] -translate-y-1.5' 
+                        : 'border-[#D8D3C9] shadow-[0_8px_26px_rgba(23,20,17,0.03)]'
+                    }`}
+                  >
+                    <div className="space-y-3.5 preserve-3d text-left">
+                      <div className="flex items-center justify-between">
+                        <div 
+                          style={{ transform: "translateZ(12px)", fontFamily: "'Inter', sans-serif", fontWeight: 800 }}
+                          className="inline-flex items-center px-3 py-0.5 bg-[#E8E2D5] border border-[rgba(80,55,30,0.18)] text-[#8A5525] rounded-full text-[11.5px] font-extrabold tracking-wider font-['Inter',sans-serif] shadow-2xs"
+                        >
+                          <span>{step.num}</span>
+                        </div>
+                        <span 
+                          className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#8A5525] font-['Inter',sans-serif] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                          style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
+                        >
+                          Step {step.num}
+                        </span>
+                      </div>
+                      
+                      <h3 
+                        style={{ transform: "translateZ(10px)", fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111', lineHeight: 1.3 }}
+                        className="text-[18px] lg:text-[20px] font-extrabold text-[#111111] font-['Inter',sans-serif] leading-[1.3] tracking-tight pt-1"
+                      >
+                        {step.title}
+                      </h3>
+                      
+                      <p 
+                        style={{ transform: "translateZ(6px)", fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827', lineHeight: 1.55 }}
+                        className="text-[13px] lg:text-[13.5px] font-bold text-[#111827] leading-[1.55] font-['Inter',sans-serif]"
+                      >
+                        {step.desc}
+                      </p>
+                    </div>
+                    
+                    <div className="pt-3 border-t border-[#D8D3C9]/60 flex items-center justify-between">
+                      <div 
+                        className={`h-[3px] bg-[#8B6B4A] rounded-full transition-all duration-300 ease-out ${
+                          isHovered ? 'w-12' : 'w-7'
+                        }`}
+                      />
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          {/* Mobile: Clean Stacked Editorial Cards */}
+          <div className="md:hidden grid grid-cols-1 gap-4 max-w-[420px] mx-auto">
             {[
-              { num: "01", title: "Take Assessment", desc: "Spend 3 minutes on natural-language voice and cognitive scenario questions tailored dynamically." },
-              { num: "02", title: "Get Report", desc: "Gain instant visual metrics mapping back to core corporate employer parameters." },
-              { num: "03", title: "Discover Gaps", desc: "Uncover speech filler ratios, star-structuring alignment, situational EQ, and confidence levels." },
-              { num: "04", title: "Follow Plan", desc: "Utilize precise daily micro-drills with real-time timers to systematically fix weaknesses." }
-            ].map((step, idx) => (
-              <div key={idx} className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/60 dark:border-slate-800 shadow-xs space-y-4 hover:border-indigo-400 dark:hover:border-indigo-500 transition-colors">
-                <div className="w-10 h-10 bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-100 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 rounded-lg flex items-center justify-center font-bold text-sm">
-                  {step.num}
+              { 
+                num: "01", 
+                title: "Take Assessment", 
+                desc: "Spend 3 minutes on natural-language voice and cognitive scenario questions tailored dynamically."
+              },
+              { 
+                num: "02", 
+                title: "Get Report", 
+                desc: "Gain instant visual metrics mapping back to core corporate employer parameters."
+              },
+              { 
+                num: "03", 
+                title: "Discover Gaps", 
+                desc: "Uncover speech filler ratios, star-structuring alignment, situational EQ, and confidence levels."
+              },
+              { 
+                num: "04", 
+                title: "Follow Plan", 
+                desc: "Utilize precise daily micro-drills with real-time timers to systematically fix weaknesses."
+              }
+            ].map((step) => (
+              <div 
+                key={step.num}
+                className="bg-[#FBFAF7] p-6 sm:p-7 rounded-[20px] border border-[#D8D3C9] shadow-2xs flex flex-col justify-between space-y-4 text-left"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div 
+                      className="inline-flex items-center px-3 py-1 bg-[#E8E2D5] border border-[rgba(80,55,30,0.18)] text-[#8A5525] rounded-full text-xs font-extrabold tracking-wider font-['Inter',sans-serif]"
+                      style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800 }}
+                    >
+                      <span>{step.num}</span>
+                    </div>
+                    <span 
+                      className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#8A5525] font-['Inter',sans-serif]"
+                      style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
+                    >
+                      Step {step.num}
+                    </span>
+                  </div>
+                  <h3 
+                    className="text-[20px] font-extrabold text-[#111111] font-['Inter',sans-serif] leading-[1.3] pt-1 tracking-tight"
+                    style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111', lineHeight: 1.3 }}
+                  >
+                    {step.title}
+                  </h3>
+                  <p 
+                    className="text-[14px] font-bold text-[#111827] leading-[1.55] font-['Inter',sans-serif]"
+                    style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827', lineHeight: 1.55 }}
+                  >
+                    {step.desc}
+                  </p>
                 </div>
-                <h3 className="text-base font-bold text-slate-950 dark:text-slate-100">{step.title}</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-normal">{step.desc}</p>
+                <div className="pt-3 border-t border-[#D8D3C9]/60 flex items-center justify-between">
+                  <div className="h-[3px] w-8 bg-[#8B6B4A] rounded-full" />
+                </div>
               </div>
             ))}
           </div>
+
         </div>
       </section>
 
-      {/* Employability Score Showcase: Premium Sample Report */}
-      <section id="report-showcase" className="py-24 bg-white dark:bg-slate-900">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            
-            {/* Left Column: Descriptions */}
-            <div className="lg:col-span-5 space-y-6 text-center lg:text-left">
-              <span className="text-xs font-black tracking-widest text-indigo-600 dark:text-indigo-400 uppercase bg-indigo-50 dark:bg-indigo-900/30 px-3.5 py-1.5 rounded-full">Explore the Intelligence Report</span>
-              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 leading-tight">
-                The Career DNA Report
-              </h2>
-              <p className="text-slate-500 dark:text-slate-400 text-base">
-                Click the metric tabs on the right to interact with the detailed employability intelligence provided for every candidate evaluated.
-              </p>
+      {/* Career DNA Report Section */}
+      <div id="career-dna" style={{ scrollMarginTop: '80px' }}>
+        <CareerDNASection onStart={onStart} />
+      </div>
 
-              <div className="space-y-1.5 pt-4">
-                {[
-                  { tab: 'communication', title: "Communication score check", desc: "filler density, average pacing, tone balance." },
-                  { tab: 'leadership', title: "Leadership alignment metric", desc: "STAR formulation, emotional control." },
-                  { tab: 'readiness', title: "Interview readiness score", desc: "situational EQ under stress, consistency." },
-                  { tab: 'recommendations', title: "Actionable direct guides", desc: "tailored step-by-step custom improvement formulas." }
-                ].map((item, index) => (
-                  <button
-                    key={index}
-                    onClick={() => setActiveReportTab(item.tab as any)}
-                    className={`w-full p-4 rounded-xl text-left border flex items-start gap-3 transition-all ${
-                      activeReportTab === item.tab 
-                        ? 'bg-indigo-600/90 dark:bg-indigo-500/90 text-white border-transparent shadow-md' 
-                        : 'bg-slate-50/80 dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-300 border-slate-200/60 dark:border-slate-700/60'
-                    }`}
-                  >
-                    <div className={`mt-0.5 w-2 h-2 rounded-full ${activeReportTab === item.tab ? 'bg-white' : 'bg-indigo-500 dark:bg-indigo-400'}`} />
-                    <div className="text-left">
-                      <p className="text-sm font-bold capitalize">{item.title}</p>
-                      <p className={`text-xs ${activeReportTab === item.tab ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'}`}>{item.desc}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Right Column: Visualizer panel */}
-            <div className="lg:col-span-7 bg-slate-50 dark:bg-slate-950 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xl">
-              <AnimatePresence mode="wait">
-                
-                {activeReportTab === 'communication' && (
-                  <motion.div 
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2 }}
-                    className="space-y-6 text-left"
-                  >
-                    <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80 pb-4">
-                      <div>
-                        <h4 className="text-lg font-bold text-slate-900 dark:text-slate-100">Communication Scorecard</h4>
-                        <p className="text-xs text-slate-400">Verbal pacing, vocabulary range, and speech patterns</p>
-                      </div>
-                      <span className="text-2xl font-black text-indigo-600 dark:text-indigo-400">84 <span className="text-xs text-slate-400">/100</span></span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/60 dark:border-slate-800">
-                        <span className="text-xs font-semibold text-slate-400">Average Pacing</span>
-                        <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100 mt-1">142 WPM</p>
-                        <span className="text-[10px] text-emerald-500 font-bold bg-emerald-50 dark:bg-emerald-900/30 px-1.5 py-0.5 rounded-md">Optimal Speed</span>
-                      </div>
-                      <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/60 dark:border-slate-800">
-                        <span className="text-xs font-semibold text-slate-400">Filler Words Frequency</span>
-                        <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100 mt-1">14% Ratio</p>
-                        <span className="text-[10px] text-amber-500 font-bold bg-amber-50 dark:bg-amber-900/30 px-1.5 py-0.5 rounded-md">Moderate Filler Count</span>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <h5 className="text-sm font-bold text-slate-800 dark:text-slate-200">Tone Analysis Feedback</h5>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                        Evaluated candidate maintains standard professional tone with 84% variance scores. Pace is consistent, but repetitive filler usage like "you know" occurs under conceptual technical transitions.
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-
-                {activeReportTab === 'leadership' && (
-                  <motion.div 
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2 }}
-                    className="space-y-6 text-left"
-                  >
-                    <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80 pb-4">
-                      <div>
-                        <h4 className="text-lg font-bold text-slate-900 dark:text-slate-100">Leadership & EQ Metric</h4>
-                        <p className="text-xs text-slate-400">Team alignment capability, self-worth response logic</p>
-                      </div>
-                      <span className="text-2xl font-black text-indigo-600 dark:text-indigo-400">89 <span className="text-xs text-slate-400">/100</span></span>
-                    </div>
-
-                    <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200/60 dark:border-slate-800 space-y-3">
-                      <div className="flex justify-between text-xs font-bold">
-                        <span className="text-slate-600 dark:text-slate-400">STAR Framing (Situation-Task-Action-Result)</span>
-                        <span className="text-indigo-600 dark:text-indigo-400">92% Match</span>
-                      </div>
-                      <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full" style={{ width: '92%' }} />
-                      </div>
-                    </div>
-
-                    <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200/60 dark:border-slate-800 space-y-3">
-                      <div className="flex justify-between text-xs font-bold">
-                        <span className="text-slate-600 dark:text-slate-400">Emotional Balance & Decisive Clarity</span>
-                        <span className="text-indigo-600 dark:text-indigo-400">86% Match</span>
-                      </div>
-                      <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full" style={{ width: '86%' }} />
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-normal">
-                      Excellent situational structuring! Answers represent a high corporate match in collaborative problem solving.
-                    </p>
-                  </motion.div>
-                )}
-
-                {activeReportTab === 'readiness' && (
-                  <motion.div 
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2 }}
-                    className="space-y-6 text-left"
-                  >
-                    <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80 pb-4">
-                      <div>
-                        <h4 className="text-lg font-bold text-slate-900 dark:text-slate-100">Interview Readiness Score</h4>
-                        <p className="text-xs text-slate-400">Overall confidence alignment & structural synthesis</p>
-                      </div>
-                      <span className="text-2xl font-black text-indigo-600 dark:text-indigo-400">78 <span className="text-xs text-slate-400">/100</span></span>
-                    </div>
-
-                    <div className="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-100/60 dark:border-indigo-800 text-indigo-900 dark:text-indigo-100 space-y-1">
-                      <h5 className="text-xs font-bold uppercase tracking-wider">Placement Readiness Level: Advanced</h5>
-                      <p className="text-xs text-indigo-800 dark:text-indigo-300 leading-relaxed">
-                        This candidate represents stable corporate alignment (Top 15% tier among assessed peers). They are ready for top recruiters but need subtle verbal pacing tuning to solidify prime placements.
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2">
-                      <div className="p-3 bg-white dark:bg-slate-900 border rounded-xl text-center border-slate-200/60 dark:border-slate-800">
-                        <span className="text-[10px] text-slate-400 font-bold block uppercase">Body Language</span>
-                        <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100 mt-1">Steady</p>
-                      </div>
-                      <div className="p-3 bg-white dark:bg-slate-900 border rounded-xl text-center border-slate-200/60 dark:border-slate-800">
-                        <span className="text-[10px] text-slate-400 font-bold block uppercase">Grammar score</span>
-                        <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100 mt-1">94%</p>
-                      </div>
-                      <div className="p-3 bg-white dark:bg-slate-900 border rounded-xl text-center border-slate-200/60 dark:border-slate-800">
-                        <span className="text-[10px] text-slate-400 font-bold block uppercase">Confidence index</span>
-                        <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100 mt-1">Good</p>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-
-                {activeReportTab === 'recommendations' && (
-                  <motion.div 
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2 }}
-                    className="space-y-4 text-left"
-                  >
-                    <div className="border-b border-slate-200/80 dark:border-slate-800/80 pb-3">
-                      <h4 className="text-lg font-bold text-slate-900 dark:text-slate-100">Personalized Improvement Guide</h4>
-                      <p className="text-xs text-slate-400">Targeted actionable tips to improve rating</p>
-                    </div>
-
-                    <div className="space-y-3">
-                      {[
-                        { title: "Apply physical pauses during transitional phrases", content: "When answering complex behavioral questions, take a 1-second deliberate breath before stating the action. This replaces the filler word impulse ('like' or 'uh') naturally." },
-                        { title: "Incorporate the STAR framing result sector", content: "Make sure you state the clear result and quantification in numbers for projects (e.g. 'This code adjustment accelerated load capability by 15%')." },
-                        { title: "Manage speech tone variations", content: "Vary volume slightly when mentioning personal values or major project milestones to represent strong conviction." }
-                      ].map((tip, tIdx) => (
-                        <div key={tIdx} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/60 dark:border-slate-800 overflow-hidden">
-                          <button 
-                            onClick={() => setExpandedTip(expandedTip === tIdx ? null : tIdx)}
-                            className="w-full p-4 flex items-center justify-between text-left font-bold text-xs text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors"
-                          >
-                            <span>{tIdx + 1}. {tip.title}</span>
-                            <span>{expandedTip === tIdx ? '−' : '+'}</span>
-                          </button>
-                          {expandedTip === tIdx && (
-                            <div className="p-4 bg-slate-50/50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 text-xs leading-relaxed border-t border-slate-100 dark:border-slate-800 font-normal">
-                              {tip.content}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
-
-              </AnimatePresence>
-            </div>
-
-          </div>
-        </div>
-      </section>
+      {/* Phase 3: Upcoming Features Section (Public Speaking Lab) */}
+      <UpcomingFeatures />
 
       {/* For Colleges Section */}
-      <section id="for-colleges" className="py-24 bg-slate-950 text-white relative overflow-hidden">
-        {/* Absolute Glowing Grid Backdrops */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:32px_32px]"></div>
-        <div className="absolute top-12 left-10 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+      <section id="for-colleges" className="py-16 sm:py-20 lg:py-24 bg-[#ECE8DF] border-t border-[#D8D3C9] relative overflow-hidden transition-colors duration-500">
+        <div className="max-w-[1280px] xl:max-w-[1320px] mx-auto px-6 lg:px-10">
 
-        <div className="relative z-10 max-w-6xl mx-auto px-6">
-          
-          {/* Section Header */}
-          <div className="max-w-2xl mx-auto text-center mb-16 space-y-4">
-            <span className="text-xs font-bold tracking-widest text-indigo-400 uppercase bg-indigo-500/10 px-4 py-1.5 rounded-full border border-indigo-500/20">
-              For Universities & Institutions
+          {/* ── Section Header ── */}
+          <div className="max-w-2xl mx-auto text-center mb-12 sm:mb-14 space-y-3.5">
+            <span className="text-xs font-extrabold tracking-wider text-[#8A5525] uppercase bg-[#E8E2D5] border border-[#D8D3C9] px-4 py-1.5 rounded-full inline-block font-['Inter',sans-serif]">
+              For Universities &amp; Institutions
             </span>
-            <h2 className="text-3xl md:text-5xl font-black tracking-tight text-white leading-tight">
-              Bring Campus Employability <br />Intelligence Online
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#111111] leading-tight font-['Playfair_Display',serif]">
+              Bring Campus Employability <br className="hidden sm:inline" />
+              <span className="text-[#8A5525]">Intelligence Online</span>
             </h2>
-            <p className="text-slate-400 text-xs sm:text-sm">
-              Empower deployment officers, deans, and depts. Benchmark mock evaluations, track skill gap indices, and solidfy placement offerings.
+            <p className="text-[#111827] text-base sm:text-[17px] font-bold leading-[1.62] font-['Inter',sans-serif] pt-1">
+              Empower deployment officers, deans, and depts. Benchmark mock evaluations, track skill gap indices, and solidify placement offerings.
             </p>
           </div>
 
-          {/* Core Structure with Left Controls & Right High-Fidelity Dashboards */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            
-            {/* Left Nav Tabs */}
-            <div className="lg:col-span-3 flex flex-row lg:flex-col overflow-x-auto lg:overflow-x-visible gap-2 pb-4 lg:pb-0 scrollbar-none">
+          {/* ── Main Grid: Left Nav + Right Panel ── */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+
+            {/* ── Left Navigation ── */}
+            <div className="lg:col-span-4 flex flex-row lg:flex-col overflow-x-auto lg:overflow-visible gap-2.5 pb-3 lg:pb-0 scrollbar-none h-full">
               {[
-                { id: 'analytics_preview', title: "HD Portal View ✨", desc: "Interactive Admin Platform" },
-                { id: 'analytics', title: "Placement Readiness", desc: "Interactive department overview" },
-                { id: 'skills', title: "Department Skill gaps", desc: "Dynamic radar skill gaps" },
-                { id: 'dashboard', title: "Student Dashboard", desc: "Active candidate log & query" },
-                { id: 'insights', title: "Improvement Insights", desc: "Focal placement intelligence" }
-              ].map((tab, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setActiveCollegeTab(tab.id as any)}
-                  className={`w-full p-4 rounded-2xl text-left border shrink-0 lg:shrink transition-all ${
-                    activeCollegeTab === tab.id 
-                      ? 'bg-indigo-600 text-white border-transparent shadow-lg shadow-indigo-600/20 scale-102' 
-                      : 'bg-slate-800/40 hover:bg-slate-800/80 text-slate-300 border-slate-800'
-                  }`}
-                >
-                  <p className="text-xs sm:text-normal font-black tracking-wide block">{tab.title}</p>
-                  <p className={`text-[10px] hidden sm:block ${activeCollegeTab === tab.id ? 'text-indigo-200' : 'text-slate-500'}`}>{tab.desc}</p>
-                </button>
-              ))}
+                { id: 'analytics_preview', title: 'HD Portal View', emoji: '', desc: 'Interactive Admin Platform' },
+                { id: 'analytics',         title: 'Placement Readiness',    emoji: '',    desc: 'Interactive department overview' },
+                { id: 'skills',            title: 'Department Skill Gaps',  emoji: '',    desc: 'Dynamic skill gap analysis' },
+                { id: 'dashboard',         title: 'Student Dashboard',      emoji: '',    desc: 'Active candidate log & query' },
+                { id: 'insights',          title: 'Improvement Insights',   emoji: '',    desc: 'Focal placement intelligence' },
+              ].map((tab) => {
+                const isActive = activeCollegeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveCollegeTab(tab.id as any)}
+                    className={`w-full lg:flex-1 p-3.5 sm:p-4 rounded-[18px] text-left border shrink-0 lg:shrink-0 transition-all duration-300 cursor-pointer flex flex-col justify-center ${
+                      isActive 
+                        ? 'bg-[#E8E2D5] text-[#111111] border-[#8A5525] shadow-xs' 
+                        : 'bg-[#FBFAF7] hover:bg-[#F2ECE1] hover:border-[#8A5525]/40 text-[#111111] border-[#D8D3C9]'
+                    }`}
+                  >
+                    <p className="text-sm sm:text-[15px] font-extrabold tracking-tight block text-[#111111] font-['Playfair_Display',serif]">
+                      {tab.title} {tab.emoji}
+                    </p>
+                    <p className="text-xs text-[#111827] font-bold mt-1 hidden sm:block font-['Inter',sans-serif] leading-relaxed">
+                      {tab.desc}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Right Interactive Dashboard Screen */}
-            <div className="lg:col-span-9 bg-slate-950/80 rounded-3xl border border-slate-800/80 p-5 sm:p-7 shadow-2xl relative">
-              <div className="flex items-center gap-1.5 absolute top-4 right-4 text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-md border border-emerald-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            {/* ── Right Content Panel ── */}
+            <div className="lg:col-span-8 bg-[#FBFAF7] rounded-[22px] border border-[#D8D3C9] p-5 sm:p-8 shadow-[0_20px_50px_rgba(23,20,17,0.04)] relative min-h-[380px]">
+
+              {/* Live Demo Badge */}
+              <div className="flex items-center gap-2 absolute top-5 right-5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#8A5525] bg-[#E8E2D5] px-3 py-1 rounded-full border border-[#D8D3C9] font-['Inter',sans-serif] z-10">
+                <span className="w-2 h-2 rounded-full bg-[#8A5525] animate-pulse"></span>
                 Interactive Demo Instance
               </div>
 
               <AnimatePresence mode="wait">
-                
+
+                {/* ─── 1. HD Portal View ─── */}
                 {activeCollegeTab === 'analytics_preview' && (
-                  <motion.div 
-                    initial={{ opacity: 0 }} 
-                    animate={{ opacity: 1 }} 
-                    exit={{ opacity: 0 }}
+                  <motion.div
+                    key="analytics_preview"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
                     className="space-y-6 text-left"
                   >
-                    <div>
-                      <h4 className="text-lg font-bold text-white">Administrative Portal HD View</h4>
-                      <p className="text-xs text-slate-400">High-Fidelity representation of our institutional placement dashboard</p>
-                    </div>
-
-                    <div className="relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 group shadow-2xl">
-                      <img 
-                        src={collegePlacementDashboard} 
-                        alt="Campus placement analytics administration panel" 
-                        className="w-full h-auto object-cover rounded-2xl group-hover:scale-101 transition-transform duration-700 select-none"
-                        referrerPolicy="no-referrer"
-                      />
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent p-4 flex items-center justify-between">
-                        <span className="text-[10px] text-indigo-400 font-extrabold uppercase tracking-widest bg-indigo-950/60 px-3 py-1 rounded-md border border-indigo-900">University Portal Standard</span>
-                        <span className="text-[10px] text-slate-400 font-mono">1920 x 1080 Resolution Layout</span>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-
-                {activeCollegeTab === 'analytics' && (
-                  <motion.div 
-                    initial={{ opacity: 0 }} 
-                    animate={{ opacity: 1 }} 
-                    exit={{ opacity: 0 }}
-                    className="space-y-6 text-left"
-                  >
-                    <div>
-                      <h4 className="text-lg font-bold text-white">Placement Readiness Analytics</h4>
-                      <p className="text-xs text-slate-500">Live evaluation score distribution in current cohort</p>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      
-                      <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl">
-                        <span className="text-[10px] text-slate-500 font-bold uppercase block">Overall Campus readiness</span>
-                        <p className="text-2xl font-black text-indigo-400 mt-1">74.2%</p>
-                        <div className="h-1 w-full bg-slate-800 rounded-full mt-2 overflow-hidden">
-                          <div className="h-full bg-indigo-500" style={{ width: '74%' }} />
-                        </div>
-                        <span className="text-[9px] text-emerald-400 mt-2 block font-semibold">↑ 4.8% from last month</span>
-                      </div>
-
-                      <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl">
-                        <span className="text-[10px] text-slate-500 font-bold uppercase block">CSE placement score</span>
-                        <p className="text-2xl font-black text-white mt-1">82.1%</p>
-                        <div className="h-1 w-full bg-slate-800 rounded-full mt-2 overflow-hidden">
-                          <div className="h-full bg-indigo-500" style={{ width: '82%' }} />
-                        </div>
-                        <span className="text-[9px] text-indigo-300 mt-2 block font-semibold">Tier-1 Ready Threshold</span>
-                      </div>
-
-                      <div className="bg-slate-950 border border-slate-800 p-4 rounded-2xl">
-                        <span className="text-[10px] text-slate-500 font-bold uppercase block">Total cohort evaluated</span>
-                        <p className="text-2xl font-black text-white mt-1">514 Students</p>
-                        <div className="h-1 w-full bg-slate-800 rounded-full mt-2 overflow-hidden">
-                          <div className="h-full bg-indigo-500" style={{ width: '100%' }} />
-                        </div>
-                        <span className="text-[9px] text-slate-500 mt-2 block font-semibold">Across multiple departments</span>
-                      </div>
-
-                    </div>
-
-                    <div className="bg-slate-950/40 p-4 rounded-2xl border border-slate-800">
-                      <p className="text-xs font-semibold text-slate-400 mb-2">Placement Pipeline Forecast</p>
-                      <p className="text-xs text-slate-300 font-normal leading-relaxed">
-                        Evaluations suggest that with targeted Speech Pacing practice over the next two weeks, estimated eligible student volume for premium tier employers (CTC &gt; 12 LPA) will increase by <strong>18%</strong>.
+                    {/* Panel Header */}
+                    <div className="space-y-2 pr-40">
+                      <h4 className="text-2xl sm:text-3xl font-extrabold text-[#111111] font-['Playfair_Display',serif] tracking-tight leading-[1.22]">
+                        Administrative Portal HD View
+                      </h4>
+                      <p className="text-xs sm:text-sm text-[#111827] font-bold font-['Inter',sans-serif] leading-[1.62]">
+                        High-Fidelity representation of our institutional placement dashboard
                       </p>
                     </div>
 
+                    {/* Photo — no overlays */}
+                    <div className="rounded-2xl overflow-hidden border border-[#D8D3C9] shadow-xs">
+                      <img
+                        src="/university-placement-office.jpg"
+                        alt="University placement office with analytics dashboard"
+                        className="w-full h-auto object-cover rounded-2xl block select-none"
+                        referrerPolicy="no-referrer"
+                      />
+                    </div>
                   </motion.div>
                 )}
 
-                {activeCollegeTab === 'skills' && (
-                  <motion.div 
-                    initial={{ opacity: 0 }} 
-                    animate={{ opacity: 1 }} 
-                    exit={{ opacity: 0 }}
+                {/* ─── 2. Placement Readiness ─── */}
+                {activeCollegeTab === 'analytics' && (
+                  <motion.div
+                    key="analytics"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
                     className="space-y-6 text-left"
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <h4 className="text-lg font-bold text-white">Department-wise Skill Gap Analysis</h4>
-                        <p className="text-xs text-slate-500">Live capability mapping across diverse branches</p>
+                    {/* Panel Header */}
+                    <div className="space-y-2 pr-40">
+                      <h4 className="text-2xl sm:text-3xl font-extrabold text-[#111111] font-['Playfair_Display',serif] tracking-tight leading-[1.22]">
+                        Placement Readiness Analytics
+                      </h4>
+                      <p className="text-xs sm:text-sm text-[#111827] font-bold font-['Inter',sans-serif] leading-[1.62]">
+                        Live evaluation score distribution in current cohort
+                      </p>
+                    </div>
+
+                    {/* KPI Cards */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      
+                      <div className="bg-[#ECE8DF] border border-[#D8D3C9] p-5 rounded-2xl flex flex-col justify-between">
+                        <div>
+                          <span className="text-xs text-[#8A5525] font-extrabold uppercase tracking-wider block font-['Inter',sans-serif]">
+                            Overall Campus readiness
+                          </span>
+                          <p className="text-3xl sm:text-4xl font-extrabold text-[#8A5525] mt-1.5 font-['Playfair_Display',serif] tracking-tight">
+                            74.2%
+                          </p>
+                        </div>
+                        <div>
+                          <div className="h-2 w-full bg-[#E8E2D5] rounded-full mt-3 overflow-hidden">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: '74%' }}
+                              transition={{ duration: 0.7, ease: 'easeOut' }}
+                              className="h-full bg-[#8A5525] rounded-full"
+                            />
+                          </div>
+                          <span className="text-xs text-[#111827] mt-2 block font-bold font-['Inter',sans-serif]">
+                            ↑ 4.8% from last month
+                          </span>
+                        </div>
                       </div>
 
-                      {/* Department Selectors */}
-                      <div className="flex gap-1.5 p-1 bg-slate-950 border border-slate-800 rounded-xl max-w-fit">
-                        {['cse', 'ece', 'mech'].map((dept) => (
-                          <button
-                            key={dept}
-                            onClick={() => setSelectedDepartment(dept as any)}
-                            className={`px-3 py-1 text-xs font-black rounded-lg uppercase tracking-wider transition-all ${
-                              selectedDepartment === dept 
-                                ? 'bg-indigo-600 text-white shadow-xs' 
-                                : 'text-slate-400 hover:text-white'
-                            }`}
-                          >
-                            {dept}
-                          </button>
-                        ))}
+                      <div className="bg-[#ECE8DF] border border-[#D8D3C9] p-5 rounded-2xl flex flex-col justify-between">
+                        <div>
+                          <span className="text-xs text-[#8A5525] font-extrabold uppercase tracking-wider block font-['Inter',sans-serif]">
+                            CSE placement score
+                          </span>
+                          <p className="text-3xl sm:text-4xl font-extrabold text-[#111111] mt-1.5 font-['Playfair_Display',serif] tracking-tight">
+                            82.1%
+                          </p>
+                        </div>
+                        <div>
+                          <div className="h-2 w-full bg-[#E8E2D5] rounded-full mt-3 overflow-hidden">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: '82%' }}
+                              transition={{ duration: 0.7, ease: 'easeOut' }}
+                              className="h-full bg-[#8A5525] rounded-full"
+                            />
+                          </div>
+                          <span className="text-xs text-[#8A5525] mt-2 block font-bold font-['Inter',sans-serif]">
+                            Tier-1 Ready Threshold
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="bg-[#ECE8DF] border border-[#D8D3C9] p-5 rounded-2xl flex flex-col justify-between">
+                        <div>
+                          <span className="text-xs text-[#8A5525] font-extrabold uppercase tracking-wider block font-['Inter',sans-serif]">
+                            Total cohort evaluated
+                          </span>
+                          <p className="text-3xl sm:text-4xl font-extrabold text-[#111111] mt-1.5 font-['Playfair_Display',serif] tracking-tight">
+                            514 <span className="text-sm font-bold text-[#111827] font-['Inter',sans-serif]">Students</span>
+                          </p>
+                        </div>
+                        <div>
+                          <div className="h-2 w-full bg-[#E8E2D5] rounded-full mt-3 overflow-hidden">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: '100%' }}
+                              transition={{ duration: 0.7, ease: 'easeOut' }}
+                              className="h-full bg-[#8A5525] rounded-full"
+                            />
+                          </div>
+                          <span className="text-xs text-[#111827] mt-2 block font-bold font-['Inter',sans-serif]">
+                            Across all departments
+                          </span>
+                        </div>
+                      </div>
+
+                    </div>
+
+                    {/* Forecast Card */}
+                    <div className="bg-[#ECE8DF] p-5 rounded-2xl border border-[#D8D3C9]">
+                      <p className="text-xs font-extrabold text-[#111111] uppercase tracking-wider mb-2 font-['Inter',sans-serif]">
+                        Placement Pipeline Forecast
+                      </p>
+                      <p className="text-xs sm:text-sm text-[#111827] font-bold leading-[1.62] font-['Inter',sans-serif]">
+                        Evaluations suggest that with targeted Speech Pacing practice over the next two weeks, estimated eligible student volume for premium tier employers (CTC &gt; 12 LPA) will increase by{' '}
+                        <strong className="text-[#8A5525] font-extrabold">18%</strong>.
+                      </p>
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* ─── 3. Department Skill Gaps ─── */}
+                {activeCollegeTab === 'skills' && (
+                  <motion.div
+                    key="skills"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-6 text-left"
+                  >
+                    {/* Panel Header Row */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-2">
+                        <h4 className="text-2xl sm:text-3xl font-extrabold text-[#111111] font-['Playfair_Display',serif] tracking-tight leading-[1.22]">
+                          Department-wise Skill Gap Analysis
+                        </h4>
+                        <p className="text-xs sm:text-sm text-[#111827] font-bold font-['Inter',sans-serif] leading-[1.62]">
+                          Live capability mapping across diverse branches
+                        </p>
+                      </div>
+                      {/* Segmented Department Selector */}
+                      <div className="flex gap-1.5 p-1.5 bg-[#ECE8DF] border border-[#D8D3C9] rounded-xl max-w-fit shrink-0">
+                        {['cse', 'ece', 'mech'].map((dept) => {
+                          const isActive = selectedDepartment === dept;
+                          return (
+                            <button
+                              key={dept}
+                              onClick={() => setSelectedDepartment(dept as any)}
+                              className={`px-4 py-1.5 text-xs font-extrabold rounded-lg uppercase tracking-wider transition-all cursor-pointer font-['Inter',sans-serif] ${
+                                isActive 
+                                  ? 'bg-[#8A5525] text-white shadow-xs' 
+                                  : 'text-[#111827] hover:text-[#111111]'
+                              }`}
+                            >
+                              {dept}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
-                    <div className="space-y-4">
+                    {/* Skill Bars */}
+                    <div className="space-y-3">
                       {skillGapsByDept[selectedDepartment].map((gap, gIdx) => (
-                        <div key={gIdx} className="space-y-1 bg-slate-950/60 p-3 rounded-xl border border-slate-800/40">
-                          <div className="flex justify-between items-center text-xs font-bold">
-                            <span className="text-slate-300">{gap.name}</span>
-                            <span className="text-indigo-400">{gap.val}% ({gap.status})</span>
+                        <div key={selectedDepartment + gIdx} className="space-y-2 bg-[#ECE8DF] p-4 sm:p-5 rounded-2xl border border-[#D8D3C9]">
+                          <div className="flex justify-between items-center text-xs sm:text-sm font-extrabold font-['Inter',sans-serif]">
+                            <span className="text-[#111111]">{gap.name}</span>
+                            <span className="text-[#8A5525] bg-[#E8E2D5] px-3 py-0.5 rounded-full border border-[#D8D3C9]/60">
+                              {gap.val}% ({gap.status})
+                            </span>
                           </div>
-                          <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                            <motion.div 
+                          <div className="w-full h-2.5 bg-[#E8E2D5] rounded-full overflow-hidden">
+                            <motion.div
                               key={selectedDepartment + gIdx}
                               initial={{ width: 0 }}
                               animate={{ width: `${gap.val}%` }}
-                              transition={{ duration: 0.5, ease: "easeOut" }}
-                              className="h-full bg-indigo-500 rounded-full" 
+                              transition={{ duration: 0.55, ease: 'easeOut', delay: gIdx * 0.06 }}
+                              className="h-full bg-[#8A5525] rounded-full"
                             />
                           </div>
                         </div>
                       ))}
                     </div>
-
                   </motion.div>
                 )}
 
+                {/* ─── 4. Active Candidate Log ─── */}
                 {activeCollegeTab === 'dashboard' && (
-                  <motion.div 
-                    initial={{ opacity: 0 }} 
-                    animate={{ opacity: 1 }} 
-                    exit={{ opacity: 0 }}
+                  <motion.div
+                    key="dashboard"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
                     className="space-y-5 text-left"
                   >
+                    {/* Panel Header Row */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div>
-                        <h4 className="text-lg font-bold text-white">Active Candidate Log</h4>
-                        <p className="text-xs text-slate-500">Real-time candidate ratings and diagnosed placement blocks</p>
+                      <div className="space-y-2">
+                        <h4 className="text-2xl sm:text-3xl font-extrabold text-[#111111] font-['Playfair_Display',serif] tracking-tight leading-[1.22]">
+                          Active Candidate Log
+                        </h4>
+                        <p className="text-xs sm:text-sm text-[#111827] font-bold font-['Inter',sans-serif] leading-[1.62]">
+                          Real-time candidate ratings and diagnosed placement blocks
+                        </p>
                       </div>
-
-                      {/* Search bar */}
-                      <input 
-                        type="text" 
-                        placeholder="Search student or department..."
+                      {/* Search */}
+                      <input
+                        type="text"
+                        placeholder="Search student or department…"
                         value={searchStudentQuery}
                         onChange={(e) => setSearchStudentQuery(e.target.value)}
-                        className="px-3.5 py-1.5 bg-slate-900 border border-slate-800 hover:border-slate-700/60 transition-colors focus:border-indigo-600 outline-hidden rounded-xl text-xs placeholder-slate-500 text-slate-200"
+                        className="px-4 py-2.5 bg-[#FBFAF7] border border-[#D8D3C9] hover:border-[#8A5525]/60 transition-colors focus:border-[#8A5525] outline-hidden rounded-xl text-xs sm:text-sm font-bold placeholder-[#111827]/60 text-[#111111] font-['Inter',sans-serif] w-full sm:w-[220px] shrink-0"
                       />
                     </div>
 
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs border-collapse">
+                    {/* Data Table */}
+                    <div className="overflow-x-auto rounded-2xl border border-[#D8D3C9] shadow-2xs">
+                      <table className="w-full text-left text-xs sm:text-sm border-collapse font-['Inter',sans-serif]">
                         <thead>
-                          <tr className="border-b border-slate-800 text-slate-500 font-bold uppercase tracking-wider">
-                            <th className="py-2.5 px-3">Student Name</th>
-                            <th className="py-2.5 px-3">Dept</th>
-                            <th className="py-2.5 px-3">Employability Score</th>
-                            <th className="py-2.5 px-3">Identified Skill Gap</th>
-                            <th className="py-2.5 px-3">Status</th>
+                          <tr className="border-b border-[#D8D3C9] bg-[#E8E2D5] text-[#111111] font-extrabold uppercase tracking-wider text-xs">
+                            <th className="py-3.5 px-4">Student Name</th>
+                            <th className="py-3.5 px-4">Dept</th>
+                            <th className="py-3.5 px-4">Score</th>
+                            <th className="py-3.5 px-4">Skill Gap</th>
+                            <th className="py-3.5 px-4">Status</th>
                           </tr>
                         </thead>
                         <tbody>
                           {filteredStudents.length > 0 ? (
                             filteredStudents.map((st, sIndex) => (
-                              <tr key={sIndex} className="border-b border-slate-950/60 hover:bg-slate-950/40 transition-colors text-slate-300 font-normal">
-                                <td className="py-3 px-3 font-semibold text-white">{st.name}</td>
-                                <td className="py-3 px-3">{st.dept}</td>
-                                <td className="py-3 px-3 text-indigo-400 font-extrabold">{st.score} <span className="text-[10px] text-slate-600 font-normal">/100</span></td>
-                                <td className="py-3 px-3 max-w-[150px] truncate" title={st.gap}>{st.gap}</td>
-                                <td className="py-3 px-3">
-                                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                                    st.status.includes('Ready') 
-                                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                                      : st.status.includes('Needs') 
-                                      ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' 
-                                      : 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
+                              <tr
+                                key={sIndex}
+                                className="border-b border-[#D8D3C9]/60 hover:bg-[#F2ECE1]/60 transition-colors text-[#111827] font-bold"
+                              >
+                                <td className="py-3.5 px-4 font-extrabold text-[#111111] whitespace-nowrap">
+                                  {st.name}
+                                </td>
+                                <td className="py-3.5 px-4 font-bold text-[#111827]">
+                                  {st.dept}
+                                </td>
+                                <td className="py-3.5 px-4 whitespace-nowrap">
+                                  <span className="font-extrabold text-base text-[#8A5525] font-['Playfair_Display',serif]">
+                                    {st.score}
+                                  </span>
+                                  <span className="text-xs font-bold text-[#111827] ml-0.5">
+                                    /100
+                                  </span>
+                                </td>
+                                <td className="py-3.5 px-4 font-bold text-[#111827] leading-snug">
+                                  {st.gap}
+                                </td>
+                                <td className="py-3.5 px-4">
+                                  <span className={`inline-block px-3 py-1 rounded-full text-xs font-extrabold font-['Inter',sans-serif] whitespace-nowrap ${
+                                    st.status.includes('Super Ready')
+                                      ? 'bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]'
+                                      : st.status.includes('Ready')
+                                      ? 'bg-[#E8E2D5] text-[#5A3D28] border border-[#D8D3C9]'
+                                      : 'bg-[#FFEDD5] text-[#9A3412] border border-[#FED7AA]'
                                   }`}>
                                     {st.status}
                                   </span>
@@ -2464,68 +3046,83 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                             ))
                           ) : (
                             <tr>
-                              <td colSpan={5} className="py-3 text-center text-slate-500 font-medium">No candidate results matching search criteria</td>
+                              <td colSpan={5} className="py-6 text-center text-[#111827] font-bold font-['Inter',sans-serif]">
+                                No candidate results matching search criteria
+                              </td>
                             </tr>
                           )}
                         </tbody>
                       </table>
                     </div>
-
                   </motion.div>
                 )}
 
+                {/* ─── 5. Improvement Insights ─── */}
                 {activeCollegeTab === 'insights' && (
-                  <motion.div 
-                    initial={{ opacity: 0 }} 
-                    animate={{ opacity: 1 }} 
-                    exit={{ opacity: 0 }}
+                  <motion.div
+                    key="insights"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
                     className="space-y-6 text-left"
                   >
-                    <div>
-                      <h4 className="text-lg font-bold text-white">Placement Improvement Insights</h4>
-                      <p className="text-xs text-slate-500">Actionable, data-backed directives for university admins</p>
+                    {/* Panel Header */}
+                    <div className="space-y-2 pr-40">
+                      <h4 className="text-2xl sm:text-3xl font-extrabold text-[#111111] font-['Playfair_Display',serif] tracking-tight leading-[1.22]">
+                        Placement Improvement Insights
+                      </h4>
+                      <p className="text-xs sm:text-sm text-[#111827] font-bold font-['Inter',sans-serif] leading-[1.62]">
+                        Actionable, data-backed directives for university admins
+                      </p>
                     </div>
 
+                    {/* Insight Cards */}
                     <div className="space-y-4">
-                      <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl flex gap-3.5">
-                        <span className="text-2xl mt-0.5">🗣️</span>
-                        <div className="space-y-1">
-                          <h5 className="text-sm font-bold text-indigo-400">Pacing issue in Computer Science Engineering (CSE)</h5>
-                          <p className="text-xs text-slate-400 font-normal leading-relaxed">
-                            Vocal pacing evaluation shows that 62% of assessed CS students speak at over 170 WPM under interview stress. Fast pacing leads to structure collapse. Instruct professors to dedicate 10 mins in lab hours for STAR format structural speech.
-                          </p>
+                      {[
+                        {
+                          icon: '🗣️',
+                          title: 'Pacing Issue in Computer Science Engineering (CSE)',
+                          body: 'Vocal pacing evaluation shows that 62% of assessed CSE students speak at over 170 WPM under interview stress. Fast pacing leads to structure collapse. Instruct professors to dedicate 10 mins in lab hours for STAR format structural speech.',
+                        },
+                        {
+                          icon: '📈',
+                          title: 'Filler Elimination Priority for ECE',
+                          body: 'Filler words ratio is high in verbal transitions in ECE. Over 45% of students repetitively use "actually" and "like". Enable the Filler word elimination drill in student portals immediately.',
+                        },
+                      ].map((insight, idx) => (
+                        <div key={idx} className="bg-[#ECE8DF] p-5 sm:p-6 border border-[#D8D3C9] rounded-2xl flex gap-4 items-start shadow-2xs">
+                          <span className="text-2xl mt-0.5 shrink-0">{insight.icon}</span>
+                          <div className="space-y-1.5">
+                            <h5 className="text-base font-extrabold text-[#8A5525] font-['Playfair_Display',serif] tracking-tight leading-snug">
+                              {insight.title}
+                            </h5>
+                            <p className="text-xs sm:text-sm text-[#111827] font-bold leading-[1.62] font-['Inter',sans-serif] pt-1">
+                              {insight.body}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-
-                      <div className="bg-slate-950 p-4 border border-slate-800 rounded-2xl flex gap-3.5">
-                        <span className="text-2xl mt-0.5">📈</span>
-                        <div className="space-y-1">
-                          <h5 className="text-sm font-bold text-indigo-400">Filler Elimination Priority for ECE</h5>
-                          <p className="text-xs text-slate-400 font-normal leading-relaxed">
-                            Filler words ratio is high in verbal transitions in ECE. Over 45% of students repetitively use "actually" and "like". Enable the Filler word elimination drill in student portals.
-                          </p>
-                        </div>
-                      </div>
+                      ))}
                     </div>
-
                   </motion.div>
                 )}
 
               </AnimatePresence>
             </div>
-
           </div>
 
-          {/* Action Call for Colleges */}
-          <div className="mt-16 text-center border-t border-slate-800 pt-10">
-            <h4 className="text-xl font-bold mb-3 text-white">Get Custom Analytics for Your Campus Placement Cells</h4>
-            <p className="text-slate-400 text-xs sm:text-sm max-w-xl mx-auto mb-6">
+          {/* ── Action CTA ── */}
+          <div className="mt-10 sm:mt-12 text-center border-t border-[#D8D3C9]/80 pt-8 sm:pt-10 space-y-3">
+            <h4 className="text-2xl sm:text-3xl font-extrabold text-[#111111] font-['Playfair_Display',serif] tracking-tight leading-tight">
+              Get Custom Analytics for Your Campus Placement Cells
+            </h4>
+            <p className="text-[#111827] text-sm sm:text-base max-w-xl mx-auto font-bold leading-relaxed font-['Inter',sans-serif]">
               Empower your placement coordinators with high-fidelity reports today. Fully dynamic dashboards configured directly around your campus framework.
             </p>
-            <div className="flex justify-center">
-              <button 
+            <div className="flex justify-center pt-2">
+              <button
                 onClick={() => setShowDemoModal(true)}
-                className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full font-bold text-sm transition-all shadow-md active:translate-y-0.5 flex items-center gap-2"
+                className="h-[48px] px-7 bg-[#8A5525] hover:bg-[#5A3D28] text-white rounded-[14px] font-extrabold text-[14.5px] sm:text-[15px] transition-all duration-300 shadow-md shadow-[#8A5525]/20 hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 cursor-pointer font-['Inter',sans-serif]"
               >
                 Schedule Institution Demo Call
               </button>
@@ -2536,97 +3133,69 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
       </section>
 
 
-
-
       {/* Mission Section */}
-      <section className="py-20 bg-slate-50 border-t border-b border-slate-200/60">
-        <div className="max-w-4xl mx-auto px-6 text-center space-y-6">
-          <span className="text-xs font-extrabold tracking-widest text-indigo-600 uppercase">Our Core Mission</span>
-          <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">
-            Why SkillSynth Exists
-          </h2>
-          <p className="text-base md:text-xl text-slate-600 leading-relaxed italic font-normal max-w-3xl mx-auto">
-            "Students spend years studying but often don’t know where they stand in communication, confidence, leadership, and interview readiness. SkillSynth helps students measure, benchmark, and improve these critical skills."
-          </p>
-          <div className="h-[2px] w-24 bg-indigo-600 mx-auto mt-4 rounded-full"></div>
+      <section className="relative py-16 sm:py-20 bg-[#F4F1EA] overflow-hidden border-t border-b border-[#D8D3C9] transition-colors duration-500">
+        {/* Soft abstract background shape for depth */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-[1100px] h-[450px] bg-gradient-to-r from-[#E8E2D5]/40 via-[#F2ECE1]/30 to-[#E8E2D5]/40 opacity-60 pointer-events-none"></div>
+
+        <div className="relative z-10 max-w-[1000px] mx-auto px-6">
+          <div className="bg-[#FBFAF7] rounded-[28px] border border-[#D8D3C9] p-8 sm:p-14 shadow-[0_20px_50px_rgba(23,20,17,0.04)] text-center space-y-5">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#E8E2D5] border border-[#D8D3C9] text-[#8A5525] text-xs font-extrabold uppercase tracking-wider mb-2 font-['Inter',sans-serif]">
+              <span>OUR CORE MISSION</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#111111] leading-tight font-['Playfair_Display',serif]">
+              Why SkillSynth Exists
+            </h2>
+            <p className="text-base sm:text-lg md:text-xl text-[#111827] leading-[1.62] italic font-bold max-w-2xl mx-auto font-['Inter',sans-serif]">
+              "Students spend years studying but often don’t know where they stand in communication, confidence, leadership, and interview readiness. SkillSynth helps students measure, benchmark, and improve these critical skills."
+            </p>
+            <div className="h-[2px] w-20 bg-[#8A5525] mx-auto mt-6 rounded-full"></div>
+          </div>
         </div>
       </section>
 
       {/* Daily Practice & Assessment Centre Portal */}
-      <section className="py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-            <span className="text-xs font-black tracking-widest text-indigo-600 uppercase bg-indigo-50 px-3.5 py-1.5 rounded-full">Practice Hub</span>
-            <h2 className="text-4xl font-extrabold text-slate-900 tracking-tight">Active Micro Assessment Hub</h2>
-            <p className="text-base text-slate-500">Commit to daily continuous improvement tasks to stay placement ready.</p>
+      <section id="practice-hub" className="py-16 sm:py-20 bg-[#F4F1EA] relative overflow-hidden transition-colors duration-500" style={{ scrollMarginTop: '80px' }}>
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-[1100px] h-[550px] bg-gradient-to-r from-[#E8E2D5]/40 via-[#F2ECE1]/20 to-[#E8E2D5]/40 rounded-full blur-3xl opacity-60 pointer-events-none" />
+        <div className="max-w-[1280px] xl:max-w-[1320px] mx-auto px-6 lg:px-10 relative z-10">
+          <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12 space-y-2.5">
+            <span className="text-xs font-extrabold tracking-wider text-[#8A5525] uppercase bg-[#E8E2D5] border border-[#D8D3C9] px-4 py-1.5 rounded-full inline-block font-['Inter',sans-serif]">Practice Hub</span>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#111111] tracking-tight font-['Playfair_Display',serif]">Active Micro Assessment Hub</h2>
+            <p className="text-base text-[#111827] font-bold font-['Inter',sans-serif]">Commit to daily continuous improvement tasks to stay placement ready.</p>
           </div>
 
           {/* Render Active Daily Assessment Module */}
-          <div className="w-full p-6 sm:p-10 bg-slate-50 rounded-[2.5rem] border border-slate-200/60 shadow-xl overflow-hidden relative">
-            <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
-            <div className="space-y-8 flex flex-col h-full text-left">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 text-xs font-semibold uppercase tracking-wider">
-                    Daily Drill
-                  </span>
-                  <span className="text-xs font-semibold text-slate-400 tracking-wide flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5" />
-                    Active Daily Assessment
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
-                <div className="xl:col-span-1 space-y-6">
-                  <h3 className="text-2xl font-bold text-slate-900 tracking-tight">Daily Micro-Habit Tracker</h3>
-                  <p className="text-slate-400 text-xs leading-relaxed font-normal">
-                    Consistency is key. Spend 2 minutes daily responding to dynamic communication, situational crisis management, and confidence questions.
-                  </p>
-                  <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-100 flex items-start gap-3">
-                    <div className="p-2 bg-indigo-600 rounded-lg text-white shrink-0">
-                      <Target className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h6 className="text-xs font-extrabold text-indigo-950">Timer Active</h6>
-                      <p className="text-[10px] text-indigo-800 leading-relaxed font-normal">Active drill tracking requires keeping current tab selected.</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Main Daily Drill render */}
-                <div className="xl:col-span-3">
-                  <React.Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center"><RefreshCcw className="w-6 h-6 animate-spin text-indigo-400" /></div>}>
-                    <DailyDrill dbPermissionError={dbPermissionError} />
-                  </React.Suspense>
-                </div>
-              </div>
-            </div>
+          <div className="w-full p-5 sm:p-7 lg:p-8 bg-[#FBFAF7] rounded-[28px] border border-[#D8D3C9] shadow-[0_20px_50px_rgba(23,20,17,0.04)] overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-80 h-80 bg-[#E8E2D5]/30 rounded-full blur-3xl pointer-events-none" />
+            <React.Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center"><RefreshCcw className="w-6 h-6 animate-spin text-[#8B6B4A]" /></div>}>
+              <DailyDrill dbPermissionError={dbPermissionError} />
+            </React.Suspense>
           </div>
         </div>
       </section>
 
       {/* Student Reviews & Testimonials Section */}
-      <section className="py-24 bg-white border-t border-slate-100 relative overflow-hidden">
+      <section className="py-16 sm:py-20 bg-[#ECE8DF] border-t border-[#D8D3C9] relative overflow-hidden transition-colors duration-500">
         <div className="max-w-6xl mx-auto px-6">
-          <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
-            <span className="text-xs font-black tracking-widest text-indigo-600 uppercase bg-indigo-50 px-3.5 py-1.5 rounded-full">
+          <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-14 space-y-2.5">
+            <span className="text-xs font-extrabold tracking-wider text-[#8A5525] uppercase bg-[#E8E2D5] border border-[#D8D3C9] px-4 py-1.5 rounded-full inline-block font-['Inter',sans-serif]">
               Success Stories
             </span>
-            <h2 className="text-4xl font-extrabold text-slate-900 tracking-tight">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#111111] tracking-tight font-['Playfair_Display',serif] leading-tight">
               Loved by Students. Validated by AI.
             </h2>
-            <p className="text-base text-slate-500 font-normal">
+            <p className="text-base sm:text-[17px] text-[#111827] font-bold leading-[1.62] font-['Inter',sans-serif]">
               Join more than 1,200+ students who unlocked their true communication potential, corrected speech traits, and built professional confidence on SkillSynth.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {/* 6 Testimonial Cards Stage - Phase 2 Style 3D Elliptical Orbit Cover Flow */}
+          <div className="relative w-full h-[380px] max-w-[1120px] mx-auto flex items-center justify-center perspective-1200 preserve-3d">
             {[
               {
                 name: "Aditya Vardhan",
                 initials: "AV",
-                gradient: "from-amber-400 to-orange-500",
+                gradient: "from-[#8B6B4A] to-[#5A3D28]",
                 status: "BTech Computer Science Student",
                 text: "SkillSynth's detailed report flagged that my speech pacing was too fast under situational pressure. Working on the dynamic drills helped me learn to pause and speak with professional composure!",
                 metric: "Speech Pacing",
@@ -2635,7 +3204,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
               {
                 name: "Riya Sen",
                 initials: "RS",
-                gradient: "from-pink-500 to-rose-500",
+                gradient: "from-[#8B6B4A] to-[#171411]",
                 status: "MBA Candidate",
                 text: "The behavioral trait profiling was incredibly precise. Understanding exactly how my leadership sub-metrics map onto real-world business cases gave me the ultimate confidence shift.",
                 metric: "Confidence Score",
@@ -2644,7 +3213,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
               {
                 name: "Pranav Karthik",
                 initials: "PK",
-                gradient: "from-blue-500 to-indigo-600",
+                gradient: "from-[#5A3D28] to-[#171411]",
                 status: "ECE Undergrad",
                 text: "I always struggled with technical logic questions on the spot. SkillSynth trained me to structure my arguments sequentially. Simply the most responsive simulation out there.",
                 metric: "Logic Structure",
@@ -2653,8 +3222,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
               {
                 name: "Anjali Nair",
                 initials: "AN",
-                gradient: "from-violet-500 to-purple-600",
-                status: "Information Technology Student",
+                gradient: "from-[#8B6B4A] to-[#5A3D28]",
                 text: "Super clean analytics! The automated analyzer caught me using 'like' or 'basically' over 14 times a minute. Practicing on this portal completely cured my filler word dependency.",
                 metric: "Filler Words",
                 tag: "-85% Frequency"
@@ -2662,7 +3230,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
               {
                 name: "Siddharth Mehta",
                 initials: "SM",
-                gradient: "from-teal-400 to-emerald-500",
+                gradient: "from-[#8B6B4A] to-[#171411]",
                 status: "Double-Major ECE Scholar",
                 text: "The proctor attention analysis and focus metrics taught me to maintain genuine visual confidence. It perfectly simulates real virtual evaluations in an interactive format.",
                 metric: "Focus Retention",
@@ -2671,90 +3239,112 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
               {
                 name: "Meera Deshmukh",
                 initials: "MD",
-                gradient: "from-orange-400 to-red-500",
+                gradient: "from-[#5A3D28] to-[#171411]",
                 status: "MCA Candidate",
                 text: "Our department integrated SkillSynth last month. My delivery metrics completely transformed! The immediate scoring feedback makes standard practice feel extremely rewarding.",
                 metric: "Overall Skill Index",
                 tag: "88th Percentile"
               }
-            ].map((review, i) => (
-              <div 
-                key={i} 
-                className="group relative flex flex-col justify-between p-7 rounded-3xl border border-slate-150 bg-slate-50/40 hover:bg-white hover:border-slate-200 hover:shadow-xl hover:shadow-slate-100 transition-all duration-300 transform hover:-translate-y-1 text-left"
-              >
-                <div className="absolute top-6 right-6 text-slate-100 group-hover:text-amber-100 transition-colors">
-                  <Quote className="w-10 h-10 fill-current opacity-50" />
-                </div>
+            ].map((review, i) => {
+              const isHovered = hoveredTestimonialIndex === i;
+              const transform = testimonialCardTransforms[i];
 
-                <div className="space-y-4">
-                  {/* Rating Stars */}
-                  <div className="flex gap-1">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star key={s} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                    ))}
-                  </div>
-
-                  {/* Testimony */}
-                  <p className="text-slate-600 text-xs sm:text-[13px] leading-relaxed font-normal min-h-[96px]">
-                    "{review.text}"
-                  </p>
-                </div>
-
-                {/* Profile and Meta */}
-                <div className="mt-6 pt-5 border-t border-slate-100 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-full bg-gradient-to-tr ${review.gradient} text-white flex items-center justify-center font-bold text-xs select-none uppercase shadow-sm`}>
-                      {review.initials}
+              return (
+                <motion.div 
+                  key={i}
+                  style={{
+                    x: transform.x,
+                    z: transform.z,
+                    rotateY: transform.rotateY,
+                    scale: transform.scale,
+                    opacity: transform.opacity,
+                    zIndex: transform.zIndex,
+                  }}
+                  className="absolute w-[280px] sm:w-[310px] h-[335px] preserve-3d gpu-accelerated pointer-events-none"
+                >
+                  <div 
+                    ref={testimonialCardRefs[i]}
+                    className={`pointer-events-auto relative flex flex-col justify-between p-6 sm:p-7 rounded-[24px] border bg-[#FBFAF7] transition-all duration-300 transform h-full text-left preserve-3d cursor-pointer ${
+                      isHovered 
+                        ? 'border-[#8B6B4A] shadow-[0_20px_45px_rgba(23,20,17,0.06)] -translate-y-1.5' 
+                        : 'border-[#D8D3C9] shadow-[0_10px_32px_rgba(23,20,17,0.03)]'
+                    }`}
+                  >
+                    <div className="absolute top-5 right-5 text-[#D8D3C9] group-hover:text-[#8B6B4A]/30 transition-colors">
+                      <Quote className="w-8 h-8 fill-current opacity-50" />
                     </div>
-                    <div>
-                      <h4 className="text-xs sm:text-sm font-bold text-slate-800 leading-tight">
-                        {review.name}
-                      </h4>
-                      <p className="text-[10px] sm:text-xs text-slate-500 font-medium">
-                        {review.status}
+
+                    <div className="space-y-3">
+                      {/* Rating Stars */}
+                      <div className="flex gap-1">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star key={s} className="w-3.5 h-3.5 fill-[#8B6B4A] text-[#8B6B4A]" />
+                        ))}
+                      </div>
+
+                      {/* Testimony */}
+                      <p className="text-[#111827] text-xs sm:text-[12.5px] leading-[1.58] font-bold font-['Inter',sans-serif] min-h-[85px]">
+                        "{review.text}"
                       </p>
                     </div>
-                  </div>
 
-                  {/* Metric Pill badge */}
-                  <div className="shrink-0 flex flex-col items-end">
-                    <span className="text-[10px] font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-100 text-right">
-                      {review.tag}
-                    </span>
-                    <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-1 text-right">
-                      {review.metric}
-                    </span>
+                    {/* Profile and Meta */}
+                    <div className="mt-4 pt-4 border-t border-[#D8D3C9]/80 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className={`w-9 h-9 rounded-full bg-gradient-to-tr ${review.gradient} text-white flex items-center justify-center font-extrabold text-xs select-none uppercase shadow-xs`}>
+                          {review.initials}
+                        </div>
+                        <div>
+                          <h4 className="text-xs sm:text-[13.5px] font-extrabold text-[#111111] leading-tight font-['Playfair_Display',serif] tracking-tight">
+                            {review.name}
+                          </h4>
+                          <p className="text-[10px] sm:text-[11px] text-[#111827] font-bold font-['Inter',sans-serif]">
+                            {review.status}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Metric Pill badge */}
+                      <div className="shrink-0 flex flex-col items-end">
+                        <span className="text-[9.5px] font-extrabold text-[#8A5525] bg-[#E8E2D5] px-2 py-0.5 rounded-full border border-[#D8D3C9] text-right font-['Inter',sans-serif]">
+                          {review.tag}
+                        </span>
+                        <span className="text-[9px] text-[#111827] font-extrabold uppercase tracking-wider mt-0.5 text-right font-['Inter',sans-serif]">
+                          {review.metric}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            ))}
+                </motion.div>
+              );
+            })}
           </div>
 
           {/* Social Proof Stats Banner */}
-          <div className="mt-16 p-6 md:p-8 rounded-[2rem] bg-slate-950 text-white flex flex-col md:flex-row items-center justify-around gap-6 text-center">
+          <div className="mt-16 p-8 md:p-10 rounded-[28px] bg-[#171411] text-white flex flex-col md:flex-row items-center justify-around gap-6 text-center shadow-xl border border-[#262626]">
             <div>
-              <p className="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-indigo-100">
+              <p className="text-3xl md:text-4xl font-extrabold text-[#FFFFFF] font-['Playfair_Display',serif] tracking-tight">
                 12,500+
               </p>
-              <p className="text-[10px] md:text-xs text-slate-400 font-bold uppercase tracking-wider mt-1">
+              <p className="text-[10.5px] md:text-xs text-[#E8E2D5] font-extrabold uppercase tracking-wider mt-1.5 font-['Inter',sans-serif]">
                 Mock Drill Submissions
               </p>
             </div>
-            <div className="hidden md:block w-[1px] h-12 bg-slate-800" />
+            <div className="hidden md:block w-[1px] h-12 bg-[#8B6B4A]/40" />
             <div>
-              <p className="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-rose-200">
+              <p className="text-3xl md:text-4xl font-extrabold text-[#FFFFFF] font-['Playfair_Display',serif] tracking-tight">
                 94.2%
               </p>
-              <p className="text-[10px] md:text-xs text-slate-400 font-bold uppercase tracking-wider mt-1">
+              <p className="text-[10.5px] md:text-xs text-[#E8E2D5] font-extrabold uppercase tracking-wider mt-1.5 font-['Inter',sans-serif]">
                 Skill Diagnostic Precision
               </p>
             </div>
-            <div className="hidden md:block w-[1px] h-12 bg-slate-800" />
+            <div className="hidden md:block w-[1px] h-12 bg-[#8B6B4A]/40" />
             <div>
-              <p className="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-200">
+              <p className="text-3xl md:text-4xl font-extrabold text-[#FFFFFF] font-['Playfair_Display',serif] tracking-tight">
                 25+
               </p>
-              <p className="text-[10px] md:text-xs text-slate-400 font-bold uppercase tracking-wider mt-1">
+              <p className="text-[10.5px] md:text-xs text-[#E8E2D5] font-extrabold uppercase tracking-wider mt-1.5 font-['Inter',sans-serif]">
                 partner Universities & Colleges
               </p>
             </div>
@@ -2763,31 +3353,46 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
       </section>
 
       {/* Community Banner */}
-      <section className="py-16 bg-slate-50 dark:bg-slate-950 border-t border-slate-200/50 dark:border-slate-800">
+      <section className="py-24 bg-[#F4F1EA] border-t border-[#D8D3C9] relative overflow-hidden transition-colors duration-500">
         <div className="max-w-6xl mx-auto px-6">
-          <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-tr from-slate-900 via-indigo-950 to-slate-900 border border-slate-800 shadow-2xl p-8 md:p-12 text-left">
+          <div className="relative overflow-hidden rounded-[28px] bg-[#ECE8DF] border border-[#D8D3C9] shadow-[0_20px_50px_rgba(23,20,17,0.04)] p-10 md:p-14 text-left">
             {/* Ambient Background elements */}
-            <div className="absolute top-0 right-0 w-96 h-96 bg-pink-500/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#E8E2D5]/50 rounded-full blur-3xl opacity-70 pointer-events-none" />
+            <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-[#F2ECE1]/50 rounded-full blur-3xl opacity-70 pointer-events-none" />
             
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
               <div className="space-y-4 max-w-2xl">
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-500/10 text-indigo-400 text-[10px] font-black uppercase tracking-wider border border-indigo-500/20">
-                  <Users className="w-3.5 h-3.5" />
-                  Join Our Communities
+                <div 
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E8E2D5] border border-[rgba(80,55,30,0.18)] text-[#8A5525] text-[11px] sm:text-[11.5px] font-extrabold uppercase tracking-[0.1em] font-['Inter',sans-serif]"
+                  style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
+                >
+                  <Users className="w-3.5 h-3.5 text-[#8A5525]" />
+                  <span>JOIN OUR COMMUNITIES</span>
                 </div>
-                <h3 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight leading-tight">
-                  Follow <span className="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-rose-300 to-amber-300">@skillsynth.co</span> on Instagram & Join our <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300">WhatsApp</span>
+                <h3 
+                  className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#111111] tracking-tight leading-[1.2] font-['Playfair_Display',serif]"
+                  style={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 800, color: '#111111' }}
+                >
+                  Follow <span className="text-[#8A5525]" style={{ fontWeight: 800 }}>@skillsynth.co</span> on Instagram & Join our <span className="text-[#8A5525]" style={{ fontWeight: 800 }}>WhatsApp</span>
                 </h3>
-                <p className="text-slate-400 text-xs sm:text-sm leading-relaxed font-normal">
+                <p 
+                  className="text-[#111827] text-xs sm:text-sm leading-[1.6] font-bold font-['Inter',sans-serif]"
+                  style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827' }}
+                >
                   Join a thriving community of ambition-driven placement candidates! Access daily soft-skills interview tips, career development templates, AI-powered micro-drills, and prompt frameworks direct to your feed.
                 </p>
-                <div className="flex flex-wrap items-center gap-4 pt-1 text-[10px] uppercase tracking-wider font-extrabold text-slate-400">
-                  <span className="flex items-center gap-1.5 text-pink-400">✨ Daily Practice Checklists</span>
-                  <span className="hidden sm:inline text-slate-700">|</span>
-                  <span className="flex items-center gap-1.5 text-indigo-400">📊 Placement Insight Guides</span>
-                  <span className="hidden sm:inline text-slate-700">|</span>
-                  <span className="flex items-center gap-1.5 text-amber-400">💡 Interactive Q&A Hacking</span>
+                <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px] uppercase tracking-wider font-extrabold text-[#111111] font-['Inter',sans-serif]">
+                  <span className="flex items-center gap-1.5 text-[#111111] font-extrabold" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800 }}>
+                    DAILY PRACTICE CHECKLISTS
+                  </span>
+                  <span className="hidden sm:inline text-[rgba(80,55,30,0.25)]">|</span>
+                  <span className="flex items-center gap-1.5 text-[#111111] font-extrabold" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800 }}>
+                    PLACEMENT INSIGHT GUIDES
+                  </span>
+                  <span className="hidden sm:inline text-[rgba(80,55,30,0.25)]">|</span>
+                  <span className="flex items-center gap-1.5 text-[#111111] font-extrabold" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800 }}>
+                    INTERACTIVE Q&A HACKING
+                  </span>
                 </div>
               </div>
               
@@ -2796,7 +3401,8 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                   href="https://www.instagram.com/skillsynth.co?igsh=MTlncTM2Mm94c3ozMA==" 
                   target="_blank" 
                   rel="noopener noreferrer" 
-                  className="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-gradient-to-r from-pink-600 via-rose-600 to-amber-500 hover:from-pink-500 hover:via-rose-500 hover:to-amber-400 text-white font-extrabold text-xs uppercase tracking-widest shadow-xl shadow-pink-500/10 hover:shadow-pink-500/20 transition-all duration-300 hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+                  className="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#8A5525] hover:bg-[#72451E] text-white font-extrabold text-xs uppercase tracking-widest shadow-md hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 active:scale-95 cursor-pointer font-['Inter',sans-serif]"
+                  style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800 }}
                 >
                   <Instagram className="w-4 h-4" />
                   <span>Instagram</span>
@@ -2805,9 +3411,10 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                   href="https://chat.whatsapp.com/Dm8joWhRlhK2ip3J6DMLwv" 
                   target="_blank" 
                   rel="noopener noreferrer" 
-                  className="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-extrabold text-xs uppercase tracking-widest shadow-xl shadow-emerald-500/10 hover:shadow-emerald-500/20 transition-all duration-300 hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+                  className="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#5A3D28] hover:bg-[#432C1C] text-white font-extrabold text-xs uppercase tracking-widest shadow-md hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 active:scale-95 cursor-pointer font-['Inter',sans-serif]"
+                  style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800 }}
                 >
-                  <MessageCircle className="w-4 h-4 text-emerald-500 dark:text-emerald-400 animate-pulse" />
+                  <MessageCircle className="w-4 h-4 text-[#E8E2D5] animate-pulse" />
                   <span>WhatsApp</span>
                 </a>
               </div>
@@ -2817,19 +3424,27 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
       </section>
 
       {/* Footer */}
-      <footer className="py-14 border-t border-slate-200/80 bg-slate-950 text-slate-400">
+      <footer className="pt-24 pb-16 border-t border-[#D8D3C9] bg-[#F4F1EA] text-[#111827] transition-colors duration-500 font-['Inter',sans-serif]">
         <div className="max-w-6xl mx-auto px-6">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-10 pb-10 border-b border-slate-800">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-12 mb-12 pb-12 border-b border-[#D8D3C9]">
             
             {/* Branding */}
             <div className="md:col-span-4 space-y-4 text-left">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 flex items-center justify-center bg-black rounded-lg shadow-sm">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 flex items-center justify-center bg-[#8A5525] rounded-xl shadow-xs">
                   <Logo className="w-5 h-5 text-white" />
                 </div>
-                <span className="text-lg font-bold tracking-tight text-white">SkillSynth</span>
+                <span 
+                  className="text-xl sm:text-[22px] font-extrabold tracking-tight text-[#111111] font-['Playfair_Display',serif]"
+                  style={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 800, color: '#111111' }}
+                >
+                  SkillSynth
+                </span>
               </div>
-              <p className="text-xs text-slate-500 leading-relaxed font-normal max-w-sm">
+              <p 
+                className="text-xs sm:text-[13px] text-[#111827] leading-relaxed font-bold font-['Inter',sans-serif] max-w-sm"
+                style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827' }}
+              >
                 Next-generation placement intelligence mapping student communication, situations, and leadership metrics before placements begin.
               </p>
               <div className="pt-2 flex items-center gap-4">
@@ -2837,54 +3452,66 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                   href="https://www.instagram.com/skillsynth.co?igsh=MTlncTM2Mm94c3ozMA==" 
                   target="_blank" 
                   rel="noopener noreferrer" 
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-pink-400 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#111827] hover:text-[#8A5525] transition-colors font-['Inter',sans-serif]"
+                  style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}
                 >
-                  <Instagram className="w-3.5 h-3.5 text-pink-500" />
+                  <Instagram className="w-3.5 h-3.5 text-[#8A5525]" />
                   <span>@skillsynth.co</span>
                 </a>
                 <a 
                   href="https://chat.whatsapp.com/Dm8joWhRlhK2ip3J6DMLwv" 
                   target="_blank" 
                   rel="noopener noreferrer" 
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#111827] hover:text-[#8A5525] transition-colors font-['Inter',sans-serif]"
+                  style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}
                 >
-                  <MessageCircle className="w-4 h-4 text-emerald-500 dark:text-emerald-400 animate-pulse" />
+                  <MessageCircle className="w-4 h-4 text-[#8A5525]" />
                   <span>Community</span>
                 </a>
               </div>
             </div>
 
             {/* Quick Links */}
-            <div className="md:col-span-4 space-y-3 text-left">
-              <h5 className="text-sm font-bold text-white uppercase tracking-wider">Candidate Platform</h5>
-              <div className="flex flex-col gap-2.5 text-xs font-medium">
-                <button onClick={onStart} className="hover:text-indigo-400 text-left transition-colors cursor-pointer">Take Assessment Port</button>
-                <a href="#how-it-works" className="hover:text-indigo-400 transition-colors">Four-step Guide</a>
-                <button onClick={() => user ? setPhase(Phase.PRICING) : onLogin()} className="hover:text-indigo-400 text-left transition-colors">Pricing Options</button>
+            <div className="md:col-span-4 space-y-4 text-left">
+              <h5 
+                className="text-xs font-extrabold text-[#111111] uppercase tracking-[0.1em] font-['Inter',sans-serif]"
+                style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
+              >
+                Candidate Platform
+              </h5>
+              <div className="flex flex-col gap-3 text-xs font-bold font-['Inter',sans-serif] text-[#111827]">
+                <button onClick={onStart} className="hover:text-[#8A5525] text-left transition-colors cursor-pointer font-bold" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}>Take Assessment Port</button>
+                <a href="#how-it-works" className="hover:text-[#8A5525] transition-colors font-bold" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}>Four-step Guide</a>
+                <button onClick={() => user ? setPhase(Phase.PRICING) : onLogin()} className="hover:text-[#8A5525] text-left transition-colors cursor-pointer font-bold" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}>Pricing Options</button>
               </div>
             </div>
 
             {/* College Portals */}
-            <div className="md:col-span-4 space-y-3 text-left">
-              <h5 className="text-sm font-bold text-white uppercase tracking-wider">College Portals</h5>
-              <div className="flex flex-col gap-2.5 text-xs font-medium">
-                <Link to="/tpo-dashboard" className="hover:text-indigo-400 text-left transition-colors">TPO Dashboard Login</Link>
-                <button onClick={() => setShowDemoModal(true)} className="hover:text-indigo-400 text-left transition-colors">Book College Platform Onboarding</button>
-                <div className="flex flex-wrap gap-4 pt-1">
-                  <button onClick={() => setPhase(Phase.PRIVACY)} className="hover:text-white transition-colors cursor-pointer">Privacy Policy</button>
-                  <button onClick={() => setPhase(Phase.TERMS)} className="hover:text-white transition-colors cursor-pointer">Terms & Conditions</button>
-                  <button onClick={() => setPhase(Phase.REFUND)} className="hover:text-white transition-colors cursor-pointer">Cancellation & Refund Policy</button>
-                  <button onClick={() => setPhase(Phase.CONTACT)} className="hover:text-white transition-colors cursor-pointer">Contact Us</button>
-                  <button onClick={() => setPhase(Phase.SHIPPING)} className="hover:text-white transition-colors cursor-pointer">Shipping & Delivery Policy</button>
+            <div className="md:col-span-4 space-y-4 text-left">
+              <h5 
+                className="text-xs font-extrabold text-[#111111] uppercase tracking-[0.1em] font-['Inter',sans-serif]"
+                style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
+              >
+                College Portals
+              </h5>
+              <div className="flex flex-col gap-3 text-xs font-bold font-['Inter',sans-serif] text-[#111827]">
+                <Link to="/tpo-dashboard" className="hover:text-[#8A5525] text-left transition-colors font-bold" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}>TPO Dashboard Login</Link>
+                <button onClick={() => setShowDemoModal(true)} className="hover:text-[#8A5525] text-left transition-colors cursor-pointer font-bold" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}>Book College Platform Onboarding</button>
+                <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2 border-t border-[#D8D3C9]/80 font-bold">
+                  <button onClick={() => setPhase(Phase.PRIVACY)} className="hover:text-[#8A5525] text-[#111827] transition-colors cursor-pointer font-bold" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}>Privacy Policy</button>
+                  <button onClick={() => setPhase(Phase.TERMS)} className="hover:text-[#8A5525] text-[#111827] transition-colors cursor-pointer font-bold" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}>Terms & Conditions</button>
+                  <button onClick={() => setPhase(Phase.REFUND)} className="hover:text-[#8A5525] text-[#111827] transition-colors cursor-pointer font-bold" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}>Cancellation & Refund Policy</button>
+                  <button onClick={() => setPhase(Phase.CONTACT)} className="hover:text-[#8A5525] text-[#111827] transition-colors cursor-pointer font-bold" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}>Contact Us</button>
+                  <button onClick={() => setPhase(Phase.SHIPPING)} className="hover:text-[#8A5525] text-[#111827] transition-colors cursor-pointer font-bold" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}>Shipping & Delivery Policy</button>
                 </div>
               </div>
             </div>
 
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-            <p className="font-normal text-slate-600">© 2026 SkillSynth. Empowering standard placements with certainty. All rights reserved.</p>
-            <div className="flex gap-4 text-slate-600">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-['Inter',sans-serif]">
+            <p className="font-bold text-[#111827]" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}>© 2026 SkillSynth. Empowering standard placements with certainty. All rights reserved.</p>
+            <div className="flex gap-4 text-[#8A5525] font-extrabold" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800 }}>
               <span>Made for Universities</span>
             </div>
           </div>
@@ -2909,11 +3536,11 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
               initial={{ scale: 0.95, opacity: 0, y: 15 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 15 }}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-3xl w-full max-w-lg p-6 sm:p-8 relative z-10 text-left overflow-hidden"
+              className="bg-[#FBFAF7] border border-[#D8D3C9] shadow-2xl rounded-3xl w-full max-w-lg p-6 sm:p-8 relative z-10 text-left overflow-hidden"
             >
               <button 
                 onClick={() => { setShowDemoModal(false); setDemoSubmitted(false); }}
-                className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full hover:bg-slate-50 dark:hover:bg-slate-800 transition-all font-bold cursor-pointer"
+                className="absolute top-4 right-4 p-2 text-[#38332D] hover:text-[#171411] rounded-full hover:bg-[#E8E2D5] transition-all font-bold cursor-pointer"
                 aria-label="Close form"
               >
                 ✕
@@ -2923,30 +3550,30 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                 {!demoSubmitted ? (
                   <motion.div key="form" className="space-y-4">
                     <div>
-                      <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 px-2.5 py-1 rounded-md">Institution Boarding</span>
-                      <h4 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 mt-2">Book Your College Demo</h4>
-                      <p className="text-slate-400 text-xs sm:text-sm">Get immediate setup guide details configured for your academic branch.</p>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#5A3D28] bg-[#E8E2D5] px-2.5 py-1 rounded-md">Institution Boarding</span>
+                      <h4 className="text-xl sm:text-2xl font-bold text-[#171411] mt-2 font-['Playfair_Display',serif]">Book Your College Demo</h4>
+                      <p className="text-[#38332D] text-xs sm:text-sm">Get immediate setup guide details configured for your academic branch.</p>
                     </div>
 
                     <form onSubmit={handleBookDemo} className="space-y-4 pt-2">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-slate-500 uppercase">Contact Name</label>
+                          <label className="text-[10px] font-bold text-[#38332D] uppercase">Contact Name</label>
                           <input 
                             required
                             type="text" 
                             placeholder="e.g. Dr. Verma"
                             value={demoForm.name}
                             onChange={(e) => setDemoForm({...demoForm, name: e.target.value})}
-                            className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 focus:border-indigo-600 dark:focus:border-indigo-500 focus:ring-1 focus:ring-indigo-600 dark:focus:ring-indigo-500 outline-hidden rounded-xl text-xs placeholder-slate-400 bg-slate-50/50 dark:bg-slate-800/50 dark:text-slate-100"
+                            className="w-full px-3.5 py-2.5 border border-[#D8D3C9] focus:border-[#8B6B4A] focus:ring-1 focus:ring-[#8B6B4A] outline-hidden rounded-xl text-xs placeholder-[#38332D]/60 bg-[#FBFAF7] text-[#171411]"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-slate-500 uppercase">Designation</label>
+                          <label className="text-[10px] font-bold text-[#38332D] uppercase">Designation</label>
                           <select 
                             value={demoForm.role}
                             onChange={(e) => setDemoForm({...demoForm, role: e.target.value})}
-                            className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 focus:border-indigo-600 dark:focus:border-indigo-500 outline-hidden rounded-xl text-xs bg-slate-50/50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300 font-medium"
+                            className="w-full px-3.5 py-2.5 border border-[#D8D3C9] focus:border-[#8B6B4A] outline-hidden rounded-xl text-xs bg-[#FBFAF7] text-[#171411] font-medium"
                           >
                             <option>Placement Director</option>
                             <option>Dean / Academic Head</option>
@@ -2958,47 +3585,47 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">College / University</label>
+                        <label className="text-[10px] font-bold text-[#38332D] uppercase">College / University</label>
                         <input 
                           required
                           type="text" 
                           placeholder="e.g. KPRIT Institute of Technology"
                           value={demoForm.college}
                           onChange={(e) => setDemoForm({...demoForm, college: e.target.value})}
-                          className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 focus:border-indigo-600 dark:focus:border-indigo-500 focus:ring-1 focus:ring-indigo-600 dark:focus:ring-indigo-500 outline-hidden rounded-xl text-xs placeholder-slate-400 bg-slate-50/50 dark:bg-slate-800/50 dark:text-slate-100"
+                          className="w-full px-3.5 py-2.5 border border-[#D8D3C9] focus:border-[#8B6B4A] focus:ring-1 focus:ring-[#8B6B4A] outline-hidden rounded-xl text-xs placeholder-[#38332D]/60 bg-[#FBFAF7] text-[#171411]"
                         />
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Institutional Email Address</label>
+                        <label className="text-[10px] font-bold text-[#38332D] uppercase">Institutional Email Address</label>
                         <input 
                           required
                           type="email" 
                           placeholder="director.placement@university.edu"
                           value={demoForm.email}
                           onChange={(e) => setDemoForm({...demoForm, email: e.target.value})}
-                          className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 focus:border-indigo-600 dark:focus:border-indigo-500 focus:ring-1 focus:ring-indigo-600 dark:focus:ring-indigo-500 outline-hidden rounded-xl text-xs placeholder-slate-400 bg-slate-50/50 dark:bg-slate-800/50 dark:text-slate-100"
+                          className="w-full px-3.5 py-2.5 border border-[#D8D3C9] focus:border-[#8B6B4A] focus:ring-1 focus:ring-[#8B6B4A] outline-hidden rounded-xl text-xs placeholder-[#38332D]/60 bg-[#FBFAF7] text-[#171411]"
                         />
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Phone / Whatsapp Number</label>
+                        <label className="text-[10px] font-bold text-[#38332D] uppercase">Phone / Whatsapp Number</label>
                         <input 
                           required
                           type="tel" 
                           placeholder="e.g. +91 91828 91289"
                           value={demoForm.phone}
                           onChange={(e) => setDemoForm({...demoForm, phone: e.target.value})}
-                          className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 focus:border-indigo-600 dark:focus:border-indigo-500 focus:ring-1 focus:ring-indigo-600 dark:focus:ring-indigo-500 outline-hidden rounded-xl text-xs placeholder-slate-400 bg-slate-50/50 dark:bg-slate-800/50 dark:text-slate-100"
+                          className="w-full px-3.5 py-2.5 border border-[#D8D3C9] focus:border-[#8B6B4A] focus:ring-1 focus:ring-[#8B6B4A] outline-hidden rounded-xl text-xs placeholder-[#38332D]/60 bg-[#FBFAF7] text-[#171411]"
                         />
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Approximate Year Cohort Count</label>
+                        <label className="text-[10px] font-bold text-[#38332D] uppercase">Approximate Year Cohort Count</label>
                         <select 
                           value={demoForm.studentsCount}
                           onChange={(e) => setDemoForm({...demoForm, studentsCount: e.target.value})}
-                          className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 focus:border-indigo-600 dark:focus:border-indigo-500 outline-hidden rounded-xl text-xs bg-slate-50/50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300 font-medium"
+                          className="w-full px-3.5 py-2.5 border border-[#D8D3C9] focus:border-[#8B6B4A] outline-hidden rounded-xl text-xs bg-[#FBFAF7] text-[#171411] font-medium"
                         >
                           <option>Under 100 Students</option>
                           <option>100 - 500 Students</option>
@@ -3010,7 +3637,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                       <button 
                         type="submit"
                         disabled={demoSubmitting}
-                        className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-colors shadow-md mt-4 flex items-center justify-center gap-2"
+                        className="w-full py-3.5 bg-[#8B6B4A] hover:bg-[#5A3D28] text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-colors shadow-md mt-4 flex items-center justify-center gap-2 cursor-pointer"
                       >
                         {demoSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Request Demo Credentials"}
                       </button>
@@ -3023,15 +3650,15 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                     animate={{ opacity: 1, scale: 1 }}
                     className="text-center py-8 space-y-4"
                   >
-                    <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center text-3xl mx-auto shadow-sm">
+                    <div className="w-16 h-16 bg-[#E8E2D5] text-[#5A3D28] rounded-full flex items-center justify-center text-3xl mx-auto shadow-sm">
                       ✓
                     </div>
                     <div className="space-y-2">
-                      <h4 className="text-xl font-bold text-slate-900 dark:text-slate-100">Request Successfully Received</h4>
-                      <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm">
+                      <h4 className="text-xl font-bold text-[#171411] font-['Playfair_Display',serif]">Request Successfully Received</h4>
+                      <p className="text-[#38332D] text-xs sm:text-sm">
                         Thank you for reaching out, Dr. {demoForm.name || "Representative"}. Our University Onboarding coordinators will schedule your custom portal walkthrough over email (<strong>{demoForm.email}</strong>) and phone (<strong>{demoForm.phone}</strong>) within 24 hours.
                       </p>
-                      <p className="text-xs text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 italic">
+                      <p className="text-xs text-[#38332D] bg-[#E8E2D5]/40 p-2.5 rounded-lg border border-[#D8D3C9] italic">
                         Would you like to instantly forward these details via WhatsApp for immediate configuration?
                       </p>
                     </div>
@@ -3040,13 +3667,13 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                         href={getWhatsAppLink()}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-5 py-2.5 bg-emerald-600 text-white rounded-lg text-xs font-bold hover:bg-emerald-700 shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="px-5 py-2.5 bg-[#8B6B4A] text-white rounded-lg text-xs font-bold hover:bg-[#5A3D28] shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         💬 Confirm on WhatsApp (+91 9182891289)
                       </a>
                       <button 
                         onClick={() => { setShowDemoModal(false); setDemoSubmitted(false); }}
-                        className="px-5 py-2.5 bg-slate-950 text-white rounded-lg text-xs font-semibold hover:bg-slate-800"
+                        className="px-5 py-2.5 bg-[#171411] text-white rounded-lg text-xs font-semibold hover:bg-[#5A3D28] cursor-pointer"
                       >
                         Dismiss Window
                       </button>
@@ -3058,6 +3685,9 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
           </div>
         )}
       </AnimatePresence>
+
+      {/* Floating Quick Theme Toggle Switcher */}
+      
 
     </div>
   );
@@ -3238,7 +3868,7 @@ function ContextCollection({
       <div className="space-y-4">
         <div className="flex items-center justify-between text-[11px] font-sans font-semibold text-slate-400 uppercase tracking-widest px-2">
           <span>Simulation Configuration Track</span>
-          <span className="text-indigo-650 dark:text-indigo-400">Step {step} of {steps.length}</span>
+          <span className="text-indigo-650 ">Step {step} of {steps.length}</span>
         </div>
         
         {/* Dynamic Interactive Breadcrumbs */}
@@ -3260,17 +3890,17 @@ function ContextCollection({
                   isCompleted 
                     ? 'bg-emerald-500 border-emerald-500 text-white shadow-xs' 
                     : isActive
-                      ? 'bg-slate-900 dark:bg-white border-slate-900 dark:border-white text-white dark:text-slate-900 shadow-md ring-2 ring-indigo-500/20'
-                      : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500'
+                      ? 'bg-slate-900  border-slate-900  text-white  shadow-md ring-2 ring-indigo-500/20'
+                      : 'bg-white  border-slate-200  text-slate-400 '
                 }`}>
                   {isCompleted ? '✓' : stepNum}
                 </div>
                 <span className={`text-[8px] font-bold uppercase tracking-wider mt-1.5 transition-colors hidden sm:inline ${
                   isActive 
-                    ? 'text-slate-800 dark:text-slate-200' 
+                    ? 'text-slate-800 ' 
                     : isCompleted 
                       ? 'text-emerald-500' 
-                      : 'text-slate-400 dark:text-slate-600'
+                      : 'text-slate-400 '
                 }`}>
                   {s.id === 'interviewType' ? 'Sim' : s.id === 'specialization' ? 'Track' : s.id}
                 </span>
@@ -3279,7 +3909,7 @@ function ContextCollection({
           })}
           
           {/* Horizontal Connection bar */}
-          <div className="absolute top-3.5 left-4 right-4 h-[2px] bg-slate-100 dark:bg-slate-800 -z-0">
+          <div className="absolute top-3.5 left-4 right-4 h-[2px] bg-slate-100  -z-0">
             <div 
               className="h-full bg-emerald-500 transition-all duration-300"
               style={{ width: `${((step - 1) / (steps.length - 1)) * 100}%` }}
@@ -3291,10 +3921,10 @@ function ContextCollection({
       <div className="glass3d p-6 sm:p-7 rounded-[2rem] space-y-5 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="space-y-2">
-            <div className="w-10 h-10 flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl shadow-sm border border-slate-200/50 dark:border-slate-700/50">
+            <div className="w-10 h-10 flex items-center justify-center bg-slate-100 text-slate-600 rounded-2xl shadow-sm border border-slate-200/50">
               {currentStepData.icon}
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white leading-snug">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 leading-snug">
               {currentStepData.question}
             </h2>
           </div>
@@ -3304,15 +3934,15 @@ function ContextCollection({
           <div className="space-y-6 text-left p-6 sm:p-8 rounded-[1.5rem] bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/20 shadow-xs">
             <div className="flex items-center gap-2 mb-2">
               <Sparkles className="w-5 h-5 text-amber-500 animate-pulse" />
-              <h3 className="text-sm font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">AI Dream Matcher</h3>
+              <h3 className="text-sm font-bold text-amber-700 uppercase tracking-wider">AI Dream Matcher</h3>
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Describe your custom target career dream</label>
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Describe your custom target career dream</label>
               <textarea
                 value={dreamInput}
                 onChange={(e) => setDreamInput(e.target.value)}
                 placeholder="e.g., I want to build carbon capture automation, or design conversational AI models for child speech therapy..."
-                className="w-full h-24 px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400 font-sans text-sm leading-relaxed"
+                className="w-full h-24 px-4 py-3 rounded-2xl border border-slate-200 bg-white/80 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400 font-sans text-sm leading-relaxed"
               />
               <p className="text-[11px] text-slate-400 leading-normal">
                 Our dynamic <strong className="text-amber-500 font-semibold">Career Dream API</strong> uses advanced generative analysis to detect your exact target goal and synthesize tailored specialization metrics dynamically.
@@ -3329,11 +3959,11 @@ function ContextCollection({
                 animate={{ opacity: 1, scale: 1 }} 
                 className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/20 space-y-2"
               >
-                <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+                <div className="flex items-center gap-2 text-amber-600">
                   <Sparkles className="w-3.5 h-3.5 animate-spin" />
                   <span className="text-[10px] font-bold uppercase tracking-wider">Dream Path Synthesized!</span>
                 </div>
-                <h4 className="text-lg font-bold text-slate-800 dark:text-slate-100">{dreamFeedback.goal}</h4>
+                <h4 className="text-lg font-bold text-slate-800">{dreamFeedback.goal}</h4>
                 <p className="text-xs text-slate-500 leading-relaxed">{dreamFeedback.desc}</p>
               </motion.div>
             )}
@@ -3368,8 +3998,8 @@ function ContextCollection({
                   onClick={() => handleOptionSelect(option)}
                   className={`flex items-center justify-between px-4 py-3 rounded-xl border transition-all text-left group relative ${
                     isSelected
-                      ? "border-indigo-650 bg-indigo-600 dark:bg-white dark:border-white text-white dark:text-slate-900 shadow-md scale-[1.01]"
-                      : "border-slate-200/60 dark:border-slate-800/65 bg-white/50 dark:bg-slate-900/40 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-705 hover:shadow-sm"
+                      ? "border-indigo-650 bg-indigo-600 text-white shadow-md scale-[1.01]"
+                      : "border-slate-200/60 bg-white/50 hover:bg-white hover:border-slate-300 hover:shadow-sm"
                   }`}
                 >
                   {isSelected && (
@@ -3379,20 +4009,20 @@ function ContextCollection({
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span className={`shrink-0 w-3.5 h-3.5 rounded-full border flex items-center justify-center transition-all ${
                       isSelected
-                        ? 'border-white dark:border-indigo-600 bg-white dark:bg-indigo-600'
-                        : 'border-slate-300 dark:border-slate-700 bg-transparent'
+                        ? 'border-white bg-white'
+                        : 'border-slate-300 bg-transparent'
                     }`}>
                       {isSelected && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-605 dark:bg-white" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-605" />
                       )}
                     </span>
                     <span className={`font-semibold text-xs sm:text-sm leading-snug transition-colors ${
-                      isSelected ? "text-white dark:text-slate-900" : "text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white"
+                      isSelected ? "text-white" : "text-slate-700 group-hover:text-slate-900"
                     }`}>{option}</span>
                   </div>
 
                   <ChevronRight className={`w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-1 ${
-                    isSelected ? "text-white/85 dark:text-slate-900/80" : "text-slate-400 group-hover:text-slate-650 dark:group-hover:text-slate-300"
+                    isSelected ? "text-white/85" : "text-slate-400 group-hover:text-slate-650"
                   }`} />
                 </button>
               );
@@ -3404,7 +4034,7 @@ function ContextCollection({
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex justify-center pt-8 border-t border-slate-100 dark:border-slate-800 mt-8"
+            className="flex justify-center pt-8 border-t border-slate-100 mt-8"
           >
             <button
                onClick={() => { if (isJamMode && !context.interviewType) { setContext({ ...context, interviewType: "JAM (Just A Minute)" }); } onComplete(); }}
@@ -3423,7 +4053,7 @@ function ContextCollection({
           {step > 1 && (
             <button
               onClick={() => setStep(step - 1)}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition-colors uppercase tracking-widest flex items-center justify-center gap-2 px-4 py-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors uppercase tracking-widest flex items-center justify-center gap-2 px-4 py-2 rounded-full hover:bg-slate-100"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Back
@@ -3432,7 +4062,7 @@ function ContextCollection({
           {isJamMode && (
             <button
               onClick={onExit}
-              className="text-xs font-semibold text-slate-400 hover:text-rose-500 dark:text-slate-500 dark:hover:text-rose-400 transition-colors uppercase tracking-widest flex items-center justify-center gap-2 px-4 py-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="text-xs font-semibold text-slate-400 hover:text-rose-500 transition-colors uppercase tracking-widest flex items-center justify-center gap-2 px-4 py-2 rounded-full hover:bg-slate-100"
             >
               <X className="w-3.5 h-3.5" />
               Exit JAM
@@ -3643,7 +4273,7 @@ function InterviewRoom({
     >
       {/* Main Interview Area */}
       <div className="lg:col-span-2 flex flex-col gap-6">
-        <div className="flex-1 relative rounded-[2rem] overflow-y-auto overflow-x-hidden glass3d dark:bg-slate-900/60 flex flex-col items-center justify-center p-6 md:p-12 text-center shadow-lg border border-slate-200/50 dark:border-slate-800/50">
+        <div className="flex-1 relative rounded-[2rem] overflow-y-auto overflow-x-hidden glass3d  flex flex-col items-center justify-center p-6 md:p-12 text-center shadow-lg border border-slate-200/50 ">
           {/* Decorative Background Elements */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
             <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-indigo-100/40 rounded-full blur-[120px] animate-pulse" />
@@ -3659,18 +4289,18 @@ function InterviewRoom({
           </div>
 
           {studentReg && (
-            <div className="absolute top-8 right-8 flex items-center gap-2 md:gap-3 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md px-4 py-2 rounded-full border border-slate-100 dark:border-slate-800 shadow-sm z-10 flex-wrap sm:flex-nowrap">
+            <div className="absolute top-8 right-8 flex items-center gap-2 md:gap-3 bg-white/85  backdrop-blur-md px-4 py-2 rounded-full border border-slate-100  shadow-sm z-10 flex-wrap sm:flex-nowrap">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold flex items-center">
                 Student: 
-                <span className="text-slate-800 dark:text-slate-200 font-bold ml-1 normal-case font-sans">
+                <span className="text-slate-800  font-bold ml-1 normal-case font-sans">
                   {studentReg.name}
                 </span>
               </div>
-              <div className="hidden sm:block h-3 w-px bg-slate-200 dark:bg-slate-800" />
+              <div className="hidden sm:block h-3 w-px bg-slate-200 " />
               <div className="text-[10px] font-mono text-slate-500 uppercase tracking-wider flex items-center">
                 Roll: 
-                <span className="text-slate-800 dark:text-slate-200 font-bold ml-1 font-mono">
+                <span className="text-slate-800  font-bold ml-1 font-mono">
                   {studentReg.rollNumber}
                 </span>
               </div>
@@ -3689,7 +4319,7 @@ function InterviewRoom({
                   transition={{ repeat: Infinity, duration: 10, ease: "linear" }}
                   className="absolute inset-0 bg-gradient-to-tr from-indigo-500 to-purple-500 blur-3xl rounded-full" 
                 />
-                <div className="relative p-8 bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-[0_8px_30px_rgb(0,0,0,0.12)]">
+                <div className="relative p-8 bg-white  rounded-3xl border border-slate-100  shadow-[0_8px_30px_rgb(0,0,0,0.12)]">
                   <Logo className="w-12 h-12" />
                 </div>
               </div>
@@ -3728,14 +4358,14 @@ function InterviewRoom({
               <motion.div 
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mt-6 w-full text-left bg-gradient-to-br from-teal-50/75 to-indigo-50/50 dark:from-slate-800/60 dark:to-slate-900/40 p-6 rounded-2xl border border-teal-100/50 dark:border-indigo-900/30 shadow-sm space-y-4"
+                className="mt-6 w-full text-left bg-gradient-to-br from-teal-50/75 to-indigo-50/50   p-6 rounded-2xl border border-teal-100/50  shadow-sm space-y-4"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-teal-500 text-white rounded-lg shadow-md shrink-0">
                     <Sparkles className="w-4 h-4" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold font-sans text-slate-800 dark:text-slate-100 uppercase tracking-wider">
+                    <h4 className="text-sm font-bold font-sans text-slate-800  uppercase tracking-wider">
                       Coach's Adaptive Developmental feedback
                     </h4>
                     <p className="text-[10px] font-mono text-slate-500">
@@ -3745,7 +4375,7 @@ function InterviewRoom({
                 </div>
 
                 {/* Tabs Switcher */}
-                <div className="flex flex-wrap gap-1.5 p-1 bg-white/75 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-800/80">
+                <div className="flex flex-wrap gap-1.5 p-1 bg-white/75  rounded-xl border border-slate-100 ">
                   {[
                     { key: 'strengths', label: 'Strengths', icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
                     { key: 'weaknesses', label: 'Improvement', icon: <Target className="w-3.5 h-3.5" /> },
@@ -3759,7 +4389,7 @@ function InterviewRoom({
                       className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                         activeCoachTab === tab.key
                           ? 'bg-gradient-to-r from-teal-500 to-indigo-600 text-white shadow-md'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          : 'text-slate-600  hover:bg-slate-100 '
                       }`}
                     >
                       {tab.icon}
@@ -3769,34 +4399,34 @@ function InterviewRoom({
                 </div>
 
                 {/* Tab Output Box */}
-                <div className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed min-h-[3rem] p-4 bg-white/40 dark:bg-slate-800/30 rounded-xl border border-slate-100 dark:border-slate-800/50">
+                <div className="text-xs text-slate-700  leading-relaxed min-h-[3rem] p-4 bg-white/40  rounded-xl border border-slate-100 ">
                   {activeCoachTab === 'strengths' && (
                     <div className="space-y-1.5">
-                      <p className="font-bold text-teal-600 dark:text-teal-400 text-[11px] uppercase tracking-wider font-sans">Strong Psychological Markers Detected:</p>
+                      <p className="font-bold text-teal-600  text-[11px] uppercase tracking-wider font-sans">Strong Psychological Markers Detected:</p>
                       <p>{lastCoaching.strengths}</p>
                     </div>
                   )}
                   {activeCoachTab === 'weaknesses' && (
                     <div className="space-y-1.5">
-                      <p className="font-bold text-amber-600 dark:text-amber-400 text-[11px] uppercase tracking-wider font-sans">Growth & Refinement Area:</p>
+                      <p className="font-bold text-amber-600  text-[11px] uppercase tracking-wider font-sans">Growth & Refinement Area:</p>
                       <p>{lastCoaching.weaknesses}</p>
                     </div>
                   )}
                   {activeCoachTab === 'betterExample' && (
                     <div className="space-y-1.5">
-                      <p className="font-bold text-indigo-600 dark:text-indigo-400 text-[11px] uppercase tracking-wider font-sans">Try Reframing Formulations Like This:</p>
+                      <p className="font-bold text-indigo-600  text-[11px] uppercase tracking-wider font-sans">Try Reframing Formulations Like This:</p>
                       <p className="italic font-sans border-l-2 border-indigo-400 pl-3">{lastCoaching.betterExample}</p>
                     </div>
                   )}
                   {activeCoachTab === 'microExercise' && (
                     <div className="space-y-1.5">
-                      <p className="font-bold text-purple-600 dark:text-purple-400 text-[11px] uppercase tracking-wider font-sans">Micro Developmental Drill Exercise:</p>
+                      <p className="font-bold text-purple-600  text-[11px] uppercase tracking-wider font-sans">Micro Developmental Drill Exercise:</p>
                       <p>{lastCoaching.microExercise}</p>
                     </div>
                   )}
                   {activeCoachTab === 'perspective' && (
                     <div className="space-y-1.5">
-                      <p className="font-bold text-blue-600 dark:text-blue-400 text-[11px] uppercase tracking-wider font-sans">Psychological & HR Perspective:</p>
+                      <p className="font-bold text-blue-600  text-[11px] uppercase tracking-wider font-sans">Psychological & HR Perspective:</p>
                       <p>{lastCoaching.perspective}</p>
                     </div>
                   )}
@@ -3808,13 +4438,13 @@ function InterviewRoom({
               <motion.div 
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="mt-8 inline-flex items-center gap-3 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/50 rounded-full px-6 py-3 shadow-sm"
+                className="mt-8 inline-flex items-center gap-3 bg-red-50  border border-red-100  rounded-full px-6 py-3 shadow-sm"
               >
                 <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.6)]" />
-                <span className="font-mono font-bold text-red-600 dark:text-red-400 text-lg">
+                <span className="font-mono font-bold text-red-600  text-lg">
                   {formatTime(recordingTime)}
                 </span>
-                <span className="text-sm font-medium text-red-800 dark:text-red-300 ml-2">Recording Response</span>
+                <span className="text-sm font-medium text-red-800  ml-2">Recording Response</span>
               </motion.div>
             )}
           </div>
@@ -3917,7 +4547,7 @@ function InterviewRoom({
           </motion.div>
         )}
 
-        <div className="glass3d dark:bg-slate-900/60 rounded-[2rem] p-6 shadow-md relative overflow-hidden">
+        <div className="glass3d  rounded-[2rem] p-6 shadow-md relative overflow-hidden">
           {isRecording && !isPreparing && (
             <div className="absolute inset-0 pointer-events-none">
               <motion.div 
@@ -4026,7 +4656,7 @@ function InterviewRoom({
                   whileTap={!(isPreparing || isProcessing) ? { scale: 0.99 } : {}}
                   onClick={() => onSubmit(undefined, "[Silence / No response provided]")}
                   disabled={isProcessing || isPreparing}
-                  className="w-full py-2.5 rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white font-semibold text-xs border border-dashed border-slate-300 dark:border-slate-800 hover:border-slate-400 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 bg-slate-50/50 dark:bg-slate-900/35"
+                  className="w-full py-2.5 rounded-xl text-slate-500 hover:text-slate-800   font-semibold text-xs border border-dashed border-slate-300  hover:border-slate-400 transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 bg-slate-50/50 "
                 >
                   <AlertCircle className="w-3.5 h-3.5" />
                   Skip Question (Submit No Answer)
