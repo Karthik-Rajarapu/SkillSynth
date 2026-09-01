@@ -16,6 +16,7 @@ import {
   Target
 } from 'lucide-react';
 import { db, setDoc, doc, getDoc, serverTimestamp } from '../firebase';
+import { useAuthStore } from '../store/useAuthStore';
 
 // Rigidly defined skill dimensions
 type SkillDimension = 'communication' | 'confidence' | 'clarity' | 'fluency' | 'problemSolving' | 'leadership' | 'adaptability';
@@ -105,7 +106,10 @@ const BADGE_TEMPLATES = [
   { id: 'drills_30', name: '30 Drills', desc: 'Completed 30 daily drill sessions' },
 ];
 
-export function DailyDrill({ user, dbPermissionError, onLogin }: { user: any; dbPermissionError?: boolean; onLogin?: () => void }) {
+export function DailyDrill({ dbPermissionError }: { dbPermissionError?: boolean }) {
+  const user = useAuthStore((state) => state.user);
+  const onLogin = useAuthStore((state) => state.login);
+  // Date setup
   const getLocalDateStr = () => {
     const d = new Date();
     return `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')}`;
