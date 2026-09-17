@@ -11,23 +11,33 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // The report-generation backend talks to Firestore through the Firebase
-    // *client* SDK WITHOUT signing in, so a server-originated write is exactly an
-    // unauthenticated one. Students are always signed in, so this cleanly
-    // separates "trusted server write" from "student trying to write".
-    function isServer() {
-      return request.auth == null;
-    }
-
     function isTPO() {
       return isSignedIn() &&
              exists(/databases/$(database)/documents/tpoUsers/$(request.auth.uid)) &&
              get(/databases/$(database)/documents/tpoUsers/$(request.auth.uid)).data.role == 'tpo';
     }
 
+    // The organizationId of the signed-in TPO, looked up from their own
+    // tpoUsers record. Used to scope every student/assessment read to the
+    // TPO's own institution — never trust a client-supplied organizationId.
+    function tpoOrgId() {
+      return get(/databases/$(database)/documents/tpoUsers/$(request.auth.uid)).data.organizationId;
+    }
+
+    // True for a signed-in TPO whose organizationId matches the given college
+    // name. This is the actual security boundary for TPO reads — the client's
+    // `where('collegeName', ...)` query is a convenience filter only and is
+    // never trusted on its own.
+    function isTPOForOrg(collegeName) {
+      return isTPO() && collegeName == tpoOrgId();
+    }
+
     // Fields a signed-in student is ever allowed to set on their own record.
     // Score/bookkeeping fields (synqScore, latestDNAScore, latestAssessmentId,
-    // status, dnaMetrics, ...) are deliberately excluded.
+    // status, dnaMetrics, ...) are deliberately excluded. All privileged writes
+    // (including these score fields) go through the Firebase Admin SDK in the
+    // Netlify report-generation functions, which authenticates with a service
+    // account and is authorized independently of these rules entirely.
     function isProfileOnlyWrite() {
       return request.resource.data.diff(resource.data).affectedKeys()
         .hasOnly(['name', 'rollNumber', 'collegeName', 'userId', 'updatedAt', 'createdAt']);
@@ -38,10 +48,15 @@ service cloud.firestore {
     }
 
     // ---- TPO accounts ------------------------------------------------------
-    // Prevents a student from granting themselves TPO powers: a TPO may only read
-    // and write their OWN tpoUsers record. (camelCase name is canonical.)
+    // A TPO may only ever read their OWN account doc. Writes are denied
+    // entirely: role and organizationId are privilege-bearing fields, and if a
+    // signed-in user could write their own tpoUsers/{uid} doc they could grant
+    // themselves TPO access to any institution simply by setting
+    // organizationId. TPO accounts are provisioned out-of-band (Admin SDK /
+    // Firebase console), never by the client.
     match /tpoUsers/{userId} {
-      allow read, write: if isOwner(userId);
+      allow read: if isOwner(userId);
+      allow write: if false;
     }
 
     // ---- Legacy per-user private data -------------------------------------
@@ -58,35 +73,56 @@ service cloud.firestore {
     // Read-only, and only for a TPO of the same organization. Prevents any
     // cross-college access to another institution's report data.
     match /reports/{reportId} {
-      allow read: if isTPO() &&
-                     resource.data.organizationId ==
-                     get(/databases/$(database)/documents/tpoUsers/$(request.auth.uid)).data.organizationId;
+      allow read: if isTPOForOrg(resource.data.organizationId);
       allow write: if false;
     }
 
     // ---- Students + Assessments (the credibility-critical path) -------------
     match /students/{studentId} {
-      // Reads must stay open because the report backend looks students up by roll
-      // number through the unauthenticated client SDK; TPOs and the owning
-      // student also read here. No score data can be forged via reads.
-      allow read: if true;
+      // A student may read only their own record (matched by the Firebase Auth
+      // uid stored on it); a TPO may read a record only if it belongs to their
+      // own organization. There is no public/unauthenticated read path — the
+      // report-generation backend uses the Admin SDK, which is authorized
+      // independently of these rules and is unaffected by this restriction.
+      allow read: if isSignedIn() &&
+                     (resource.data.userId == request.auth.uid || isTPOForOrg(resource.data.collegeName));
 
-      // WRITES are the sensitive part. The server may write anything (incl.
-      // scores). A signed-in student may only ever touch profile fields — this is
-      // what stops a logged-in student from writing a fake latestDNAScore/synqScore.
-      allow create: if isServer() || (isSignedIn() && isProfileOnlyCreate());
-      allow update: if isServer() || (isSignedIn() && isProfileOnlyWrite());
+      // A signed-in student may only ever touch their own profile fields —
+      // this is what stops a logged-in student from writing a fake
+      // latestDNAScore/synqScore. All other writes (score data, the initial
+      // server-created record) happen exclusively through the Admin SDK, which
+      // bypasses these rules by design — there is no client-writable path for
+      // score data, authenticated or not.
+      allow create: if isSignedIn() && isProfileOnlyCreate();
+      allow update: if isSignedIn() && isProfileOnlyWrite();
       allow delete: if false;
 
-      // Assessment master records AND the background report queue live here.
-      // Only the server writes them, so a student can never inject a fake
-      // assessment or SynQ score. Reads stay open for the same server-SDK reason
-      // (the generator reads the queued job doc unauthenticated).
+      // Historical assessment records for a real student. Only readable by the
+      // owning student or a same-organization TPO, resolved via the parent
+      // student doc (assessment docs don't carry ownership fields of their
+      // own). Never client-writable — the Admin SDK writes these exclusively.
       match /assessments/{assessmentId} {
-        allow read: if true;
-        allow create, update: if isServer();
+        allow read: if isSignedIn() &&
+          (get(/databases/$(database)/documents/students/$(studentId)).data.userId == request.auth.uid ||
+           isTPOForOrg(get(/databases/$(database)/documents/students/$(studentId)).data.collegeName));
+        allow create, update: if false;
         allow delete: if false;
       }
+    }
+
+    // ---- Background report-generation job queue ----------------------------
+    // `students/background/assessments/{jobId}` is a queue, not a real student
+    // record ("background" is a fixed pseudo-studentId, not an actual student).
+    // Interviews require sign-in (enforced in the app's global auth guard), so
+    // every job doc always carries the real Firebase Auth uid of the candidate
+    // who enqueued it. The client polls this exact document via onSnapshot
+    // while waiting for the report, so ownership is enforced directly against
+    // that stored uid — no public read, and no change to the existing
+    // onSnapshot-based status flow was needed. Only the Admin SDK writes here.
+    match /students/background/assessments/{jobId} {
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if false;
+      allow delete: if false;
     }
 
     // ---- Daily practice content -------------------------------------------

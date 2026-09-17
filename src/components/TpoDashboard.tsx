@@ -1,40 +1,37 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  auth, 
-  db, 
-  signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword,
+import {
+  auth,
+  db,
+  signInWithEmailAndPassword,
   signOut,
-  collection, 
-  query, 
-  where, 
-  getDocs, 
-  doc, 
-  getDoc,
-  setDoc
+  collection,
+  query,
+  where,
+  getDocs,
+  doc,
+  getDoc
 } from '../firebase';
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
   ResponsiveContainer,
   Cell
 } from 'recharts';
-import { 
-  LogOut, 
-  RefreshCcw, 
-  AlertTriangle, 
-  TrendingUp, 
+import {
+  LogOut,
+  RefreshCcw,
+  AlertTriangle,
   Users,
   Award,
   BarChart2,
   ArrowLeft
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 
 interface TpoUser {
   email: string;
@@ -51,96 +48,61 @@ interface Student {
   status: string;
 }
 
-interface ProcessedStudent extends Student {
-  // We keep the interface for consistency or just use Student directly if we don't add fields
-}
+interface ProcessedStudent extends Student {}
 
+// TPO authorization model: Firebase Authentication establishes WHO is signed
+// in; the tpoUsers/{uid} Firestore document establishes WHETHER that person
+// is a TPO and for WHICH organization. There is no client-side allowlist,
+// substring match, default password, or self-registration path — Firestore
+// rules (firestore.rules) deny any client write to tpoUsers entirely, so
+// role/organizationId can only ever be set by a trusted admin process
+// (Firebase Console or the Admin SDK), never by this component.
 export function TpoDashboard() {
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<FirebaseUser | null>(null);
   const [tpoData, setTpoData] = useState<TpoUser | null>(null);
   const [students, setStudents] = useState<ProcessedStudent[]>([]);
-  
+
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [signingIn, setSigningIn] = useState(false);
   const [fetchingData, setFetchingData] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   useEffect(() => {
-    const demoEmail = sessionStorage.getItem('demo_tpo');
-    if (demoEmail) {
-      setUser({ email: demoEmail, uid: 'demo-uid' });
-      setTpoData({ email: demoEmail, organizationId: 'kprit', role: 'tpo' });
-      fetchStudents('kprit');
-      return;
-    }
-
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (currentUser) {
-        if (!sessionStorage.getItem('tpo_logged_in')) {
-          await signOut(auth);
-          setUser(null);
-          setTpoData(null);
-          setLoading(false);
-          return;
-        }
-
-        setUser(currentUser);
-        
-        try {
-          // Canonical collection is camelCase `tpoUsers` (matches firestore.rules).
-          const tpoDocRef = doc(db, 'tpoUsers', currentUser.uid);
-          let tpoDoc = await getDoc(tpoDocRef);
-
-          // Auto-create TPO profile for demo users if it doesn't exist
-          if ((!tpoDoc.exists() || tpoDoc.data().role !== 'tpo' || !tpoDoc.data().organizationId) && 
-              (currentUser.email === 'hemaramu99@gmail.com' || currentUser.email === 'sankeerthsai873@gmail.com' || currentUser.email === 'tpo@kpritech.ac.in')) {
-            const fallbackData = {
-              email: currentUser.email,
-              organizationId: 'kprit',
-              role: 'tpo'
-            };
-            try {
-              await setDoc(tpoDocRef, fallbackData, { merge: true });
-              tpoDoc = await getDoc(tpoDocRef);
-            } catch (e) {
-              console.warn("Failed to update TPO doc (likely rule restrictions). Proceeding with local data.");
-              setTpoData(fallbackData as TpoUser);
-              fetchStudents(fallbackData.organizationId);
-              return;
-            }
-          }
-
-          if (tpoDoc.exists() && tpoDoc.data().role === 'tpo') {
-            const data = tpoDoc.data() as TpoUser;
-            setTpoData(data);
-            fetchStudents(data.organizationId || '');
-          } else {
-            await signOut(auth);
-            setAuthError('Access denied — this account isn\'t a TPO account.');
-            setLoading(false);
-          }
-        } catch (error: any) {
-          console.warn("Could not fetch TPO profile:", error);
-          
-          if (currentUser.email === 'hemaramu99@gmail.com' || currentUser.email === 'sankeerthsai873@gmail.com' || currentUser.email === 'tpo@kpritech.ac.in') {
-            const fallbackData = {
-              email: currentUser.email,
-              organizationId: 'kprit',
-              role: 'tpo'
-            };
-            setTpoData(fallbackData as TpoUser);
-            fetchStudents(fallbackData.organizationId);
-            return;
-          }
-
-          await signOut(auth);
-          setAuthError('Access denied: Could not verify permissions.');
-          setLoading(false);
-        }
-      } else {
+      if (!currentUser) {
         setUser(null);
         setTpoData(null);
+        setLoading(false);
+        return;
+      }
+
+      setUser(currentUser);
+
+      try {
+        // Canonical collection is camelCase `tpoUsers` (matches firestore.rules).
+        // This is the ONLY source of truth for TPO role/organization — never
+        // derived from the signed-in email address or any client state.
+        const tpoDocRef = doc(db, 'tpoUsers', currentUser.uid);
+        const tpoDoc = await getDoc(tpoDocRef);
+
+        if (tpoDoc.exists() && tpoDoc.data().role === 'tpo' && tpoDoc.data().organizationId) {
+          const data = tpoDoc.data() as TpoUser;
+          setTpoData(data);
+          fetchStudents(data.organizationId);
+        } else {
+          setTpoData(null);
+          setAuthError('This account is not provisioned for TPO access. Contact your administrator.');
+          await signOut(auth);
+        }
+      } catch (error) {
+        console.error('Could not verify TPO permissions:', error);
+        setTpoData(null);
+        setAuthError('Could not verify TPO permissions. Please try again.');
+        await signOut(auth);
+      } finally {
         setLoading(false);
       }
     });
@@ -151,42 +113,24 @@ export function TpoDashboard() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    setLoading(true);
-
-    if (email === 'hemaramu99@gmail.com' || email === 'sankeerthsai873@gmail.com' || email === 'tpo@kpritech.ac.in' || email.includes('tpo')) {
-      sessionStorage.setItem('demo_tpo', email);
-      setUser({ email: email, uid: 'demo-uid' });
-      setTpoData({ email: email, organizationId: 'kprit', role: 'tpo' });
-      fetchStudents('kprit');
-      return;
-    }
-
-    const defaultPassword = 'password12345';
-
+    setSigningIn(true);
     try {
-      await signInWithEmailAndPassword(auth, email, defaultPassword);
-      sessionStorage.setItem('tpo_logged_in', 'true');
+      // Sign-in only — no account is ever created from this form. A TPO
+      // account must already exist (provisioned by an admin); a wrong or
+      // unrecognized email/password simply fails here.
+      await signInWithEmailAndPassword(auth, email.trim(), password);
+      // onAuthStateChanged above takes over from here: it looks up
+      // tpoUsers/{uid} and only grants dashboard access if that document says
+      // role === 'tpo'.
     } catch (error: any) {
-      try {
-        await createUserWithEmailAndPassword(auth, email, defaultPassword);
-        sessionStorage.setItem('tpo_logged_in', 'true');
-      } catch (createError: any) {
-        setAuthError('Access denied: Unauthorized email.');
-        setLoading(false);
-      }
+      setAuthError('Invalid email or password.');
+    } finally {
+      setSigningIn(false);
     }
   };
 
   const handleLogout = async () => {
-    sessionStorage.removeItem('demo_tpo');
-    sessionStorage.removeItem('tpo_logged_in');
-    if (user?.uid === 'demo-uid') {
-      setUser(null);
-      setTpoData(null);
-      setLoading(false);
-    } else {
-      await signOut(auth);
-    }
+    await signOut(auth);
   };
 
   const fetchStudents = async (orgId: string) => {
@@ -207,7 +151,7 @@ export function TpoDashboard() {
           latestDNAScore
         };
       }) as ProcessedStudent[];
-      
+
       setStudents(data);
       setLastUpdated(new Date());
     } catch (error: any) {
@@ -220,7 +164,7 @@ export function TpoDashboard() {
     }
   };
 
-  if (loading && !user) {
+  if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
@@ -250,21 +194,34 @@ export function TpoDashboard() {
           <form onSubmit={handleLogin} className="space-y-5">
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">Email</label>
-              <input 
-                type="email" 
+              <input
+                type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-shadow"
                 placeholder="officer@college.edu"
+                autoComplete="username"
                 required
               />
             </div>
-            <button 
-              type="submit" 
-              disabled={loading}
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
+              <input
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-shadow"
+                placeholder="••••••••"
+                autoComplete="current-password"
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={signingIn}
               className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-50"
             >
-              {loading ? 'Authenticating...' : 'Sign In'}
+              {signingIn ? 'Authenticating...' : 'Sign In'}
             </button>
           </form>
         </div>
@@ -279,7 +236,7 @@ export function TpoDashboard() {
   const atRiskCount = students.filter(s => s.latestDNAScore < 2.5).length;
 
   const leaderboard = [...students].sort((a, b) => b.latestDNAScore - a.latestDNAScore).slice(0, 10);
-  
+
   // Buckets
   const buckets = { '0.0 - 1.0': 0, '1.1 - 2.0': 0, '2.1 - 3.0': 0, '3.1 - 4.0': 0, '4.1 - 5.0': 0 };
   students.forEach(s => {
@@ -308,7 +265,7 @@ export function TpoDashboard() {
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <button 
+            <button
               onClick={() => fetchStudents(tpoData.organizationId || '')}
               disabled={fetchingData}
               className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50"
@@ -316,7 +273,7 @@ export function TpoDashboard() {
               <RefreshCcw className={`w-4 h-4 ${fetchingData ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Refresh</span>
             </button>
-            <button 
+            <button
               onClick={handleLogout}
               className="flex items-center gap-2 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-sm font-semibold transition-colors"
             >
@@ -361,7 +318,7 @@ export function TpoDashboard() {
                 </div>
                 <p className="text-3xl font-black text-slate-900">{totalCompleted}</p>
               </div>
-              
+
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                 <div className="flex items-center gap-3 text-slate-500 mb-3">
                   <BarChart2 className="w-5 h-5 text-blue-500" />
@@ -372,7 +329,7 @@ export function TpoDashboard() {
                   <span className="text-sm text-slate-400 font-medium">/ 5.0</span>
                 </div>
               </div>
-              
+
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                 <div className="flex items-center gap-3 text-slate-500 mb-3">
                   <Award className="w-5 h-5 text-emerald-500" />
@@ -403,7 +360,7 @@ export function TpoDashboard() {
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                       <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} dy={10} />
                       <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} />
-                      <Tooltip 
+                      <Tooltip
                         cursor={{ fill: '#F1F5F9' }}
                         contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                       />
