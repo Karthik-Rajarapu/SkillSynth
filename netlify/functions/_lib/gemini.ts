@@ -99,6 +99,31 @@ export async function generateContentSafe(
 
   await geminiSemaphore.acquire();
 
+  // Brief, bounded attempt at the GLOBAL (cross-instance) slot before
+  // proceeding. If the system-wide ceiling is currently full, wait a couple
+  // short beats to let an in-flight call elsewhere finish and free a slot —
+  // this is what actually staggers a simultaneous spike across many
+  // instances, rather than letting all of them hit Gemini in the same
+  // instant. Deliberately short (a few hundred ms total, worst case) so this
+  // never meaningfully eats into callers' own request budgets (e.g. the
+  // interview-question route's 8s total timeout); after a couple of tries we
+  // proceed regardless — this is a smoothing measure, not a hard queue, and
+  // must never make a working system stop generating reports under real
+  // peak load.
+  let globalSlotAcquired = false;
+  for (let i = 0; i < 2; i++) {
+    const result = await tryAcquireGlobalSlot();
+    if (result === 'acquired') {
+      globalSlotAcquired = true;
+      break;
+    }
+    if (result === 'unavailable') {
+      break; // infra hiccup — fail open immediately, don't waste time retrying
+    }
+    // 'over_capacity': give an in-flight call a brief chance to finish.
+    await delay(150 + Math.random() * 200);
+  }
+
   try {
     while (attempt < maxAttempts) {
       attempt++;
@@ -193,6 +218,9 @@ export async function generateContentSafe(
       }
     }
   } finally {
+    if (globalSlotAcquired) {
+      await releaseGlobalSlot();
+    }
     geminiSemaphore.release();
   }
 }

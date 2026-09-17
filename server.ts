@@ -4,6 +4,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import { rateLimit } from "express-rate-limit";
 import { apiRouter } from "./apiRouter";
+import { corsOptions } from "./netlify/functions/_lib/cors";
 
 // Load .env.local first (matches the README + Vite convention for local secrets),
 // then fall back to .env. Values already set in the real environment (e.g. the
@@ -18,7 +19,7 @@ async function startServer() {
   // Enable trust proxy since the app runs behind a reverse proxy
   app.set("trust proxy", 1);
 
-  app.use(cors());
+  app.use(cors(corsOptions));
   app.use(express.json({ limit: '50mb' }));
   app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
