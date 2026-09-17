@@ -2,6 +2,42 @@ import { Handler } from '@netlify/functions';
 import { GoogleGenAI, Type } from '@google/genai';
 import { generateContentSafe } from './_lib/gemini';
 import { adminDb, FieldValue } from './_lib/firebaseAdmin';
+import { verifyInternalSecret } from './_lib/internalSecret';
+
+// States a job may be claimed FROM. 'queued' is the normal first attempt;
+// 'failed' is included so a job that errored out (e.g. a transient Gemini
+// failure) can be retried by invoking this function again with the same
+// jobId, rather than being permanently stuck. 'processing' and 'complete'
+// are deliberately excluded — those are exactly the states H.9 protects.
+const CLAIMABLE_STATUSES = new Set(['queued', 'failed']);
+
+// Atomically claims a job for processing: reads the job doc and, only if its
+// status is still claimable, flips it to 'processing' in the SAME
+// transaction. Firestore transactions serialize contending writes to the
+// same document (retrying the losing side against the latest data), so if
+// two invocations race for the same jobId, only one of them observes a
+// claimable status and wins; the other sees 'processing' (or 'complete') and
+// is turned away before ever calling Gemini. This is what makes concurrent
+// duplicate invocations safe, not just sequential ones.
+type ClaimResult =
+  | { claimed: true; jobData: FirebaseFirestore.DocumentData }
+  | { claimed: false; reason: 'not_found' }
+  | { claimed: false; reason: 'already_in_progress'; status: string };
+
+export async function claimJobForProcessing(jobRef: FirebaseFirestore.DocumentReference): Promise<ClaimResult> {
+  return adminDb.runTransaction(async (tx) => {
+    const snap = await tx.get(jobRef);
+    if (!snap.exists) {
+      return { claimed: false, reason: 'not_found' };
+    }
+    const data = snap.data()!;
+    if (!CLAIMABLE_STATUSES.has(data.status)) {
+      return { claimed: false, reason: 'already_in_progress', status: data.status };
+    }
+    tx.update(jobRef, { status: 'processing', updatedAt: FieldValue.serverTimestamp() });
+    return { claimed: true, jobData: data };
+  });
+}
 
 // Persists the authoritative Student + Assessment master records for a
 // completed report, using the Admin SDK (service-account privilege,
@@ -105,6 +141,22 @@ export const handler: Handler = async (event, context) => {
     return { statusCode: 405, body: 'Method Not Allowed' };
   }
 
+  // This is a server-to-server call from report-enqueue.ts, not a
+  // browser request — there's no Firebase ID token to check, so it's gated
+  // by a shared secret instead (H.9). Checked before touching Firestore at
+  // all, and before parsing the body any further than method + secret.
+  const secretCheck = verifyInternalSecret(event.headers as Record<string, string | undefined>);
+  // Explicit `=== false` rather than `!secretCheck.ok`: this repo's
+  // tsconfig doesn't enable strictNullChecks, and TypeScript's discriminated-
+  // union narrowing via truthiness checks doesn't apply without it — only
+  // narrowing via explicit equality does. Enabling strictNullChecks
+  // project-wide is out of scope here (H.9), so the check is written to not
+  // depend on it.
+  if (secretCheck.ok === false) {
+    console.error(`report-generate-background rejected: ${secretCheck.error}`);
+    return { statusCode: secretCheck.statusCode, body: JSON.stringify({ error: secretCheck.error }) };
+  }
+
   const { jobId } = JSON.parse(event.body || '{}');
   if (!jobId) {
     return { statusCode: 400, body: 'jobId is required' };
@@ -112,16 +164,27 @@ export const handler: Handler = async (event, context) => {
 
   const jobRef = adminDb.collection('students/background/assessments').doc(jobId);
 
-  try {
-    const jobSnap = await jobRef.get();
-    if (!jobSnap.exists) {
+  // Atomically claim the job: only a caller that flips 'queued'/'failed' ->
+  // 'processing' inside this transaction proceeds to call Gemini. Any other
+  // invocation for the same jobId — whether a genuine retry of an
+  // already-complete job, a replay, or a second concurrent request racing
+  // this one — is turned away here, before any Gemini cost is incurred and
+  // before any duplicate student/assessment record could be written.
+  const claim = await claimJobForProcessing(jobRef);
+  if (claim.claimed === false) {
+    if (claim.reason === 'not_found') {
       return { statusCode: 404, body: 'Job not found' };
     }
-    const jobData = jobSnap.data()!;
+    // 409 Conflict: the resource (job) exists but is not in a state this
+    // operation can act on — it's already being processed or is done.
+    return {
+      statusCode: 409,
+      body: JSON.stringify({ error: `Job is already ${claim.status}; not reprocessing.` })
+    };
+  }
+  const jobData = claim.jobData;
 
-    // Mark as processing
-    await jobRef.update({ status: 'processing', updatedAt: FieldValue.serverTimestamp() });
-
+  try {
     if (!process.env.GEMINI_API_KEY) {
       throw new Error("API Key is missing on server");
     }

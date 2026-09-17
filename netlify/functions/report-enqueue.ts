@@ -1,6 +1,7 @@
 import { Handler } from '@netlify/functions';
 import { adminDb, FieldValue } from './_lib/firebaseAdmin';
 import { verifyBearerToken } from './_lib/auth';
+import { internalSecretHeader } from './_lib/internalSecret';
 
 /**
  * Resolve the public base URL of this deploy so we can invoke sibling functions
@@ -74,7 +75,7 @@ export const handler: Handler = async (event) => {
       // Kick off the request but don't await its completion.
       void fetch(generateUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...internalSecretHeader() },
         body: JSON.stringify({ jobId: jobDoc.id })
       }).catch(async (err) => {
         console.error('Background invocation request failed:', err);

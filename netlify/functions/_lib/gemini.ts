@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import { tryAcquireGlobalSlot, releaseGlobalSlot } from './geminiConcurrency';
 
 const MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
 
@@ -25,7 +26,12 @@ function cleanJsonResponse(text: string): string {
   return cleanText;
 }
 
-// Concurrency control
+// Concurrency control — per-process only. This bounds how many Gemini calls
+// ONE running Node process will have in flight at once; it does NOT bound
+// concurrency across the many independent process instances that real
+// traffic actually scales across (Netlify Functions, or additional
+// Cloud Run container instances under server.ts). See geminiConcurrency.ts
+// for the global, cross-instance ceiling layered on top of this.
 class Semaphore {
   private count = 0;
   private queue: (() => void)[] = [];
