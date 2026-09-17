@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.netlify/
+
+# Test / coverage artifacts
+coverage/
+test-results/
+playwright-report/
+
+# Runtime / temporary files
+*.log
+*.tmp
+*.temp
+*.cache
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# IDE metadata
+.vscode/
+.idea/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Archives / local copies
+*.zip
+*.tar
+*.gz
+*.7z
+
+# Generated/local artifacts
+reports/
+generated/
+uploads/
+
+# Load-testing artifacts
+k6-results/
+load-test-results/
+
+# Screenshots / recordings
+screenshots/
+recordings/

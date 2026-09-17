@@ -1,5 +1,24 @@
 import { CandidateContext, InterviewMessage, SkillSynthReport, JamReport } from "../types";
 import { SAMPLE_DNA_REPORT } from "./sampleReport";
+import { auth } from "../firebase";
+
+// All of these endpoints require a signed-in Firebase user server-side (see
+// apiRouter.ts / H.6). Every call reaching this module already happens after
+// the app's login gate, so `auth.currentUser` is expected to be set; if it
+// somehow isn't, the request is sent without the header and the server
+// correctly responds 401 rather than silently trusting an unauthenticated
+// call.
+async function authHeaders(): Promise<Record<string, string>> {
+  const user = auth.currentUser;
+  if (!user) return {};
+  try {
+    const token = await user.getIdToken();
+    return { Authorization: `Bearer ${token}` };
+  } catch (e) {
+    console.error("Failed to get Firebase ID token:", e);
+    return {};
+  }
+}
 
 export async function getNextInterviewQuestion(
   context: CandidateContext,
@@ -25,10 +44,10 @@ export async function getNextInterviewQuestion(
   try {
     response = await fetch('/api/interview/question', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        context, 
-        history, 
+      headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+      body: JSON.stringify({
+        context,
+        history,
         summary,
         questionCount,
         audioData: audio?.base64,
@@ -85,7 +104,7 @@ export async function enqueueReport(
 ): Promise<{ jobId: string }> {
   const response = await fetch('/api/report-enqueue', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({ context, history, tabFocusEvents, uid, studentReg })
   });
   if (!response.ok) {
@@ -105,7 +124,7 @@ export async function getCareerDreamSuggestions(
   try {
     response = await fetch('/api/career/dream', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify({ dreamInput })
     });
   } catch (e) {
@@ -146,7 +165,7 @@ export async function getJamTopic(context: CandidateContext, studentReg?: any): 
   try {
     const response = await fetch('/api/jam/topic', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify({ context, studentReg })
     });
     if (!response.ok) {
@@ -171,9 +190,9 @@ export async function evaluateJam(
   try {
     const response = await fetch('/api/jam/evaluate', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        context, 
+      headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+      body: JSON.stringify({
+        context,
         topic,
         audioData: audio?.base64,
         mimeType: audio?.mimeType,

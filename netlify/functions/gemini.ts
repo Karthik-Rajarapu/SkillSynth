@@ -1,10 +1,33 @@
 import { Handler } from '@netlify/functions';
 import { GoogleGenAI } from '@google/genai';
 import { generateContentSafe } from './_lib/gemini';
+import { verifyBearerToken } from './_lib/auth';
+import { checkRateLimit } from './_lib/rateLimit';
 
 export const handler: Handler = async (event, context) => {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: 'Method Not Allowed' };
+  }
+
+  const authUser = await verifyBearerToken(event.headers as Record<string, string | undefined>);
+  if (!authUser) {
+    return {
+      statusCode: 401,
+      body: JSON.stringify({ error: 'Missing or invalid Authorization: Bearer <Firebase ID token> header.' })
+    };
+  }
+
+  const { allowed, retryAfterSeconds } = await checkRateLimit(authUser.uid, {
+    windowMs: 15 * 60 * 1000,
+    max: 15,
+    routeKey: 'gemini-passthrough'
+  });
+  if (!allowed) {
+    return {
+      statusCode: 429,
+      headers: { 'Retry-After': String(retryAfterSeconds) },
+      body: JSON.stringify({ error: 'Rate limit exceeded. Please slow down and try again shortly.' })
+    };
   }
 
   try {

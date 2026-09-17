@@ -1,5 +1,6 @@
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
 import { FieldValue, getFirestore, type Firestore } from "firebase-admin/firestore";
+import { getAuth, type Auth } from "firebase-admin/auth";
 
 // Privileged, server-only Firestore access for Netlify Functions.
 //
@@ -79,4 +80,8 @@ function getAdminApp(): App {
 }
 
 export const adminDb: Firestore = getFirestore(getAdminApp());
+// Verifies Firebase ID tokens sent by the client (Authorization: Bearer <token>)
+// server-side, independent of anything the client claims about itself. See
+// _lib/auth.ts for the request-level middleware built on top of this.
+export const adminAuth: Auth = getAuth(getAdminApp());
 export { FieldValue };

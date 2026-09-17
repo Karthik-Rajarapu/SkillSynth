@@ -1,5 +1,6 @@
 import { Handler } from '@netlify/functions';
 import { adminDb, FieldValue } from './_lib/firebaseAdmin';
+import { verifyBearerToken } from './_lib/auth';
 
 /**
  * Resolve the public base URL of this deploy so we can invoke sibling functions
@@ -22,10 +23,30 @@ export const handler: Handler = async (event) => {
     return { statusCode: 405, body: 'Method Not Allowed' };
   }
 
+  // This function is independently reachable at its native Netlify Functions
+  // URL (/.netlify/functions/report-enqueue) regardless of the requireAuth
+  // middleware mounted on the /api/report-enqueue Express route in
+  // apiRouter.ts, so identity must be verified here too, not only upstream.
+  //
+  // The authenticated uid from the verified token — never the request body —
+  // is what makes this job (and, downstream, the student/assessment record it
+  // produces) belong to a specific real person. A client-supplied `uid` in the
+  // body is intentionally ignored entirely: trusting it would let any signed-in
+  // user enqueue — and later, via report-generate-background's roll-number
+  // lookup — potentially attach a report to a DIFFERENT student's account.
+  const authUser = await verifyBearerToken(event.headers as Record<string, string | undefined>);
+  if (!authUser) {
+    return {
+      statusCode: 401,
+      body: JSON.stringify({ error: 'Missing or invalid Authorization: Bearer <Firebase ID token> header.' })
+    };
+  }
+  const authUid = authUser.uid;
+
   let jobDocId: string | null = null;
 
   try {
-    const { context: interviewContext, history, tabFocusEvents, uid, studentReg } = JSON.parse(event.body || '{}');
+    const { context: interviewContext, history, tabFocusEvents, studentReg } = JSON.parse(event.body || '{}');
 
     // Write the job to Firestore first so the client has something to watch.
     const jobsRef = adminDb.collection('students/background/assessments');
@@ -35,7 +56,7 @@ export const handler: Handler = async (event) => {
       context: interviewContext,
       history,
       tabFocusEvents: tabFocusEvents || [],
-      uid: uid || null,
+      uid: authUid,
       studentReg: studentReg || null
     });
     jobDocId = jobDoc.id;

@@ -15,12 +15,25 @@ export const apiRouter = Router();
 
 // Robust helper function with multi-model fallback and exponential backoff retry for Gemini API calls
 import { generateContentSafe } from "./netlify/functions/_lib/gemini";
+import { requireAuth } from "./netlify/functions/_lib/auth";
+import { rateLimitByUid } from "./netlify/functions/_lib/rateLimit";
+
+// Per-route abuse/cost backstops. Window matches the dev-only express-rate-limit
+// window (15 min) for familiarity; limits are generous enough for one full
+// legitimate session (an interview issues ~8-10 /interview/question calls) with
+// headroom for retries, while still bounding a scripted abuse loop.
+const FIFTEEN_MIN = 15 * 60 * 1000;
+const interviewQuestionLimit = rateLimitByUid({ windowMs: FIFTEEN_MIN, max: 40, routeKey: "interview-question" });
+const careerDreamLimit = rateLimitByUid({ windowMs: FIFTEEN_MIN, max: 15, routeKey: "career-dream" });
+const jamTopicLimit = rateLimitByUid({ windowMs: FIFTEEN_MIN, max: 15, routeKey: "jam-topic" });
+const jamEvaluateLimit = rateLimitByUid({ windowMs: FIFTEEN_MIN, max: 15, routeKey: "jam-evaluate" });
+const reportEnqueueLimit = rateLimitByUid({ windowMs: FIFTEEN_MIN, max: 8, routeKey: "report-enqueue" });
 
 async function generateContentWithRetry(ai: any, p: any, retries = 3, initialDelay = 1000) {
   return await generateContentSafe(ai, p.contents, p.config, p.config?.responseMimeType === "application/json");
 }
 
-apiRouter.post("/interview/question", async (req, res) => {
+apiRouter.post("/interview/question", requireAuth, interviewQuestionLimit, async (req, res) => {
   try {
     if (!process.env.GEMINI_API_KEY) {
       return res.status(500).json({ error: "API Key is missing on server" });
@@ -504,7 +517,7 @@ INSTRUCTIONS FOR USING THE KNOWLEDGE BASE:
   }
 });
 
-apiRouter.post("/career/dream", async (req, res) => {
+apiRouter.post("/career/dream", requireAuth, careerDreamLimit, async (req, res) => {
   try {
     if (!process.env.GEMINI_API_KEY) {
       return res.status(500).json({ error: "API Key is missing on server" });
@@ -538,7 +551,7 @@ apiRouter.post("/career/dream", async (req, res) => {
   }
 });
 
-apiRouter.post("/jam/topic", async (req, res) => {
+apiRouter.post("/jam/topic", requireAuth, jamTopicLimit, async (req, res) => {
   try {
     if (!process.env.GEMINI_API_KEY) {
       return res.status(500).json({ error: "API Key is missing on server" });
@@ -570,7 +583,7 @@ apiRouter.post("/jam/topic", async (req, res) => {
   }
 });
 
-apiRouter.post("/jam/evaluate", async (req, res) => {
+apiRouter.post("/jam/evaluate", requireAuth, jamEvaluateLimit, async (req, res) => {
   try {
     if (!process.env.GEMINI_API_KEY) {
       return res.status(500).json({ error: "API Key is missing on server" });
@@ -711,7 +724,7 @@ apiRouter.post("/verify-payment", async (req, res) => {
 import { handler as reportEnqueueHandler } from './netlify/functions/report-enqueue';
 import { handler as reportGenerateHandler } from './netlify/functions/report-generate-background';
 
-apiRouter.post("/report-enqueue", async (req, res) => {
+apiRouter.post("/report-enqueue", requireAuth, reportEnqueueLimit, async (req, res) => {
   const event = {
     httpMethod: req.method,
     body: JSON.stringify(req.body),

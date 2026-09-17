@@ -193,6 +193,15 @@ export const handler: Handler = async (event, context) => {
     // independent of Firestore Security Rules, so the only way a score reaches
     // the students collection is through this generated report. TPO dashboards
     // read these records unchanged.
+    //
+    // `uid` here is the Firebase Auth uid that report-enqueue verified from the
+    // caller's ID token — it is never taken from the request body, so it is
+    // authoritative (see H.8). `studentReg.rollNumber` is still client-supplied
+    // free text used purely to LOOK UP a student record; it must never be used
+    // to WRITE ownership of a record onto someone else's identity. If the roll
+    // number happens to match a record already owned by a different uid, that
+    // is treated as a lookup miss (a new record is created for this uid)
+    // instead of silently taking over the existing one.
     const studentReg = jobData.studentReg;
     const { uid } = jobData;
     if (studentReg && studentReg.rollNumber) {
@@ -201,9 +210,20 @@ export const handler: Handler = async (event, context) => {
         const studentsRef = adminDb.collection('students');
         const querySnapshot = await studentsRef.where('rollNumber', '==', roll).get();
 
+        const ownedMatch = querySnapshot.docs.find((d) => {
+          const existingUserId = d.data().userId || null;
+          return !existingUserId || existingUserId === uid;
+        });
+        if (!querySnapshot.empty && !ownedMatch) {
+          console.warn(
+            `Roll number "${roll}" collides with an existing student record owned by a different account; ` +
+            `creating a separate record for uid ${uid} instead of overwriting it.`
+          );
+        }
+
         let studentId: string;
-        if (!querySnapshot.empty) {
-          const studentDoc = querySnapshot.docs[0];
+        if (ownedMatch) {
+          const studentDoc = ownedMatch;
           studentId = studentDoc.id;
           await studentsRef.doc(studentId).update({
             name: String(studentReg.name || '').trim(),
