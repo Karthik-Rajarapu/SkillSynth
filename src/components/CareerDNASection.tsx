@@ -511,39 +511,39 @@ function OrbitalSpeedometer({
 
       {/* ── SATELLITE 1: TOP (12 o'clock) ── */}
       <div
-        className="absolute top-0 left-1/2 -translate-x-1/2 w-[106px] h-[106px] rounded-full bg-white/90 backdrop-blur-md border border-[#E2D8C7] shadow-[0_10px_24px_rgba(80,55,30,0.09)] flex flex-col items-center justify-center p-2 text-center"
+        className="absolute top-[-10px] sm:top-0 left-1/2 -translate-x-1/2 w-[86px] h-[86px] sm:w-[106px] sm:h-[106px] rounded-full bg-white/90 backdrop-blur-md border border-[#E2D8C7] shadow-[0_10px_24px_rgba(80,55,30,0.09)] flex flex-col items-center justify-center p-1.5 sm:p-2 text-center"
         style={{ zIndex: 10 }}
       >
-        <div className="w-4.5 h-4.5 rounded-full bg-[#F4EFE6] border border-[#D8CBB7] flex items-center justify-center text-[#8A5525] mb-0.5">
+        <div className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5 rounded-full bg-[#F4EFE6] border border-[#D8CBB7] flex items-center justify-center text-[#8A5525] mb-0.5 shrink-0">
           {topSat.icon}
         </div>
-        <span className="text-[8px] font-extrabold text-[#5A534B] uppercase tracking-wider leading-tight">
+        <span className="text-[6.5px] sm:text-[8px] font-extrabold text-[#5A534B] uppercase tracking-tight sm:tracking-wider leading-[1.15] max-w-[66px] sm:max-w-none text-center break-words">
           {topSat.label}
         </span>
-        <span className="text-[13px] font-black text-[#171411] font-serif leading-tight mt-0.5">
+        <span className="text-[11px] sm:text-[13px] font-black text-[#171411] font-serif leading-tight mt-0.5 max-w-[72px] sm:max-w-none text-center break-words">
           <AnimatedValue raw={topSat.value} />
         </span>
-        <span className="text-[7.5px] font-bold text-[#8A5525] leading-tight mt-0.5">
+        <span className="text-[6.5px] sm:text-[7.5px] font-bold text-[#8A5525] leading-[1.15] mt-0.5 max-w-[66px] sm:max-w-none text-center break-words">
           {topSat.sublabel}
         </span>
       </div>
 
       {/* ── SATELLITE 2: RIGHT (4 o'clock) ── */}
       <div
-        className="absolute right-1 top-[102px] w-[112px] h-[112px] rounded-full bg-white/90 backdrop-blur-md border border-[#E2D8C7] shadow-[0_10px_24px_rgba(80,55,30,0.09)] flex flex-col items-center justify-center p-2 text-center"
+        className="absolute right-[-4px] sm:right-1 top-[106px] sm:top-[102px] w-[88px] h-[88px] sm:w-[112px] sm:h-[112px] rounded-full bg-white/90 backdrop-blur-md border border-[#E2D8C7] shadow-[0_10px_24px_rgba(80,55,30,0.09)] flex flex-col items-center justify-center p-1.5 sm:p-2 text-center"
         style={{ zIndex: 10 }}
       >
-        <div className="w-4.5 h-4.5 rounded-full bg-[#F4EFE6] border border-[#D8CBB7] flex items-center justify-center text-[#8A5525] mb-0.5">
+        <div className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5 rounded-full bg-[#F4EFE6] border border-[#D8CBB7] flex items-center justify-center text-[#8A5525] mb-0.5 shrink-0">
           {rightSat.icon}
         </div>
-        <span className="text-[8px] font-extrabold text-[#5A534B] leading-tight px-0.5">
+        <span className="text-[6.5px] sm:text-[8px] font-extrabold text-[#5A534B] leading-[1.15] px-0.5 max-w-[70px] sm:max-w-none text-center break-words">
           {rightSat.label}
         </span>
-        <span className="text-[13.5px] font-black text-[#171411] font-serif leading-tight my-0.5">
+        <span className="text-[11px] sm:text-[13.5px] font-black text-[#171411] font-serif leading-tight my-0.5 max-w-[72px] sm:max-w-none text-center break-words">
           <AnimatedValue raw={rightSat.value} />
         </span>
         <span
-          className={`text-[7.5px] font-extrabold px-1.5 py-0.5 rounded-full leading-tight ${
+          className={`text-[6px] sm:text-[7.5px] font-extrabold px-1.5 py-0.5 rounded-[6px] sm:rounded-full leading-[1.1] max-w-[62px] sm:max-w-none inline-block text-center break-words ${
             rightSat.isAmber
               ? 'text-[#C07000] bg-[#FEF3C7] border border-[#FDE68A]'
               : 'text-[#8A5525] bg-[#E8E2D5] border border-[#D8D3C9]'
@@ -555,19 +555,19 @@ function OrbitalSpeedometer({
 
       {/* ── SATELLITE 3: LEFT (8 o'clock) ── */}
       <div
-        className="absolute left-1 top-[102px] w-[106px] h-[106px] rounded-full bg-white/90 backdrop-blur-md border border-[#E2D8C7] shadow-[0_10px_24px_rgba(80,55,30,0.09)] flex flex-col items-center justify-center p-2 text-center"
+        className="absolute left-[-4px] sm:left-1 top-[106px] sm:top-[102px] w-[86px] h-[86px] sm:w-[106px] sm:h-[106px] rounded-full bg-white/90 backdrop-blur-md border border-[#E2D8C7] shadow-[0_10px_24px_rgba(80,55,30,0.09)] flex flex-col items-center justify-center p-1.5 sm:p-2 text-center"
         style={{ zIndex: 10 }}
       >
-        <div className="w-4.5 h-4.5 rounded-full bg-[#F4EFE6] border border-[#D8CBB7] flex items-center justify-center text-[#8A5525] mb-0.5">
+        <div className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5 rounded-full bg-[#F4EFE6] border border-[#D8CBB7] flex items-center justify-center text-[#8A5525] mb-0.5 shrink-0">
           {leftSat.icon}
         </div>
-        <span className="text-[8px] font-extrabold text-[#5A534B] uppercase tracking-wider leading-tight">
+        <span className="text-[6.5px] sm:text-[8px] font-extrabold text-[#5A534B] uppercase tracking-tight sm:tracking-wider leading-[1.15] max-w-[68px] sm:max-w-none text-center break-words">
           {leftSat.label}
         </span>
-        <span className="text-[12px] font-black text-[#171411] font-serif leading-tight my-0.5">
+        <span className="text-[9.5px] sm:text-[12px] font-black text-[#171411] font-serif leading-tight my-0.5 max-w-[70px] sm:max-w-none text-center break-words tracking-tight sm:tracking-normal">
           <AnimatedValue raw={leftSat.value} />
         </span>
-        <span className="text-[7.5px] font-bold text-[#8A5525] leading-tight">
+        <span className="text-[6.5px] sm:text-[7.5px] font-bold text-[#8A5525] leading-[1.15] max-w-[66px] sm:max-w-none text-center break-words">
           {leftSat.sublabel}
         </span>
       </div>

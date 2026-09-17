@@ -627,7 +627,7 @@ It was an immersive experience powered by behavioral biometrics and real-time AI
           </div>
 
           {/* CSS-based Card Preview mimicking the Canvas rendering beautifully */}
-          <div className={`w-full max-w-[420px] aspect-square rounded-[2rem] border ${currentStyle.border} ${currentStyle.bg} ${currentStyle.primaryGlow} p-6 flex flex-col justify-between text-left relative overflow-hidden transition-all duration-500 hover:scale-[1.02]`}>
+          <div className={`w-full max-w-[420px] min-h-[390px] sm:min-h-0 sm:aspect-square rounded-[2rem] border ${currentStyle.border} ${currentStyle.bg} ${currentStyle.primaryGlow} p-5 sm:p-6 flex flex-col justify-between text-left relative overflow-hidden transition-all duration-500 hover:scale-[1.02]`}>
             {/* Fine Tech overlay elements */}
             <div className="absolute top-4 left-4 text-[7px] font-mono text-slate-500 uppercase tracking-widest">SkillSynth DNA Assessment Module</div>
             <div className="absolute top-4 right-4 text-[7px] font-mono text-slate-500 uppercase tracking-widest">SYS v3.1</div>
