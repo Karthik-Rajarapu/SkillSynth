@@ -3,6 +3,103 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { generateContentSafe } from './_lib/gemini';
 import { adminDb, FieldValue } from './_lib/firebaseAdmin';
 
+// Persists the authoritative Student + Assessment master records for a
+// completed report, using the Admin SDK (service-account privilege,
+// independent of Firestore Security Rules — this is the only path a score
+// can reach the `students` collection through).
+//
+// `uid` MUST be the Firebase Auth uid that report-enqueue verified from the
+// caller's ID token — never taken from the request body — so it is
+// authoritative (H.8). `studentReg.rollNumber` is still client-supplied free
+// text used purely to LOOK UP a student record; it must never be used to
+// WRITE ownership of a record onto someone else's identity. If the roll
+// number happens to match a record already owned by a DIFFERENT uid, that is
+// treated as a lookup miss (a new record is created for this uid) instead of
+// silently taking over the existing one — this is what stops one
+// authenticated student from hijacking another student's account by
+// resubmitting their roll number.
+//
+// Exported (and pure aside from its Firestore/Admin SDK calls) so it can be
+// exercised directly in tests without needing to mock the Gemini call that
+// the handler makes before reaching this point.
+export async function persistStudentAssessment(
+  uid: string | null,
+  studentReg: { name?: string; collegeName?: string; rollNumber?: string } | null | undefined,
+  reportData: any,
+  interviewContext: any,
+  history: any[]
+): Promise<{ studentId: string; assessmentId: string } | null> {
+  if (!studentReg || !studentReg.rollNumber) return null;
+
+  const roll = String(studentReg.rollNumber).trim();
+  const studentsRef = adminDb.collection('students');
+  const querySnapshot = await studentsRef.where('rollNumber', '==', roll).get();
+
+  const ownedMatch = querySnapshot.docs.find((d) => {
+    const existingUserId = d.data().userId || null;
+    return !existingUserId || existingUserId === uid;
+  });
+  if (!querySnapshot.empty && !ownedMatch) {
+    console.warn(
+      `Roll number "${roll}" collides with an existing student record owned by a different account; ` +
+      `creating a separate record for uid ${uid} instead of overwriting it.`
+    );
+  }
+
+  let studentId: string;
+  if (ownedMatch) {
+    const studentDoc = ownedMatch;
+    studentId = studentDoc.id;
+    await studentsRef.doc(studentId).update({
+      name: String(studentReg.name || '').trim(),
+      collegeName: String(studentReg.collegeName || '').trim(),
+      userId: uid || studentDoc.data().userId || null,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  } else {
+    const newStudentRef = await studentsRef.add({
+      name: String(studentReg.name || '').trim(),
+      collegeName: String(studentReg.collegeName || '').trim(),
+      rollNumber: roll,
+      userId: uid || null,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    studentId = newStudentRef.id;
+  }
+
+  const overallDNAScore = reportData.hireabilityScore || 0;
+  const assessmentRef = await studentsRef.doc(studentId).collection('assessments').add({
+    assessmentDate: FieldValue.serverTimestamp(),
+    primaryGoal: interviewContext?.goal || '',
+    context: interviewContext,
+    interviewResponses: history || [],
+    reportData: reportData,
+    dnaMetrics: {
+      confidenceScore: reportData.skillRatings?.confidence || 0,
+      communicationScore: reportData.skillRatings?.communication || 0,
+      technicalScore: reportData.competencyBreakdown?.technical || 0,
+      leadershipScore: reportData.skillRatings?.leadershipPotential || 0,
+      employabilityScore: reportData.skillRatings?.professionalPresence || 0,
+      overallDNAScore
+    },
+    generatedReportURL: null,
+    status: 'completed',
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp()
+  });
+
+  await studentsRef.doc(studentId).update({
+    latestDNAScore: overallDNAScore,
+    latestAssessmentDate: FieldValue.serverTimestamp(),
+    latestAssessmentId: assessmentRef.id,
+    status: 'completed',
+    updatedAt: FieldValue.serverTimestamp()
+  });
+
+  return { studentId, assessmentId: assessmentRef.id };
+}
+
 export const handler: Handler = async (event, context) => {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: 'Method Not Allowed' };
@@ -187,95 +284,13 @@ export const handler: Handler = async (event, context) => {
       updatedAt: FieldValue.serverTimestamp()
     });
 
-    // Persist the authoritative Student + Assessment master records HERE, on the
-    // server, using the Admin SDK. This is what makes the SynQ/DNA score
-    // trustworthy: the Admin SDK writes with service-account privilege
-    // independent of Firestore Security Rules, so the only way a score reaches
-    // the students collection is through this generated report. TPO dashboards
-    // read these records unchanged.
-    //
-    // `uid` here is the Firebase Auth uid that report-enqueue verified from the
-    // caller's ID token — it is never taken from the request body, so it is
-    // authoritative (see H.8). `studentReg.rollNumber` is still client-supplied
-    // free text used purely to LOOK UP a student record; it must never be used
-    // to WRITE ownership of a record onto someone else's identity. If the roll
-    // number happens to match a record already owned by a different uid, that
-    // is treated as a lookup miss (a new record is created for this uid)
-    // instead of silently taking over the existing one.
-    const studentReg = jobData.studentReg;
-    const { uid } = jobData;
-    if (studentReg && studentReg.rollNumber) {
-      try {
-        const roll = String(studentReg.rollNumber).trim();
-        const studentsRef = adminDb.collection('students');
-        const querySnapshot = await studentsRef.where('rollNumber', '==', roll).get();
-
-        const ownedMatch = querySnapshot.docs.find((d) => {
-          const existingUserId = d.data().userId || null;
-          return !existingUserId || existingUserId === uid;
-        });
-        if (!querySnapshot.empty && !ownedMatch) {
-          console.warn(
-            `Roll number "${roll}" collides with an existing student record owned by a different account; ` +
-            `creating a separate record for uid ${uid} instead of overwriting it.`
-          );
-        }
-
-        let studentId: string;
-        if (ownedMatch) {
-          const studentDoc = ownedMatch;
-          studentId = studentDoc.id;
-          await studentsRef.doc(studentId).update({
-            name: String(studentReg.name || '').trim(),
-            collegeName: String(studentReg.collegeName || '').trim(),
-            userId: uid || studentDoc.data().userId || null,
-            updatedAt: FieldValue.serverTimestamp()
-          });
-        } else {
-          const newStudentRef = await studentsRef.add({
-            name: String(studentReg.name || '').trim(),
-            collegeName: String(studentReg.collegeName || '').trim(),
-            rollNumber: roll,
-            userId: uid || null,
-            createdAt: FieldValue.serverTimestamp(),
-            updatedAt: FieldValue.serverTimestamp()
-          });
-          studentId = newStudentRef.id;
-        }
-
-        const overallDNAScore = reportData.hireabilityScore || 0;
-        const assessmentRef = await studentsRef.doc(studentId).collection('assessments').add({
-          assessmentDate: FieldValue.serverTimestamp(),
-          primaryGoal: interviewContext?.goal || '',
-          context: interviewContext,
-          interviewResponses: history || [],
-          reportData: reportData,
-          dnaMetrics: {
-            confidenceScore: reportData.skillRatings?.confidence || 0,
-            communicationScore: reportData.skillRatings?.communication || 0,
-            technicalScore: reportData.competencyBreakdown?.technical || 0,
-            leadershipScore: reportData.skillRatings?.leadershipPotential || 0,
-            employabilityScore: reportData.skillRatings?.professionalPresence || 0,
-            overallDNAScore
-          },
-          generatedReportURL: null,
-          status: 'completed',
-          createdAt: FieldValue.serverTimestamp(),
-          updatedAt: FieldValue.serverTimestamp()
-        });
-
-        await studentsRef.doc(studentId).update({
-          latestDNAScore: overallDNAScore,
-          latestAssessmentDate: FieldValue.serverTimestamp(),
-          latestAssessmentId: assessmentRef.id,
-          status: 'completed',
-          updatedAt: FieldValue.serverTimestamp()
-        });
-      } catch (persistErr) {
-        // A failure to persist the master record must not fail the whole job —
-        // the student already has their report on the watched job doc.
-        console.error('Failed to persist student/assessment master record:', persistErr);
-      }
+    // See persistStudentAssessment above for the ownership/identity rules
+    // this enforces (H.8). A failure here must not fail the whole job — the
+    // student already has their report on the watched job doc.
+    try {
+      await persistStudentAssessment(jobData.uid || null, jobData.studentReg, reportData, interviewContext, history);
+    } catch (persistErr) {
+      console.error('Failed to persist student/assessment master record:', persistErr);
     }
 
     return { statusCode: 200, body: 'Job complete' };
