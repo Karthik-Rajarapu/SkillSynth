@@ -1,6 +1,5 @@
 import { Handler } from '@netlify/functions';
-import { db } from './_lib/firebase';
-import { collection, addDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { adminDb, FieldValue } from './_lib/firebaseAdmin';
 
 /**
  * Resolve the public base URL of this deploy so we can invoke sibling functions
@@ -29,10 +28,10 @@ export const handler: Handler = async (event) => {
     const { context: interviewContext, history, tabFocusEvents, uid, studentReg } = JSON.parse(event.body || '{}');
 
     // Write the job to Firestore first so the client has something to watch.
-    const jobsRef = collection(db, 'students/background/assessments');
-    const jobDoc = await addDoc(jobsRef, {
+    const jobsRef = adminDb.collection('students/background/assessments');
+    const jobDoc = await jobsRef.add({
       status: 'queued',
-      createdAt: serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
       context: interviewContext,
       history,
       tabFocusEvents: tabFocusEvents || [],
@@ -58,18 +57,18 @@ export const handler: Handler = async (event) => {
         body: JSON.stringify({ jobId: jobDoc.id })
       }).catch(async (err) => {
         console.error('Background invocation request failed:', err);
-        await updateDoc(doc(db, 'students/background/assessments', jobDoc.id), {
+        await jobsRef.doc(jobDoc.id).update({
           status: 'failed',
           error: 'Could not start report generation. Please try again.',
-          updatedAt: serverTimestamp()
+          updatedAt: FieldValue.serverTimestamp()
         }).catch(() => {});
       });
     } catch (invokeErr: any) {
       console.error('Failed to dispatch background function:', invokeErr);
-      await updateDoc(doc(db, 'students/background/assessments', jobDoc.id), {
+      await jobsRef.doc(jobDoc.id).update({
         status: 'failed',
         error: 'Could not start report generation. Please try again.',
-        updatedAt: serverTimestamp()
+        updatedAt: FieldValue.serverTimestamp()
       }).catch(() => {});
     }
 
@@ -82,10 +81,10 @@ export const handler: Handler = async (event) => {
     console.error('Error in report-enqueue:', error);
     // If we already created the job doc, mark it failed so the UI never hangs.
     if (jobDocId) {
-      await updateDoc(doc(db, 'students/background/assessments', jobDocId), {
+      await adminDb.collection('students/background/assessments').doc(jobDocId).update({
         status: 'failed',
         error: error?.message || 'Internal Server Error',
-        updatedAt: serverTimestamp()
+        updatedAt: FieldValue.serverTimestamp()
       }).catch(() => {});
     }
     return {

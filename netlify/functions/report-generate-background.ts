@@ -1,8 +1,7 @@
 import { Handler } from '@netlify/functions';
 import { GoogleGenAI, Type } from '@google/genai';
 import { generateContentSafe } from './_lib/gemini';
-import { db } from './_lib/firebase';
-import { doc, getDoc, updateDoc, addDoc, collection, query, where, getDocs, serverTimestamp } from 'firebase/firestore';
+import { adminDb, FieldValue } from './_lib/firebaseAdmin';
 
 export const handler: Handler = async (event, context) => {
   if (event.httpMethod !== 'POST') {
@@ -14,17 +13,17 @@ export const handler: Handler = async (event, context) => {
     return { statusCode: 400, body: 'jobId is required' };
   }
 
-  const jobRef = doc(db, 'students/background/assessments', jobId);
-  
+  const jobRef = adminDb.collection('students/background/assessments').doc(jobId);
+
   try {
-    const jobSnap = await getDoc(jobRef);
-    if (!jobSnap.exists()) {
+    const jobSnap = await jobRef.get();
+    if (!jobSnap.exists) {
       return { statusCode: 404, body: 'Job not found' };
     }
-    const jobData = jobSnap.data();
+    const jobData = jobSnap.data()!;
 
     // Mark as processing
-    await updateDoc(jobRef, { status: 'processing', updatedAt: serverTimestamp() });
+    await jobRef.update({ status: 'processing', updatedAt: FieldValue.serverTimestamp() });
 
     if (!process.env.GEMINI_API_KEY) {
       throw new Error("API Key is missing on server");
@@ -182,50 +181,51 @@ export const handler: Handler = async (event, context) => {
     }
 
     // Save final report to the job doc the client is watching.
-    await updateDoc(jobRef, {
+    await jobRef.update({
       status: 'complete',
       report: reportData,
-      updatedAt: serverTimestamp()
+      updatedAt: FieldValue.serverTimestamp()
     });
 
     // Persist the authoritative Student + Assessment master records HERE, on the
-    // server, rather than from the browser. This is what makes the SynQ/DNA score
-    // trustworthy: a signed-in student is blocked by Firestore rules from writing
-    // score data directly, so the only way a score reaches the students collection
-    // is through this generated report. TPO dashboards read these records unchanged.
+    // server, using the Admin SDK. This is what makes the SynQ/DNA score
+    // trustworthy: the Admin SDK writes with service-account privilege
+    // independent of Firestore Security Rules, so the only way a score reaches
+    // the students collection is through this generated report. TPO dashboards
+    // read these records unchanged.
     const studentReg = jobData.studentReg;
     const { uid } = jobData;
     if (studentReg && studentReg.rollNumber) {
       try {
         const roll = String(studentReg.rollNumber).trim();
-        const studentQuery = query(collection(db, 'students'), where('rollNumber', '==', roll));
-        const querySnapshot = await getDocs(studentQuery);
+        const studentsRef = adminDb.collection('students');
+        const querySnapshot = await studentsRef.where('rollNumber', '==', roll).get();
 
         let studentId: string;
         if (!querySnapshot.empty) {
           const studentDoc = querySnapshot.docs[0];
           studentId = studentDoc.id;
-          await updateDoc(doc(db, 'students', studentId), {
+          await studentsRef.doc(studentId).update({
             name: String(studentReg.name || '').trim(),
             collegeName: String(studentReg.collegeName || '').trim(),
             userId: uid || studentDoc.data().userId || null,
-            updatedAt: serverTimestamp()
+            updatedAt: FieldValue.serverTimestamp()
           });
         } else {
-          const newStudentRef = await addDoc(collection(db, 'students'), {
+          const newStudentRef = await studentsRef.add({
             name: String(studentReg.name || '').trim(),
             collegeName: String(studentReg.collegeName || '').trim(),
             rollNumber: roll,
             userId: uid || null,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp()
+            createdAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp()
           });
           studentId = newStudentRef.id;
         }
 
         const overallDNAScore = reportData.hireabilityScore || 0;
-        const assessmentRef = await addDoc(collection(db, 'students', studentId, 'assessments'), {
-          assessmentDate: serverTimestamp(),
+        const assessmentRef = await studentsRef.doc(studentId).collection('assessments').add({
+          assessmentDate: FieldValue.serverTimestamp(),
           primaryGoal: interviewContext?.goal || '',
           context: interviewContext,
           interviewResponses: history || [],
@@ -240,16 +240,16 @@ export const handler: Handler = async (event, context) => {
           },
           generatedReportURL: null,
           status: 'completed',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp()
         });
 
-        await updateDoc(doc(db, 'students', studentId), {
+        await studentsRef.doc(studentId).update({
           latestDNAScore: overallDNAScore,
-          latestAssessmentDate: serverTimestamp(),
+          latestAssessmentDate: FieldValue.serverTimestamp(),
           latestAssessmentId: assessmentRef.id,
           status: 'completed',
-          updatedAt: serverTimestamp()
+          updatedAt: FieldValue.serverTimestamp()
         });
       } catch (persistErr) {
         // A failure to persist the master record must not fail the whole job —
@@ -261,7 +261,7 @@ export const handler: Handler = async (event, context) => {
     return { statusCode: 200, body: 'Job complete' };
   } catch (error: any) {
     console.error(`Background job ${jobId} failed:`, error);
-    await updateDoc(jobRef, { status: 'failed', error: error.message, updatedAt: serverTimestamp() });
+    await jobRef.update({ status: 'failed', error: error.message, updatedAt: FieldValue.serverTimestamp() });
     return { statusCode: 500, body: 'Job failed' };
   }
 };
