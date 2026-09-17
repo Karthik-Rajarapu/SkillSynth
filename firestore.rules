@@ -32,6 +32,25 @@ service cloud.firestore {
       return isTPO() && collegeName == tpoOrgId();
     }
 
+    // Schema/size bound for a client-reported error log (H.11) — a signed-in
+    // student's browser is the only legitimate writer (see errorLogs below),
+    // reporting a failure it observed (e.g. a network/timeout error talking
+    // to our own API) that the server itself may never have seen. This
+    // constrains the shape so a signed-in-but-malicious client can't use the
+    // collection to stuff arbitrary large/extra data, while still accepting
+    // exactly what the app actually sends.
+    function isValidErrorLog() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['timestamp', 'studentId', 'status', 'rawText', 'errorMessage', 'context']) &&
+             data.keys().hasAll(['timestamp', 'errorMessage']) &&
+             data.timestamp == request.time &&
+             data.errorMessage is string && data.errorMessage.size() <= 2000 &&
+             (!('studentId' in data) || data.studentId == null || data.studentId == request.auth.uid) &&
+             (!('rawText' in data) || data.rawText == null || (data.rawText is string && data.rawText.size() <= 10000)) &&
+             (!('context' in data) || data.context == null || (data.context is string && data.context.size() <= 200)) &&
+             (!('status' in data) || data.status == null || data.status is number);
+    }
+
     // Fields a signed-in student is ever allowed to set on their own record.
     // Score/bookkeeping fields (synqScore, latestDNAScore, latestAssessmentId,
     // status, dnaMetrics, ...) are deliberately excluded. All privileged writes
@@ -136,8 +155,16 @@ service cloud.firestore {
     // ---- Append-only diagnostic logs --------------------------------------
     // Clients may append error / raw-interview records but can never read them
     // back, so the logs can't be mined for other students' data.
+    //
+    // errorLogs (H.11): previously `allow create: if true` — a fully public,
+    // unauthenticated, schema-less write endpoint anyone could use to spam
+    // Firestore storage. The only legitimate writer is the signed-in
+    // candidate's own browser (src/App.tsx), reporting a failure it observed
+    // — so this now requires sign-in (matching the sibling rawInterviews
+    // rule below, which already required it) and constrains the document to
+    // the exact shape/size the app actually writes.
     match /errorLogs/{docId} {
-      allow create: if true;
+      allow create: if isSignedIn() && isValidErrorLog();
       allow read, update, delete: if false;
     }
     match /rawInterviews/{docId} {

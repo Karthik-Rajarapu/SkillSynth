@@ -699,20 +699,26 @@ function MainApp() {
         try {
           const timestamp = new Date().toISOString();
           const studentId = user?.uid || null;
+          // Firestore rules (H.11) cap errorLogs field sizes/types — coerce
+          // and truncate here so a legitimate report never gets rejected by
+          // an unexpectedly large or oddly-typed error payload.
+          const safeStatus = typeof error.status === 'number' ? error.status : null;
+          const safeErrorMessage = String(msg).slice(0, 2000);
+          const safeRawText = typeof error.rawText === 'string' ? error.rawText.slice(0, 10000) : null;
           console.error("[REPORT ERROR] Logging to Firestore:", {
             timestamp,
             studentId,
-            status: error.status || null,
-            rawText: error.rawText || null,
-            errorMessage: msg
+            status: safeStatus,
+            rawText: safeRawText,
+            errorMessage: safeErrorMessage
           });
-          
+
           await addDoc(collection(db, "errorLogs"), {
             timestamp: serverTimestamp(),
             studentId,
-            status: error.status || null,
-            rawText: error.rawText || null,
-            errorMessage: msg,
+            status: safeStatus,
+            rawText: safeRawText,
+            errorMessage: safeErrorMessage,
             context: 'generateReport'
           });
           
