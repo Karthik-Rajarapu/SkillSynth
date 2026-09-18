@@ -1,5 +1,6 @@
 import { Handler } from '@netlify/functions';
 import { GoogleGenAI } from '@google/genai';
+import { randomUUID } from 'crypto';
 import { generateContentSafe } from './_lib/gemini';
 import { verifyBearerToken } from './_lib/auth';
 import { checkRateLimit } from './_lib/rateLimit';
@@ -45,7 +46,12 @@ export const handler: Handler = async (event, context) => {
       return { statusCode: 400, body: JSON.stringify({ error: 'Prompt is required' }) };
     }
 
-    const response = await generateContentSafe(ai, prompt);
+    const response = await generateContentSafe(ai, prompt, {}, false, {
+      task: "gemini-passthrough",
+      route: "/api/gemini",
+      requestId: randomUUID(),
+      uid: authUser.uid
+    });
 
     return {
       statusCode: 200,

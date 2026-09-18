@@ -1,0 +1,4 @@
+# Generated at test-run time — never commit these.
+.env.load-test.local
+firestore.rules
+emulator.log

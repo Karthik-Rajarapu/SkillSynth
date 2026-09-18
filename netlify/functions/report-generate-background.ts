@@ -298,7 +298,12 @@ export const handler: Handler = async (event, context) => {
         type: Type.OBJECT,
         properties: reportSchemaProperties
       }
-    }, true);
+    }, true, {
+      task: "report-generate",
+      route: "/.netlify/functions/report-generate-background",
+      sessionId: jobId,
+      uid: jobData.uid || undefined
+    });
 
     let reportData = response.parsedJson || JSON.parse(response.text || "{}");
 

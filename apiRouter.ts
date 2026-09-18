@@ -15,8 +15,9 @@ export const apiRouter = Router();
 
 // Robust helper function with multi-model fallback and exponential backoff retry for Gemini API calls
 import { generateContentSafe } from "./netlify/functions/_lib/gemini";
-import { requireAuth } from "./netlify/functions/_lib/auth";
+import { requireAuth, AuthedRequest } from "./netlify/functions/_lib/auth";
 import { rateLimitByUid } from "./netlify/functions/_lib/rateLimit";
+import { AiTelemetryContext } from "./netlify/functions/_lib/aiTelemetry";
 
 // Per-route abuse/cost backstops. Window matches the dev-only express-rate-limit
 // window (15 min) for familiarity; limits are generous enough for one full
@@ -29,8 +30,25 @@ const jamTopicLimit = rateLimitByUid({ windowMs: FIFTEEN_MIN, max: 15, routeKey:
 const jamEvaluateLimit = rateLimitByUid({ windowMs: FIFTEEN_MIN, max: 15, routeKey: "jam-evaluate" });
 const reportEnqueueLimit = rateLimitByUid({ windowMs: FIFTEEN_MIN, max: 8, routeKey: "report-enqueue" });
 
-async function generateContentWithRetry(ai: any, p: any, retries = 3, initialDelay = 1000) {
-  return await generateContentSafe(ai, p.contents, p.config, p.config?.responseMimeType === "application/json");
+async function generateContentWithRetry(ai: any, p: any, telemetryContext: AiTelemetryContext, retries = 3, initialDelay = 1000) {
+  return await generateContentSafe(ai, p.contents, p.config, p.config?.responseMimeType === "application/json", telemetryContext);
+}
+
+// Razorpay credentials, server-side only, from environment variables
+// exclusively (H.5) — no hardcoded fallback of any kind. The previous
+// fallback secret was committed to source control and is in git history
+// regardless of this fix; it must be rotated in the Razorpay dashboard, not
+// just removed from code (see the production hardening report). Returning
+// null here — rather than silently falling back to a known value — is what
+// actually matters: a fallback secret for HMAC signature verification would
+// let anyone who has ever seen that value (e.g. from git history) forge a
+// "verified" payment confirmation without paying, so a missing/misconfigured
+// secret must fail closed, not fail open onto something guessable.
+function getRazorpayCredentials(): { key_id: string; key_secret: string } | null {
+  const key_id = process.env.RAZORPAY_KEY_ID;
+  const key_secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!key_id || !key_secret) return null;
+  return { key_id, key_secret };
 }
 
 apiRouter.post("/interview/question", requireAuth, interviewQuestionLimit, async (req, res) => {
@@ -46,6 +64,8 @@ apiRouter.post("/interview/question", requireAuth, interviewQuestionLimit, async
         }
       }
     });
+    const requestId = crypto.randomUUID();
+    const uid = (req as AuthedRequest).authUser?.uid;
 const { context, history, summary = "", questionCount = 0, audioData, mimeType, textData, studentReg } = req.body;
     const isLeadershipRound = context.interviewType && context.interviewType === "Leadership Round";
     const isSoftSkills = context.interviewType && (
@@ -452,7 +472,7 @@ INSTRUCTIONS FOR USING THE KNOWLEDGE BASE:
             required: requiredFields
           }
         },
-      }));
+      }, { task: "interview-question", route: "/api/interview/question", requestId, uid }));
       if (raced === timeoutQuestion) {
         console.warn("[Gemini API] Interview question timed out at 8s, serving fallback.");
         return res.json({
@@ -472,7 +492,7 @@ INSTRUCTIONS FOR USING THE KNOWLEDGE BASE:
           temperature: 0.7,
           maxOutputTokens: 8192
         }
-      }));
+      }, { task: "interview-question-textfallback", route: "/api/interview/question", requestId, uid }));
       if (raced === timeoutQuestion) {
         console.warn("[Gemini API] Interview question fallback timed out at 8s, serving canned question.");
         return res.json({
@@ -544,7 +564,7 @@ apiRouter.post("/career/dream", requireAuth, careerDreamLimit, async (req, res) 
           required: ["detectedGoal", "suggestedSpecializations", "tailoredDescription"]
         }
       }
-    });
+    }, { task: "career-dream", route: "/api/career/dream", requestId: crypto.randomUUID(), uid: (req as AuthedRequest).authUser?.uid });
     res.json(response.parsedJson || JSON.parse(response.text || "{}"));
   } catch (error: any) {
     res.status(500).json({ error: error.message || "Failed to parse dream" });
@@ -576,7 +596,7 @@ apiRouter.post("/jam/topic", requireAuth, jamTopicLimit, async (req, res) => {
           required: ["topic", "framingHint"]
         }
       }
-    });
+    }, { task: "jam-topic", route: "/api/jam/topic", requestId: crypto.randomUUID(), uid: (req as AuthedRequest).authUser?.uid });
     res.json(response.parsedJson || JSON.parse(response.text || "{}"));
   } catch (error: any) {
     res.status(500).json({ error: error.message || "Failed to generate topic" });
@@ -651,7 +671,7 @@ apiRouter.post("/jam/evaluate", requireAuth, jamEvaluateLimit, async (req, res) 
           }
         }
       }
-    });
+    }, { task: "jam-evaluate", route: "/api/jam/evaluate", requestId: crypto.randomUUID(), uid: (req as AuthedRequest).authUser?.uid });
     const jamResult = response.parsedJson || JSON.parse(response.text || "{}");
     // A JAM session only exercises the C1/C2/C6 constructs, so it must NEVER
     // emit a SynQ / DNA credential score — that would misrepresent a 60-second
@@ -675,9 +695,12 @@ apiRouter.post("/create-order", async (req, res) => {
     if (!amount) {
       return res.status(400).json({ error: "Amount is required" });
     }
-    const key_id = process.env.RAZORPAY_KEY_ID || process.env.VITE_RAZORPAY_KEY_ID || "rzp_test_T5OZaRctdZzNVn";
-    const key_secret = process.env.RAZORPAY_KEY_SECRET || "Awoeo0CqoB6F6LhUg7rWNjQE";
-    const razorpay = new Razorpay({ key_id, key_secret });
+    const credentials = getRazorpayCredentials();
+    if (!credentials) {
+      console.error("Razorpay is not configured: set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.");
+      return res.status(500).json({ error: "Payment processing is not configured." });
+    }
+    const razorpay = new Razorpay(credentials);
 
     const options = {
       amount: Math.round(Number(amount)),
@@ -702,10 +725,14 @@ apiRouter.post("/verify-payment", async (req, res) => {
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
       return res.status(400).json({ error: "Missing payment verification parameters" });
     }
-    const secret = process.env.RAZORPAY_KEY_SECRET || "Awoeo0CqoB6F6LhUg7rWNjQE";
+    const credentials = getRazorpayCredentials();
+    if (!credentials) {
+      console.error("Razorpay is not configured: set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.");
+      return res.status(500).json({ error: "Payment processing is not configured." });
+    }
     const body = `${razorpay_order_id}|${razorpay_payment_id}`;
     const expectedSignature = crypto
-      .createHmac("sha256", secret)
+      .createHmac("sha256", credentials.key_secret)
       .update(body)
       .digest("hex");
 

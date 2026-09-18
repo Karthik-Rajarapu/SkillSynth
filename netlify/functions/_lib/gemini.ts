@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { tryAcquireGlobalSlot, releaseGlobalSlot } from './geminiConcurrency';
+import { AiTelemetryContext, logAiTelemetry, sanitizeErrorMessage } from './aiTelemetry';
 
 const MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
 
@@ -87,15 +88,30 @@ function getNextKey(): string {
 }
 
 export async function generateContentSafe(
-  aiArg: any, 
-  contents: any, 
+  aiArg: any,
+  contents: any,
   config: any = {},
-  expectJson: boolean = false
+  expectJson: boolean = false,
+  telemetryContext: AiTelemetryContext = { task: 'unknown' }
 ): Promise<any> {
   const maxAttempts = 5;
   let attempt = 0;
   let currentModelIndex = 0;
   let jsonRetryUsed = false;
+
+  // Telemetry-only state (Phase 0). Set at each existing exit point below and
+  // emitted once from the `finally` block, so instrumentation never changes
+  // which branch runs or what it returns — see aiTelemetry.ts for what is
+  // and isn't captured.
+  const callStartedAt = Date.now();
+  let outcomeModel: string = MODELS[0];
+  let outcomeModelVersion: string | undefined;
+  let outcomeResponseId: string | undefined;
+  let outcomeSuccess = false;
+  let outcomeJsonParseFailed = false;
+  let outcomeUsage: { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number; cachedContentTokenCount?: number } | undefined;
+  let outcomeErrorType: string | undefined;
+  let outcomeErrorMessage: string | undefined;
 
   await geminiSemaphore.acquire();
 
@@ -155,8 +171,17 @@ export async function generateContentSafe(
         
         const text = response.text || '';
 
+        // Telemetry: this is the model/response that will actually be
+        // returned to the caller on every success path below, so capture it
+        // once here rather than repeating it at each return.
+        outcomeModel = model;
+        outcomeModelVersion = response.modelVersion;
+        outcomeResponseId = response.responseId;
+        outcomeUsage = response.usageMetadata;
+
         if (expectJson || config?.responseMimeType === 'application/json') {
           try {
+            outcomeSuccess = true;
             return { text, parsedJson: JSON.parse(cleanJsonResponse(text)) };
           } catch (parseError) {
             if (!jsonRetryUsed) {
@@ -169,11 +194,14 @@ export async function generateContentSafe(
               continue;
             } else {
                console.error("JSON parse failed twice. Returning empty object.", parseError);
+               outcomeSuccess = true; // the Gemini call itself succeeded
+               outcomeJsonParseFailed = true;
                return { text: "{}", parsedJson: {} }; // Never crash
             }
           }
         }
 
+        outcomeSuccess = true;
         return { text };
       } catch (error: any) {
         clearTimeout(timeout);
@@ -182,6 +210,7 @@ export async function generateContentSafe(
 
         if (error.name === 'AbortError' || message.includes('TIMEOUT')) {
           console.warn(`Request timed out on attempt ${attempt}`);
+          outcomeErrorType = 'timeout';
         } else if (status === 404 || message.includes('not found')) {
           console.warn(`Model ${model} not found, falling back to next model.`);
           if (currentModelIndex < MODELS.length - 1) {
@@ -189,11 +218,17 @@ export async function generateContentSafe(
             attempt--; // Model fallback doesn't count against maxAttempts
             continue;
           }
+          outcomeErrorType = 'model_not_found';
         } else if (status === 400 || status === 403) {
           console.error(`Fatal error ${status}: ${message}`);
+          outcomeModel = model;
+          outcomeSuccess = false;
+          outcomeErrorType = 'fatal';
+          outcomeErrorMessage = sanitizeErrorMessage(`${status}: ${message}`);
           throw error; // Never retry 400 or 403
         } else if (status === 429 || status === 500 || status === 503) {
           console.warn(`Retryable error ${status}: ${message} on attempt ${attempt}`);
+          outcomeErrorType = status === 429 ? 'quota' : 'retryable_server_error';
           if (status === 429 && message.includes('Quota') && currentModelIndex < MODELS.length - 1) {
              console.warn(`Quota exceeded for ${model}, switching to next model.`);
              currentModelIndex++;
@@ -202,10 +237,15 @@ export async function generateContentSafe(
           }
         } else {
            console.warn(`Unknown error ${status || error.name}: ${message} on attempt ${attempt}`);
+           outcomeErrorType = outcomeErrorType || 'unknown';
         }
 
         if (attempt >= maxAttempts) {
           console.error(`Max attempts reached. Failing gracefully.`);
+          outcomeModel = model;
+          outcomeSuccess = false;
+          outcomeErrorType = outcomeErrorType || 'unknown';
+          outcomeErrorMessage = sanitizeErrorMessage(`${status || error.name}: ${message}`);
           if (expectJson || config?.responseMimeType === 'application/json') {
              return {};
           }
@@ -222,5 +262,34 @@ export async function generateContentSafe(
       await releaseGlobalSlot();
     }
     geminiSemaphore.release();
+
+    // Emitted exactly once per generateContentSafe() invocation, regardless
+    // of which return/throw path above was taken — see the outcome* locals
+    // set at each exit point. `finally` runs on every path including an
+    // uncaught throw (e.g. the 400/403 fatal-error rethrow), so this never
+    // depends on modifying those control-flow branches.
+    logAiTelemetry({
+      task: telemetryContext.task || 'unknown',
+      route: telemetryContext.route,
+      requestId: telemetryContext.requestId,
+      sessionId: telemetryContext.sessionId,
+      uid: telemetryContext.uid,
+      model: outcomeModel,
+      modelVersion: outcomeModelVersion,
+      geminiResponseId: outcomeResponseId,
+      fallbackModelUsed: currentModelIndex > 0,
+      attempts: attempt,
+      jsonRetryUsed,
+      jsonParseFailed: outcomeJsonParseFailed,
+      success: outcomeSuccess,
+      latencyMs: Date.now() - callStartedAt,
+      promptTokenCount: outcomeUsage?.promptTokenCount,
+      candidatesTokenCount: outcomeUsage?.candidatesTokenCount,
+      totalTokenCount: outcomeUsage?.totalTokenCount,
+      cachedContentTokenCount: outcomeUsage?.cachedContentTokenCount,
+      cacheHit: (outcomeUsage?.cachedContentTokenCount || 0) > 0,
+      errorType: outcomeSuccess ? undefined : outcomeErrorType,
+      errorMessage: outcomeSuccess ? undefined : outcomeErrorMessage
+    });
   }
 }
