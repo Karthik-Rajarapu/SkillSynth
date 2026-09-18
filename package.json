@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "start": "node dist/server.cjs",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx --test netlify/functions/_lib/__tests__/**/*.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",

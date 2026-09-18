@@ -18,6 +18,15 @@ import { generateContentSafe } from "./netlify/functions/_lib/gemini";
 import { requireAuth, AuthedRequest } from "./netlify/functions/_lib/auth";
 import { rateLimitByUid } from "./netlify/functions/_lib/rateLimit";
 import { AiTelemetryContext } from "./netlify/functions/_lib/aiTelemetry";
+import { computeJamDeliveryMetrics } from "./netlify/functions/_lib/jamDeliveryMetrics";
+
+// The JAM speaking phase is a fixed-length window with no early-finish path
+// (see JamRoom.tsx: `speakTimeLeft` starts at 60 and `finishSpeaking()` only
+// fires when the countdown timer reaches 0), so this is a known constant of
+// the flow rather than something that needs to be inferred per-call or
+// asked of Gemini. If JamRoom.tsx's speaking-phase duration ever changes,
+// this must change with it.
+const JAM_SPEAKING_DURATION_SECONDS = 60;
 
 // Per-route abuse/cost backstops. Window matches the dev-only express-rate-limit
 // window (15 min) for familiarity; limits are generous enough for one full
@@ -647,15 +656,18 @@ apiRouter.post("/jam/evaluate", requireAuth, jamEvaluateLimit, async (req, res) 
                 structure: { type: Type.STRING }
               }
             },
+            // wpm/fillerWords/fillerCount/paceLabel/longestPause are NOT
+            // requested here anymore (Phase 1 of the cost-optimization
+            // roadmap) — they are computed deterministically below from the
+            // `transcript` field this same call already returns, rather
+            // than asked of the model with no ground truth (no known
+            // duration, no controlled filler vocabulary) to base them on.
+            // `fluency` stays: it's a qualitative narrative about how the
+            // speech sounded, which is a genuine semantic judgment call.
             delivery: {
               type: Type.OBJECT,
               properties: {
-                fluency: { type: Type.STRING },
-                paceLabel: { type: Type.STRING },
-                wpm: { type: Type.NUMBER },
-                fillerWords: { type: Type.ARRAY, items: { type: Type.STRING } },
-                fillerCount: { type: Type.NUMBER },
-                longestPause: { type: Type.STRING }
+                fluency: { type: Type.STRING }
               }
             },
             presence: { type: Type.STRING },
@@ -682,6 +694,22 @@ apiRouter.post("/jam/evaluate", requireAuth, jamEvaluateLimit, async (req, res) 
         delete (jamResult as any)[key];
       }
     }
+
+    // Deterministic delivery metrics (Phase 1): computed from the transcript
+    // this same Gemini call already produced, using the JAM flow's known
+    // fixed speaking duration — no second Gemini call, no inferred duration.
+    // Spread order matters: Gemini's own `delivery` object (currently just
+    // `fluency`) comes first so its qualitative narrative is preserved, and
+    // the deterministic fields are applied after so they always win even if
+    // a model response ignores the trimmed schema and includes them anyway.
+    const existingDelivery = (jamResult && typeof jamResult === 'object' && jamResult.delivery && typeof jamResult.delivery === 'object')
+      ? jamResult.delivery
+      : {};
+    jamResult.delivery = {
+      ...existingDelivery,
+      ...computeJamDeliveryMetrics(jamResult?.transcript, JAM_SPEAKING_DURATION_SECONDS)
+    };
+
     res.json(jamResult);
   } catch (error: any) {
     res.status(500).json({ error: error.message || "Failed to evaluate" });
