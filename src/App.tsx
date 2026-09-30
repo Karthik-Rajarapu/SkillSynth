@@ -1625,6 +1625,11 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
     role: 'Placement Director'
   });
 
+  // Mobile Ticker pause states (isolated to mobile touch/pointer interactions)
+  const [isHIWTickerPaused, setIsHIWTickerPaused] = useState(false);
+  const [isTestimonialsTickerPaused, setIsTestimonialsTickerPaused] = useState(false);
+
+
   // College Portal demo states
   const [activeCollegeTab, setActiveCollegeTab] = useState<'analytics' | 'skills' | 'dashboard' | 'insights' | 'analytics_preview'>('analytics_preview');
   const [selectedDepartment, setSelectedDepartment] = useState<'cse' | 'ece' | 'mech'>('cse');
@@ -1798,7 +1803,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Phase 2: 3D Elliptical Orbit Cover Flow Engine (ONE Shared Progress MotionValue)
+  // Phase 2: 3D Elliptical Orbit Cover Flow Engine (ONE Shared Progress MotionValue) - Desktop & Tablet
   const sharedProgress = useMotionValue(0);
   const progressRef = useRef(0);
 
@@ -1810,7 +1815,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
       const dt = (now - lastTime) / 1000;
       lastTime = now;
 
-      // Pauses ONLY when the cursor is inside the actual card element boundary
+      // Pauses when cursor is hovered on desktop
       if (!isCardHoveredRef.current) {
         progressRef.current = (progressRef.current + dt * (1 / 26)) % 1;
         sharedProgress.set(progressRef.current);
@@ -1823,7 +1828,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
     return () => cancelAnimationFrame(animFrameId);
   }, [sharedProgress]);
 
-  // Card 01-04 3D Orbital Trajectory Transforms (90-degree phase separation)
+  // Card 01-04 3D Orbital Trajectory Transforms (90-degree phase separation) - Desktop
   const cardTransforms = [0, 1, 2, 3].map((idx) => {
     const phaseOffset = idx * (Math.PI / 2);
     
@@ -1869,7 +1874,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
     return { x, z, rotateY, scale, opacity, zIndex };
   });
 
-  // Success Stories / Testimonials: Phase-2 Style 3D Elliptical Orbit Cover Flow Engine (6 Cards)
+  // Success Stories / Testimonials: Phase-2 Style 3D Elliptical Orbit Cover Flow Engine (6 Cards) - Desktop & Tablet
   const testimonialProgress = useMotionValue(0);
   const testimonialProgressRef = useRef(0);
 
@@ -1881,7 +1886,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
       const dt = (now - lastTime) / 1000;
       lastTime = now;
 
-      // Pauses ONLY when the cursor is inside the actual testimonial card element boundary
+      // Pauses when cursor is hovered on desktop
       if (!isTestimonialHoveredRef.current) {
         testimonialProgressRef.current = (testimonialProgressRef.current + dt * (1 / 22)) % 1;
         testimonialProgress.set(testimonialProgressRef.current);
@@ -1894,7 +1899,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
     return () => cancelAnimationFrame(animFrameId);
   }, [testimonialProgress]);
 
-  // 6 Testimonial Cards 3D Orbital Trajectory Transforms (60-degree phase separation)
+  // 6 Testimonial Cards 3D Orbital Trajectory Transforms (60-degree phase separation) - Desktop
   const testimonialCardTransforms = [0, 1, 2, 3, 4, 5].map((idx) => {
     const phaseOffset = idx * (Math.PI / 3);
 
@@ -1939,6 +1944,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
 
     return { x, z, rotateY, scale, opacity, zIndex };
   });
+
 
   // Phase 3: Career DNA Report 3D Perspective Mouse Tracking (Restrained Apple-Style 0 Blur)
   const rawReportMouseX = useMotionValue(0);
@@ -2220,10 +2226,45 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                       setIsMobileMenuOpen(false);
                       user ? setPhase(Phase.PRICING) : onLogin();
                     }}
-                    className="text-base font-medium text-left text-[#111111] hover:text-[#8A5525] py-1.5"
+                    className="text-base font-medium text-left text-[#111111] hover:text-[#8A5525] py-1.5 border-b border-[rgba(80,55,30,0.14)]"
                   >
                     Pricing
                   </button>
+
+                  {/* Mobile Navigation Auth Section */}
+                  <div className="pt-2 flex flex-col gap-2">
+                    {!authLoading && !user && (
+                      <button 
+                        onClick={() => {
+                          setIsMobileMenuOpen(false);
+                          onLogin();
+                        }}
+                        className="w-full h-[44px] rounded-[12px] bg-[#8A5525] text-white hover:bg-[#72451E] text-[14.5px] font-bold transition-all cursor-pointer whitespace-nowrap shadow-xs hover:shadow-sm leading-none flex items-center justify-center font-['Inter',sans-serif]"
+                        style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700 }}
+                      >
+                        Log in
+                      </button>
+                    )}
+                    {!authLoading && user && (
+                      <div className="w-full h-[46px] px-3.5 rounded-[12px] bg-[#E8E0D3] border border-[rgba(80,55,30,0.14)] flex items-center justify-between text-[#111111] shadow-xs">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {user.photoURL && <img src={user.photoURL} alt="Profile" className="w-6 h-6 rounded-full border border-[rgba(80,55,30,0.14)] shrink-0" />}
+                          <span className="text-[13px] font-semibold truncate max-w-[170px]">{user.displayName || user.email}</span>
+                        </div>
+                        <button 
+                          onClick={() => {
+                            setIsMobileMenuOpen(false);
+                            onLogout();
+                          }} 
+                          className="p-1.5 rounded-lg text-[#8A5525] hover:text-rose-600 transition-colors cursor-pointer flex items-center gap-1 text-xs font-bold shrink-0" 
+                          title="Log out"
+                        >
+                          <LogOut className="w-4 h-4" />
+                          <span>Logout</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </motion.div>
             )}
@@ -2545,9 +2586,8 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
             </p>
           </motion.div>
 
-          {/* Desktop & Tablet: 4 Cards Stage - 3D Elliptical Orbit Cover Flow */}
-          <div className="hidden md:flex relative w-full h-[370px] max-w-[1120px] mx-auto items-center justify-center perspective-1200 preserve-3d">
-            {[
+          {(() => {
+            const howItWorksSteps = [
               { 
                 num: "01", 
                 title: "Take Assessment", 
@@ -2568,137 +2608,204 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                 title: "Follow Plan", 
                 desc: "Utilize precise daily micro-drills with real-time timers to systematically fix weaknesses."
               }
-            ].map((step, idx) => {
-              const isHovered = hoveredStepIndex === idx;
-              const transform = cardTransforms[idx];
-              
-              return (
-                <motion.div 
-                  key={idx}
-                  style={{
-                    x: transform.x,
-                    z: transform.z,
-                    rotateY: transform.rotateY,
-                    scale: transform.scale,
-                    opacity: transform.opacity,
-                    zIndex: transform.zIndex,
-                  }}
-                  className="absolute w-[280px] lg:w-[300px] h-[335px] sm:h-[345px] preserve-3d gpu-accelerated pointer-events-none"
-                >
-                  <div
-                    ref={stepCardRefs[idx]}
-                    className={`pointer-events-auto bg-[#FBFAF7] p-6 lg:p-7 rounded-[20px] border h-full flex flex-col justify-between transition-all duration-300 ease-out preserve-3d cursor-pointer ${
-                      isHovered 
-                        ? 'border-[#8B6B4A] shadow-[0_18px_42px_rgba(23,20,17,0.08)] -translate-y-1.5' 
-                        : 'border-[#D8D3C9] shadow-[0_8px_26px_rgba(23,20,17,0.03)]'
-                    }`}
-                  >
-                    <div className="space-y-3.5 preserve-3d text-left">
-                      <div className="flex items-center justify-between">
-                        <div 
-                          style={{ transform: "translateZ(12px)", fontFamily: "'Inter', sans-serif", fontWeight: 800 }}
-                          className="inline-flex items-center px-3 py-0.5 bg-[#E8E2D5] border border-[rgba(80,55,30,0.18)] text-[#8A5525] rounded-full text-[11.5px] font-extrabold tracking-wider font-['Inter',sans-serif] shadow-2xs"
-                        >
-                          <span>{step.num}</span>
-                        </div>
-                        <span 
-                          className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#8A5525] font-['Inter',sans-serif] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                          style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
-                        >
-                          Step {step.num}
-                        </span>
-                      </div>
-                      
-                      <h3 
-                        style={{ transform: "translateZ(10px)", fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111', lineHeight: 1.3 }}
-                        className="text-[18px] lg:text-[20px] font-extrabold text-[#111111] font-['Inter',sans-serif] leading-[1.3] tracking-tight pt-1"
-                      >
-                        {step.title}
-                      </h3>
-                      
-                      <p 
-                        style={{ transform: "translateZ(6px)", fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827', lineHeight: 1.55 }}
-                        className="text-[13px] lg:text-[13.5px] font-bold text-[#111827] leading-[1.55] font-['Inter',sans-serif]"
-                      >
-                        {step.desc}
-                      </p>
-                    </div>
-                    
-                    <div className="pt-3 border-t border-[#D8D3C9]/60 flex items-center justify-between">
-                      <div 
-                        className={`h-[3px] bg-[#8B6B4A] rounded-full transition-all duration-300 ease-out ${
-                          isHovered ? 'w-12' : 'w-7'
-                        }`}
-                      />
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
+            ];
 
-          {/* Mobile: Clean Stacked Editorial Cards */}
-          <div className="md:hidden grid grid-cols-1 gap-4 max-w-[420px] mx-auto">
-            {[
-              { 
-                num: "01", 
-                title: "Take Assessment", 
-                desc: "Spend 3 minutes on natural-language voice and cognitive scenario questions tailored dynamically."
-              },
-              { 
-                num: "02", 
-                title: "Get Report", 
-                desc: "Gain instant visual metrics mapping back to core corporate employer parameters."
-              },
-              { 
-                num: "03", 
-                title: "Discover Gaps", 
-                desc: "Uncover speech filler ratios, star-structuring alignment, situational EQ, and confidence levels."
-              },
-              { 
-                num: "04", 
-                title: "Follow Plan", 
-                desc: "Utilize precise daily micro-drills with real-time timers to systematically fix weaknesses."
-              }
-            ].map((step) => (
-              <div 
-                key={step.num}
-                className="bg-[#FBFAF7] p-6 sm:p-7 rounded-[20px] border border-[#D8D3C9] shadow-2xs flex flex-col justify-between space-y-4 text-left"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div 
-                      className="inline-flex items-center px-3 py-1 bg-[#E8E2D5] border border-[rgba(80,55,30,0.18)] text-[#8A5525] rounded-full text-xs font-extrabold tracking-wider font-['Inter',sans-serif]"
-                      style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800 }}
-                    >
-                      <span>{step.num}</span>
+            return (
+              <>
+                {/* Desktop & Tablet: 4 Cards Stage - 3D Elliptical Orbit Cover Flow */}
+                <div className="hidden md:flex relative w-full h-[370px] max-w-[1120px] mx-auto items-center justify-center perspective-1200 preserve-3d">
+                  {howItWorksSteps.map((step, idx) => {
+                    const isHovered = hoveredStepIndex === idx;
+                    const transform = cardTransforms[idx];
+                    
+                    return (
+                      <motion.div 
+                        key={idx}
+                        style={{
+                          x: transform.x,
+                          z: transform.z,
+                          rotateY: transform.rotateY,
+                          scale: transform.scale,
+                          opacity: transform.opacity,
+                          zIndex: transform.zIndex,
+                        }}
+                        className="absolute w-[280px] lg:w-[300px] h-[335px] sm:h-[345px] preserve-3d gpu-accelerated pointer-events-none"
+                      >
+                        <div
+                          ref={stepCardRefs[idx]}
+                          className={`pointer-events-auto bg-[#FBFAF7] p-6 lg:p-7 rounded-[20px] border h-full flex flex-col justify-between transition-all duration-300 ease-out preserve-3d cursor-pointer ${
+                            isHovered 
+                              ? 'border-[#8B6B4A] shadow-[0_18px_42px_rgba(23,20,17,0.08)] -translate-y-1.5' 
+                              : 'border-[#D8D3C9] shadow-[0_8px_26px_rgba(23,20,17,0.03)]'
+                          }`}
+                        >
+                          <div className="space-y-3.5 preserve-3d text-left">
+                            <div className="flex items-center justify-between">
+                              <div 
+                                style={{ transform: "translateZ(12px)", fontFamily: "'Inter', sans-serif", fontWeight: 800 }}
+                                className="inline-flex items-center px-3 py-0.5 bg-[#E8E2D5] border border-[rgba(80,55,30,0.18)] text-[#8A5525] rounded-full text-[11.5px] font-extrabold tracking-wider font-['Inter',sans-serif] shadow-2xs"
+                              >
+                                <span>{step.num}</span>
+                              </div>
+                              <span 
+                                className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#8A5525] font-['Inter',sans-serif] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                                style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
+                              >
+                                Step {step.num}
+                              </span>
+                            </div>
+                            
+                            <h3 
+                              style={{ transform: "translateZ(10px)", fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111', lineHeight: 1.3 }}
+                              className="text-[18px] lg:text-[20px] font-extrabold text-[#111111] font-['Inter',sans-serif] leading-[1.3] tracking-tight pt-1"
+                            >
+                              {step.title}
+                            </h3>
+                            
+                            <p 
+                              style={{ transform: "translateZ(6px)", fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827', lineHeight: 1.55 }}
+                              className="text-[13px] lg:text-[13.5px] font-bold text-[#111827] leading-[1.55] font-['Inter',sans-serif]"
+                            >
+                              {step.desc}
+                            </p>
+                          </div>
+                          
+                          <div className="pt-3 border-t border-[#D8D3C9]/60 flex items-center justify-between">
+                            <div 
+                              className={`h-[3px] bg-[#8B6B4A] rounded-full transition-all duration-300 ease-out ${
+                                isHovered ? 'w-12' : 'w-7'
+                              }`}
+                            />
+                          </div>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+
+                {/* Mobile: Continuous Horizontal Infinite Card Ticker (Right to Left) */}
+                <div 
+                  className="md:hidden mobile-ticker-viewport relative w-full overflow-hidden select-none py-2"
+                  style={{ touchAction: 'pan-y' }}
+                  onTouchStart={() => setIsHIWTickerPaused(true)}
+                  onTouchEnd={() => setIsHIWTickerPaused(false)}
+                  onTouchCancel={() => setIsHIWTickerPaused(false)}
+                  onPointerDown={(e) => {
+                    if (e.pointerType === 'touch' || e.buttons > 0) {
+                      setIsHIWTickerPaused(true);
+                    }
+                  }}
+                  onPointerUp={() => setIsHIWTickerPaused(false)}
+                  onPointerCancel={() => setIsHIWTickerPaused(false)}
+                  onPointerLeave={() => setIsHIWTickerPaused(false)}
+                >
+                  <div 
+                    className={`mobile-ticker-track hiw-ticker flex items-start w-max ${isHIWTickerPaused ? 'is-paused' : ''}`}
+                    style={{
+                      animationName: 'mobileTickerLoop',
+                      animationDuration: '20s',
+                      animationTimingFunction: 'linear',
+                      animationIterationCount: 'infinite',
+                      animationPlayState: isHIWTickerPaused ? 'paused' : 'running',
+                      willChange: 'transform',
+                      width: 'max-content',
+                    }}
+                  >
+                    {/* Set 1: Original Steps 01 to 04 */}
+                    <div className="flex shrink-0 items-start gap-3 pr-3">
+                      {howItWorksSteps.map((step, idx) => (
+                        <div 
+                          key={`hiw-orig-${idx}`}
+                          className="w-[275px] sm:w-[295px] shrink-0 bg-[#FBFAF7] p-4 sm:p-4.5 rounded-[18px] border border-[#D8D3C9] shadow-[0_4px_16px_rgba(23,20,17,0.04)] text-left flex flex-col h-auto"
+                        >
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <div 
+                                className="inline-flex items-center px-2 py-0.5 bg-[#E8E2D5] border border-[rgba(80,55,30,0.18)] text-[#8A5525] rounded-full text-[10.5px] font-extrabold tracking-wider font-['Inter',sans-serif] shadow-2xs"
+                                style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800 }}
+                              >
+                                <span>{step.num}</span>
+                              </div>
+                              <span 
+                                className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#8A5525] font-['Inter',sans-serif]"
+                                style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
+                              >
+                                Step {step.num}
+                              </span>
+                            </div>
+                            
+                            <h3 
+                              className="text-[16.5px] font-extrabold text-[#111111] font-['Inter',sans-serif] leading-[1.3] tracking-tight pt-0.5"
+                              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111', lineHeight: 1.3 }}
+                            >
+                              {step.title}
+                            </h3>
+                            
+                            <p 
+                              className="text-[12px] sm:text-[12.5px] font-bold text-[#111827] leading-[1.48] font-['Inter',sans-serif]"
+                              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827', lineHeight: 1.48 }}
+                            >
+                              {step.desc}
+                            </p>
+                          </div>
+                          
+                          <div className="mt-3 pt-2.5 border-t border-[#D8D3C9]/60 flex items-center justify-between">
+                            <div className="h-[2px] w-8 bg-[#8B6B4A] rounded-full" />
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                    <span 
-                      className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#8A5525] font-['Inter',sans-serif]"
-                      style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
-                    >
-                      Step {step.num}
-                    </span>
+
+                    {/* Set 2: Exact Duplicate for Seamless Infinite Loop */}
+                    <div className="flex shrink-0 items-start gap-3 pr-3" aria-hidden="true">
+                      {howItWorksSteps.map((step, idx) => (
+                        <div 
+                          key={`hiw-dup-${idx}`}
+                          className="w-[275px] sm:w-[295px] shrink-0 bg-[#FBFAF7] p-4 sm:p-4.5 rounded-[18px] border border-[#D8D3C9] shadow-[0_4px_16px_rgba(23,20,17,0.04)] text-left flex flex-col h-auto"
+                        >
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <div 
+                                className="inline-flex items-center px-2 py-0.5 bg-[#E8E2D5] border border-[rgba(80,55,30,0.18)] text-[#8A5525] rounded-full text-[10.5px] font-extrabold tracking-wider font-['Inter',sans-serif] shadow-2xs"
+                                style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800 }}
+                              >
+                                <span>{step.num}</span>
+                              </div>
+                              <span 
+                                className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#8A5525] font-['Inter',sans-serif]"
+                                style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, letterSpacing: '0.1em' }}
+                              >
+                                Step {step.num}
+                              </span>
+                            </div>
+                            
+                            <h3 
+                              className="text-[16.5px] font-extrabold text-[#111111] font-['Inter',sans-serif] leading-[1.3] tracking-tight pt-0.5"
+                              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111', lineHeight: 1.3 }}
+                            >
+                              {step.title}
+                            </h3>
+                            
+                            <p 
+                              className="text-[12px] sm:text-[12.5px] font-bold text-[#111827] leading-[1.48] font-['Inter',sans-serif]"
+                              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827', lineHeight: 1.48 }}
+                            >
+                              {step.desc}
+                            </p>
+                          </div>
+                          
+                          <div className="mt-3 pt-2.5 border-t border-[#D8D3C9]/60 flex items-center justify-between">
+                            <div className="h-[2px] w-8 bg-[#8B6B4A] rounded-full" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <h3 
-                    className="text-[20px] font-extrabold text-[#111111] font-['Inter',sans-serif] leading-[1.3] pt-1 tracking-tight"
-                    style={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, color: '#111111', lineHeight: 1.3 }}
-                  >
-                    {step.title}
-                  </h3>
-                  <p 
-                    className="text-[14px] font-bold text-[#111827] leading-[1.55] font-['Inter',sans-serif]"
-                    style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, color: '#111827', lineHeight: 1.55 }}
-                  >
-                    {step.desc}
-                  </p>
                 </div>
-                <div className="pt-3 border-t border-[#D8D3C9]/60 flex items-center justify-between">
-                  <div className="h-[3px] w-8 bg-[#8B6B4A] rounded-full" />
-                </div>
-              </div>
-            ))}
-          </div>
+              </>
+            );
+          })()}
+
 
         </div>
       </section>
@@ -2767,7 +2874,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
             <div className="lg:col-span-8 bg-[#FBFAF7] rounded-[22px] border border-[#D8D3C9] p-5 sm:p-8 shadow-[0_20px_50px_rgba(23,20,17,0.04)] relative min-h-[380px]">
 
               {/* Live Demo Badge */}
-              <div className="flex items-center gap-2 absolute top-5 right-5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#8A5525] bg-[#E8E2D5] px-3 py-1 rounded-full border border-[#D8D3C9] font-['Inter',sans-serif] z-10">
+              <div className="flex items-center gap-2 sm:absolute sm:top-5 sm:right-5 mb-4 sm:mb-0 text-[10.5px] font-extrabold uppercase tracking-wider text-[#8A5525] bg-[#E8E2D5] px-3 py-1 rounded-full border border-[#D8D3C9] font-['Inter',sans-serif] z-10 w-fit">
                 <span className="w-2 h-2 rounded-full bg-[#8A5525] animate-pulse"></span>
                 Interactive Demo Instance
               </div>
@@ -2785,7 +2892,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                     className="space-y-6 text-left"
                   >
                     {/* Panel Header */}
-                    <div className="space-y-2 pr-40">
+                    <div className="space-y-2 pr-0 sm:pr-40">
                       <h4 className="text-2xl sm:text-3xl font-extrabold text-[#111111] font-['Playfair_Display',serif] tracking-tight leading-[1.22]">
                         Administrative Portal HD View
                       </h4>
@@ -2817,7 +2924,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                     className="space-y-6 text-left"
                   >
                     {/* Panel Header */}
-                    <div className="space-y-2 pr-40">
+                    <div className="space-y-2 pr-0 sm:pr-40">
                       <h4 className="text-2xl sm:text-3xl font-extrabold text-[#111111] font-['Playfair_Display',serif] tracking-tight leading-[1.22]">
                         Placement Readiness Analytics
                       </h4>
@@ -3085,7 +3192,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                     className="space-y-6 text-left"
                   >
                     {/* Panel Header */}
-                    <div className="space-y-2 pr-40">
+                    <div className="space-y-2 pr-0 sm:pr-40">
                       <h4 className="text-2xl sm:text-3xl font-extrabold text-[#111111] font-['Playfair_Display',serif] tracking-tight leading-[1.22]">
                         Placement Improvement Insights
                       </h4>
@@ -3192,7 +3299,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
       </section>
 
       {/* Student Reviews & Testimonials Section */}
-      <section className="py-16 sm:py-20 bg-[#ECE8DF] border-t border-[#D8D3C9] relative overflow-hidden transition-colors duration-500">
+      <section id="testimonials" className="py-16 sm:py-20 bg-[#ECE8DF] border-t border-[#D8D3C9] relative overflow-hidden transition-colors duration-500">
         <div className="max-w-6xl mx-auto px-6">
           <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-14 space-y-2.5">
             <span className="text-xs font-extrabold tracking-wider text-[#8A5525] uppercase bg-[#E8E2D5] border border-[#D8D3C9] px-4 py-1.5 rounded-full inline-block font-['Inter',sans-serif]">
@@ -3207,8 +3314,8 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
           </div>
 
           {/* 6 Testimonial Cards Stage - Phase 2 Style 3D Elliptical Orbit Cover Flow */}
-          <div className="relative w-full h-[380px] max-w-[1120px] mx-auto flex items-center justify-center perspective-1200 preserve-3d">
-            {[
+          {(() => {
+            const testimonialReviews = [
               {
                 name: "Aditya Vardhan",
                 initials: "AV",
@@ -3262,80 +3369,237 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
                 metric: "Overall Skill Index",
                 tag: "88th Percentile"
               }
-            ].map((review, i) => {
-              const isHovered = hoveredTestimonialIndex === i;
-              const transform = testimonialCardTransforms[i];
+            ];
 
-              return (
-                <motion.div 
-                  key={i}
-                  style={{
-                    x: transform.x,
-                    z: transform.z,
-                    rotateY: transform.rotateY,
-                    scale: transform.scale,
-                    opacity: transform.opacity,
-                    zIndex: transform.zIndex,
+            return (
+              <>
+                {/* Desktop: 3D Elliptical Orbit Cover Flow */}
+                <div className="hidden md:flex relative w-full h-[380px] max-w-[1120px] mx-auto items-center justify-center perspective-1200 preserve-3d">
+                  {testimonialReviews.map((review, i) => {
+                    const isHovered = hoveredTestimonialIndex === i;
+                    const transform = testimonialCardTransforms[i];
+
+                    return (
+                      <motion.div 
+                        key={i}
+                        style={{
+                          x: transform.x,
+                          z: transform.z,
+                          rotateY: transform.rotateY,
+                          scale: transform.scale,
+                          opacity: transform.opacity,
+                          zIndex: transform.zIndex,
+                        }}
+                        className="absolute w-[280px] sm:w-[310px] h-[335px] preserve-3d gpu-accelerated pointer-events-none"
+                      >
+                        <div 
+                          ref={testimonialCardRefs[i]}
+                          className={`pointer-events-auto relative flex flex-col justify-between p-6 sm:p-7 rounded-[24px] border bg-[#FBFAF7] transition-all duration-300 transform h-full text-left preserve-3d cursor-pointer ${
+                            isHovered 
+                              ? 'border-[#8B6B4A] shadow-[0_20px_45px_rgba(23,20,17,0.06)] -translate-y-1.5' 
+                              : 'border-[#D8D3C9] shadow-[0_10px_32px_rgba(23,20,17,0.03)]'
+                          }`}
+                        >
+                          <div className="absolute top-5 right-5 text-[#D8D3C9] group-hover:text-[#8B6B4A]/30 transition-colors">
+                            <Quote className="w-8 h-8 fill-current opacity-50" />
+                          </div>
+
+                          <div className="space-y-3">
+                            {/* Rating Stars */}
+                            <div className="flex gap-1">
+                              {[1, 2, 3, 4, 5].map((s) => (
+                                <Star key={s} className="w-3.5 h-3.5 fill-[#8B6B4A] text-[#8B6B4A]" />
+                              ))}
+                            </div>
+
+                            {/* Testimony */}
+                            <p className="text-[#111827] text-xs sm:text-[12.5px] leading-[1.58] font-bold font-['Inter',sans-serif] min-h-[85px]">
+                              "{review.text}"
+                            </p>
+                          </div>
+
+                          {/* Profile and Meta */}
+                          <div className="mt-4 pt-4 border-t border-[#D8D3C9]/80 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5">
+                              <div className={`w-9 h-9 rounded-full bg-gradient-to-tr ${review.gradient} text-white flex items-center justify-center font-extrabold text-xs select-none uppercase shadow-xs`}>
+                                {review.initials}
+                              </div>
+                              <div>
+                                <h4 className="text-xs sm:text-[13.5px] font-extrabold text-[#111111] leading-tight font-['Playfair_Display',serif] tracking-tight">
+                                  {review.name}
+                                </h4>
+                                <p className="text-[10px] sm:text-[11px] text-[#111827] font-bold font-['Inter',sans-serif]">
+                                  {review.status}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Metric Pill badge */}
+                            <div className="shrink-0 flex flex-col items-end">
+                              <span className="text-[9.5px] font-extrabold text-[#8A5525] bg-[#E8E2D5] px-2 py-0.5 rounded-full border border-[#D8D3C9] text-right font-['Inter',sans-serif]">
+                                {review.tag}
+                              </span>
+                              <span className="text-[9px] text-[#111827] font-extrabold uppercase tracking-wider mt-0.5 text-right font-['Inter',sans-serif]">
+                                {review.metric}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+
+                {/* Mobile: Continuous Horizontal Infinite Testimonials Ticker (Right to Left) */}
+                <div 
+                  className="md:hidden mobile-ticker-viewport relative w-full overflow-hidden select-none py-2"
+                  style={{ touchAction: 'pan-y' }}
+                  onTouchStart={() => setIsTestimonialsTickerPaused(true)}
+                  onTouchEnd={() => setIsTestimonialsTickerPaused(false)}
+                  onTouchCancel={() => setIsTestimonialsTickerPaused(false)}
+                  onPointerDown={(e) => {
+                    if (e.pointerType === 'touch' || e.buttons > 0) {
+                      setIsTestimonialsTickerPaused(true);
+                    }
                   }}
-                  className="absolute w-[280px] sm:w-[310px] h-[335px] preserve-3d gpu-accelerated pointer-events-none"
+                  onPointerUp={() => setIsTestimonialsTickerPaused(false)}
+                  onPointerCancel={() => setIsTestimonialsTickerPaused(false)}
+                  onPointerLeave={() => setIsTestimonialsTickerPaused(false)}
                 >
                   <div 
-                    ref={testimonialCardRefs[i]}
-                    className={`pointer-events-auto relative flex flex-col justify-between p-6 sm:p-7 rounded-[24px] border bg-[#FBFAF7] transition-all duration-300 transform h-full text-left preserve-3d cursor-pointer ${
-                      isHovered 
-                        ? 'border-[#8B6B4A] shadow-[0_20px_45px_rgba(23,20,17,0.06)] -translate-y-1.5' 
-                        : 'border-[#D8D3C9] shadow-[0_10px_32px_rgba(23,20,17,0.03)]'
-                    }`}
+                    className={`mobile-ticker-track testimonials-ticker flex items-start w-max ${isTestimonialsTickerPaused ? 'is-paused' : ''}`}
+                    style={{
+                      animationName: 'mobileTickerLoop',
+                      animationDuration: '25s',
+                      animationTimingFunction: 'linear',
+                      animationIterationCount: 'infinite',
+                      animationPlayState: isTestimonialsTickerPaused ? 'paused' : 'running',
+                      willChange: 'transform',
+                      width: 'max-content',
+                    }}
                   >
-                    <div className="absolute top-5 right-5 text-[#D8D3C9] group-hover:text-[#8B6B4A]/30 transition-colors">
-                      <Quote className="w-8 h-8 fill-current opacity-50" />
+                    {/* Set 1: Original Stories 1 to 6 */}
+                    <div className="flex shrink-0 items-start gap-3 pr-3">
+                      {testimonialReviews.map((review, i) => (
+                        <div 
+                          key={`test-orig-${i}`}
+                          className="w-[290px] sm:w-[315px] shrink-0 bg-[#FBFAF7] p-4 sm:p-4.5 rounded-[20px] border border-[#D8D3C9] shadow-[0_4px_16px_rgba(23,20,17,0.04)] text-left relative flex flex-col h-auto"
+                        >
+                          <div className="absolute top-3.5 right-3.5 text-[#D8D3C9]">
+                            <Quote className="w-5 h-5 fill-current opacity-35" />
+                          </div>
+
+                          <div className="space-y-2 pr-5">
+                            {/* Rating Stars */}
+                            <div className="flex gap-1">
+                              {[1, 2, 3, 4, 5].map((s) => (
+                                <Star key={s} className="w-3 h-3 fill-[#8B6B4A] text-[#8B6B4A]" />
+                              ))}
+                            </div>
+
+                            {/* Testimony */}
+                            <p className="text-[#111827] text-[11.5px] sm:text-[12px] leading-[1.5] font-bold font-['Inter',sans-serif]">
+                              "{review.text}"
+                            </p>
+                          </div>
+
+                          {/* Profile and Meta */}
+                          <div className="mt-3 pt-2.5 border-t border-[#D8D3C9]/80 flex flex-col gap-1.5">
+                            {/* Priority 1 & 2: Avatar + Full Name + College/Course/Role */}
+                            <div className="flex items-center gap-2.5 w-full">
+                              <div className={`w-8 h-8 rounded-full bg-gradient-to-tr ${review.gradient} text-white flex items-center justify-center font-extrabold text-[11px] select-none uppercase shadow-xs shrink-0`}>
+                                {review.initials}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <h4 className="text-[13px] sm:text-[13.5px] font-extrabold text-[#111111] leading-tight font-['Playfair_Display',serif] tracking-tight break-words">
+                                  {review.name}
+                                </h4>
+                                {review.status && (
+                                  <p className="text-[10px] sm:text-[10.5px] text-[#111827] font-semibold font-['Inter',sans-serif] leading-tight mt-0.5 break-words">
+                                    {review.status}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Priority 3: Badge & Metric on dedicated row below identity */}
+                            <div className="flex items-center justify-between gap-2 w-full pt-0.5">
+                              <span className="text-[9px] font-extrabold text-[#8A5525] bg-[#E8E2D5] px-2 py-0.5 rounded-full border border-[rgba(80,55,30,0.18)] font-['Inter',sans-serif] shadow-2xs shrink-0">
+                                {review.tag}
+                              </span>
+                              <span className="text-[8.5px] text-[#111827] font-extrabold uppercase tracking-wider font-['Inter',sans-serif] shrink-0">
+                                {review.metric}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
                     </div>
 
-                    <div className="space-y-3">
-                      {/* Rating Stars */}
-                      <div className="flex gap-1">
-                        {[1, 2, 3, 4, 5].map((s) => (
-                          <Star key={s} className="w-3.5 h-3.5 fill-[#8B6B4A] text-[#8B6B4A]" />
-                        ))}
-                      </div>
+                    {/* Set 2: Exact Duplicate Stories 1 to 6 for Seamless Infinite Loop */}
+                    <div className="flex shrink-0 items-start gap-3 pr-3" aria-hidden="true">
+                      {testimonialReviews.map((review, i) => (
+                        <div 
+                          key={`test-dup-${i}`}
+                          className="w-[290px] sm:w-[315px] shrink-0 bg-[#FBFAF7] p-4 sm:p-4.5 rounded-[20px] border border-[#D8D3C9] shadow-[0_4px_16px_rgba(23,20,17,0.04)] text-left relative flex flex-col h-auto"
+                        >
+                          <div className="absolute top-3.5 right-3.5 text-[#D8D3C9]">
+                            <Quote className="w-5 h-5 fill-current opacity-35" />
+                          </div>
 
-                      {/* Testimony */}
-                      <p className="text-[#111827] text-xs sm:text-[12.5px] leading-[1.58] font-bold font-['Inter',sans-serif] min-h-[85px]">
-                        "{review.text}"
-                      </p>
-                    </div>
+                          <div className="space-y-2 pr-5">
+                            {/* Rating Stars */}
+                            <div className="flex gap-1">
+                              {[1, 2, 3, 4, 5].map((s) => (
+                                <Star key={s} className="w-3 h-3 fill-[#8B6B4A] text-[#8B6B4A]" />
+                              ))}
+                            </div>
 
-                    {/* Profile and Meta */}
-                    <div className="mt-4 pt-4 border-t border-[#D8D3C9]/80 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className={`w-9 h-9 rounded-full bg-gradient-to-tr ${review.gradient} text-white flex items-center justify-center font-extrabold text-xs select-none uppercase shadow-xs`}>
-                          {review.initials}
+                            {/* Testimony */}
+                            <p className="text-[#111827] text-[11.5px] sm:text-[12px] leading-[1.5] font-bold font-['Inter',sans-serif]">
+                              "{review.text}"
+                            </p>
+                          </div>
+
+                          {/* Profile and Meta */}
+                          <div className="mt-3 pt-2.5 border-t border-[#D8D3C9]/80 flex flex-col gap-1.5">
+                            {/* Priority 1 & 2: Avatar + Full Name + College/Course/Role */}
+                            <div className="flex items-center gap-2.5 w-full">
+                              <div className={`w-8 h-8 rounded-full bg-gradient-to-tr ${review.gradient} text-white flex items-center justify-center font-extrabold text-[11px] select-none uppercase shadow-xs shrink-0`}>
+                                {review.initials}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <h4 className="text-[13px] sm:text-[13.5px] font-extrabold text-[#111111] leading-tight font-['Playfair_Display',serif] tracking-tight break-words">
+                                  {review.name}
+                                </h4>
+                                {review.status && (
+                                  <p className="text-[10px] sm:text-[10.5px] text-[#111827] font-semibold font-['Inter',sans-serif] leading-tight mt-0.5 break-words">
+                                    {review.status}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Priority 3: Badge & Metric on dedicated row below identity */}
+                            <div className="flex items-center justify-between gap-2 w-full pt-0.5">
+                              <span className="text-[9px] font-extrabold text-[#8A5525] bg-[#E8E2D5] px-2 py-0.5 rounded-full border border-[rgba(80,55,30,0.18)] font-['Inter',sans-serif] shadow-2xs shrink-0">
+                                {review.tag}
+                              </span>
+                              <span className="text-[8.5px] text-[#111827] font-extrabold uppercase tracking-wider font-['Inter',sans-serif] shrink-0">
+                                {review.metric}
+                              </span>
+                            </div>
+                          </div>
                         </div>
-                        <div>
-                          <h4 className="text-xs sm:text-[13.5px] font-extrabold text-[#111111] leading-tight font-['Playfair_Display',serif] tracking-tight">
-                            {review.name}
-                          </h4>
-                          <p className="text-[10px] sm:text-[11px] text-[#111827] font-bold font-['Inter',sans-serif]">
-                            {review.status}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Metric Pill badge */}
-                      <div className="shrink-0 flex flex-col items-end">
-                        <span className="text-[9.5px] font-extrabold text-[#8A5525] bg-[#E8E2D5] px-2 py-0.5 rounded-full border border-[#D8D3C9] text-right font-['Inter',sans-serif]">
-                          {review.tag}
-                        </span>
-                        <span className="text-[9px] text-[#111827] font-extrabold uppercase tracking-wider mt-0.5 text-right font-['Inter',sans-serif]">
-                          {review.metric}
-                        </span>
-                      </div>
+                      ))}
                     </div>
                   </div>
-                </motion.div>
-              );
-            })}
-          </div>
+                </div>
+
+
+              </>
+            );
+          })()}
 
           {/* Social Proof Stats Banner */}
           <div className="mt-16 p-8 md:p-10 rounded-[28px] bg-[#171411] text-white flex flex-col md:flex-row items-center justify-around gap-6 text-center shadow-xl border border-[#262626]">
@@ -3538,7 +3802,7 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
       {/* High-Fidelity Demo Booking Popup Model */}
       <AnimatePresence>
         {showDemoModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
             {/* Backdrop */}
             <motion.div 
               initial={{ opacity: 0 }}
@@ -3553,11 +3817,11 @@ function LandingPage({ onStart, onStartJam, onViewSampleReport, dbPermissionErro
               initial={{ scale: 0.95, opacity: 0, y: 15 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 15 }}
-              className="bg-[#FBFAF7] border border-[#D8D3C9] shadow-2xl rounded-3xl w-full max-w-lg p-6 sm:p-8 relative z-10 text-left overflow-hidden"
+              className="bg-[#FBFAF7] border border-[#D8D3C9] shadow-2xl rounded-3xl w-full max-w-lg p-5 sm:p-8 relative z-10 text-left overflow-y-auto max-h-[92vh] sm:max-h-[90vh] my-auto"
             >
               <button 
                 onClick={() => { setShowDemoModal(false); setDemoSubmitted(false); }}
-                className="absolute top-4 right-4 p-2 text-[#38332D] hover:text-[#171411] rounded-full hover:bg-[#E8E2D5] transition-all font-bold cursor-pointer"
+                className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20 p-2 text-[#38332D] hover:text-[#171411] rounded-full hover:bg-[#E8E2D5] transition-all font-bold cursor-pointer"
                 aria-label="Close form"
               >
                 ✕
@@ -4298,7 +4562,7 @@ function InterviewRoom({
     >
       {/* Main Interview Area */}
       <div className="lg:col-span-2 flex flex-col gap-6">
-        <div className="flex-1 relative rounded-[2rem] overflow-y-auto overflow-x-hidden glass3d flex flex-col items-center justify-center p-6 md:p-12 text-center shadow-lg border border-slate-200/50 pt-24 md:pt-20">
+        <div className="flex-1 relative rounded-[2rem] overflow-y-auto overflow-x-hidden glass3d flex flex-col items-center justify-start sm:justify-center p-4 sm:p-6 md:p-12 text-center shadow-lg border border-slate-200/50 pt-4 sm:pt-24 md:pt-20">
           {/* Decorative Background Elements */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
             <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-indigo-100/40 rounded-full blur-[120px] animate-pulse" />
@@ -4307,26 +4571,40 @@ function InterviewRoom({
           </div>
 
           {/* Top Bar: Left Question Indicator, Right Student Reg Badge & Exit Button */}
-          <div className="absolute top-6 left-6 right-6 flex items-center justify-between gap-3 z-10 flex-wrap pointer-events-none">
-            <div className="flex items-center gap-3 bg-white/85 backdrop-blur-md px-4 py-2 rounded-full border border-slate-100 shadow-sm pointer-events-auto">
-              <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shadow-lg shadow-indigo-200">
-                {questionCount}
+          <div className="w-full sm:absolute sm:top-6 sm:left-6 sm:right-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 z-10 pointer-events-none mb-6 sm:mb-0">
+            <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
+              <div className="flex items-center gap-2.5 sm:gap-3 bg-white/85 backdrop-blur-md px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-slate-100 shadow-xs pointer-events-auto">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shadow-md shadow-indigo-200 shrink-0">
+                  {questionCount}
+                </div>
+                <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest whitespace-nowrap">Question {questionCount} of {totalQuestions}</span>
               </div>
-              <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">Question {questionCount} of {totalQuestions}</span>
+
+              {onExit && (
+                <button
+                  onClick={onExit}
+                  className="sm:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-xs font-semibold transition-all cursor-pointer shadow-xs active:scale-95 pointer-events-auto shrink-0"
+                  title="Exit Assessment"
+                  type="button"
+                >
+                  <X className="w-3.5 h-3.5 text-rose-500" />
+                  <span>Exit</span>
+                </button>
+              )}
             </div>
 
-            <div className="flex items-center gap-2 pointer-events-auto flex-wrap">
+            <div className="flex items-center gap-2 pointer-events-auto flex-wrap sm:flex-nowrap justify-between sm:justify-end w-full sm:w-auto">
               {studentReg && (
-                <div className="flex items-center gap-2 md:gap-3 bg-white/85 backdrop-blur-md px-4 py-2 rounded-full border border-slate-100 shadow-sm flex-wrap sm:flex-nowrap">
+                <div className="flex items-center gap-2 md:gap-3 bg-white/85 backdrop-blur-md px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-slate-100 shadow-xs flex-wrap sm:flex-nowrap text-left">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                  <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold flex items-center">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold flex items-center truncate">
                     Student:
-                    <span className="text-slate-800 font-bold ml-1 normal-case font-sans">
+                    <span className="text-slate-800 font-bold ml-1 normal-case font-sans truncate">
                       {studentReg.name}
                     </span>
                   </div>
                   <div className="hidden sm:block h-3 w-px bg-slate-200" />
-                  <div className="text-[10px] font-mono text-slate-500 uppercase tracking-wider flex items-center">
+                  <div className="text-[10px] font-mono text-slate-500 uppercase tracking-wider flex items-center shrink-0">
                     Roll:
                     <span className="text-slate-800 font-bold ml-1 font-mono">
                       {studentReg.rollNumber}
@@ -4338,7 +4616,7 @@ function InterviewRoom({
               {onExit && (
                 <button
                   onClick={onExit}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/90 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-xs font-semibold transition-all cursor-pointer shadow-xs active:scale-95"
+                  className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/90 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-xs font-semibold transition-all cursor-pointer shadow-xs active:scale-95 shrink-0"
                   title="Exit Assessment"
                   type="button"
                 >
